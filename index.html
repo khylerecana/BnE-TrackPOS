@@ -149,6 +149,7 @@
                 <a class="nav-item" href="#" data-view="inventory"><i class="bi bi-box-seam-fill"></i>Inventory</a>
                 <a class="nav-item" href="#" data-view="transaction"><i class="bi bi-receipt"></i>Transaction</a>
                 <a class="nav-item" href="#" data-view="employee"><i class="bi bi-person-vcard-fill"></i>Employee</a>
+                <a class="nav-item" href="#" data-view="audit"><i class="bi bi-clipboard-check-fill"></i>Audit</a>
             </nav>
 
             <div class="user">
@@ -334,6 +335,49 @@
                 </table>
             </div>
             <p class="tx-foot" id="txFoot" aria-live="polite"></p>
+        </div>
+
+        <!-- Audit Content -->
+        <div class="dash-main" id="viewAudit" hidden>
+            <div class="page-head">
+                <h1 class="page-title">Audit</h1>
+                <p class="inv-sync au-sub">A record of every change made in Inventory, Employee and Transaction, newest
+                    first.</p>
+            </div>
+
+            <!-- Search + module filter -->
+            <div class="au-tools">
+                <label class="visually-hidden" for="auSearch">Search audit log</label>
+                <input type="search" class="field-input au-search" id="auSearch"
+                    placeholder="Search audit ID, details or employee" autocomplete="off">
+                <div class="au-pills" id="auPills" role="group" aria-label="Filter by module">
+                    <button type="button" data-cat="All" aria-pressed="true">All</button>
+                    <button type="button" data-cat="Inventory" aria-pressed="false">Inventory</button>
+                    <button type="button" data-cat="Employee" aria-pressed="false">Employee</button>
+                    <button type="button" data-cat="Transaction" aria-pressed="false">Transaction</button>
+                </div>
+            </div>
+
+            <!-- Audit log (rows are rendered from the "audits" array in the script) -->
+            <div class="emp-wrap">
+                <table class="emp-table au-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Audit ID</th>
+                            <th scope="col">Date and time</th>
+                            <th scope="col">Action</th>
+                            <th scope="col">Module</th>
+                            <th scope="col">Details</th>
+                            <th scope="col">Before</th>
+                            <th scope="col">After</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Changed by</th>
+                        </tr>
+                    </thead>
+                    <tbody id="auRows"></tbody>
+                </table>
+            </div>
+            <p class="tx-foot" id="auFoot" aria-live="polite"></p>
         </div>
     </section>
 
@@ -857,7 +901,7 @@
         window.matchMedia('(min-width: 992px)').addEventListener('change', () => setNav(false));
 
         // Switch between Dashboard, Inventory, Employee and Transaction
-        const views = { dashboard: dq('#viewDashboard'), inventory: dq('#viewInventory'), employee: dq('#viewEmployee'), transaction: dq('#viewTransaction') };
+        const views = { dashboard: dq('#viewDashboard'), inventory: dq('#viewInventory'), employee: dq('#viewEmployee'), transaction: dq('#viewTransaction'), audit: dq('#viewAudit') };
 
         dashboard.querySelectorAll('.nav-item').forEach((a) =>
             a.addEventListener('click', (e) => {
@@ -1369,6 +1413,77 @@
         });
 
         renderTransactions();
+
+        // ===== Audit =====
+
+        const au = (n, when, action, module, details, before, after, ok, by, plain = false) =>
+            ({ id: 'ADT-' + String(n).padStart(3, '0'), when: new Date(when), action, module, details, before, after, ok, by, plain });
+
+        // Sample audit log entries
+        const audits = [
+            au(1, '2026-12-02T09:00', 'Create', 'Inventory', 'Added new equipment', '', 'MC4 Connector Pair (REG-003)', true, 'Mara Tolentino'),
+            au(2, '2026-12-02T17:26', 'Update', 'Inventory', 'Counted the stock of Panel Clamp Set (audit)', '260 sets expected', '258 sets counted', true, 'Mara Tolentino'),
+            au(3, '2026-12-03T10:03', 'Update', 'Employee', 'Changed the contact number of Liza Cabug', '09XX XXX 4521', '09XX XXX 9087', true, 'Mara Tolentino'),
+            au(4, '2026-12-03T13:12', 'Create', 'Transaction', 'Recorded a sale of Mounting Rail 4.2m × 50', '', '₱59,375.00', true, 'Khyle Recana'),
+            au(5, '2026-12-03T15:45', 'Delete', 'Employee', 'Removed an employee', 'Tess Ramos (EMP-007)', '', true, 'Mara Tolentino'),
+            au(6, '2026-12-04T11:20', 'Update', 'Inventory', 'Changed the photo of LiFePO4 Battery 100Ah (file over 5 MB)', 'No photo', 'Not saved', false, 'Emmanuel Managa', true),
+            au(7, '2026-12-04T14:15', 'Create', 'Employee', 'Added a new employee', '', 'Marck Mabalot (EMP-005)', true, 'Mara Tolentino'),
+            au(8, '2026-12-04T16:31', 'Update', 'Inventory', 'Changed the price of Charge Controller 60A', '₱6,450.00', '₱6,800.00', true, 'Mara Tolentino'),
+            au(9, '2026-12-05T10:42', 'Update', 'Inventory', 'Changed the stock of Hybrid Inverter 5kW (sale)', '8 pcs', '6 pcs', true, 'Liza Cabug'),
+            au(10, '2026-12-05T11:05', 'Update', 'Inventory', 'Changed the name of the equipment', 'Solar Panel Kit 5kW', 'Solar Panel Kit 10kW', true, 'Mara Tolentino')
+        ];
+
+        // Call this from anywhere to add a new entry, e.g.
+        function logAudit(action, module, details, before, after, ok = true, by = USER) {
+            audits.push(au(audits.length + 1, new Date(), action, module, details, before, after, ok, by));
+            renderAudits();
+        }
+
+        let auCat = 'All';
+
+        const auDate = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const auTime = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        const auRole = (name) => (employees.find((e) => e.name === name) || {}).role || 'Cashier';
+
+        function renderAudits() {
+            const q = $id('auSearch').value.trim().toLowerCase();
+            const list = audits
+                .filter((a) => (auCat === 'All' || a.module === auCat) &&
+                    (!q || `${a.id} ${a.details} ${a.by} ${a.module} ${a.action} ${a.before} ${a.after}`.toLowerCase().includes(q)))
+                .sort((a, b) => b.when - a.when);   // newest first
+
+            $id('auRows').innerHTML = list.length ? list.map((a) => {
+                const role = auRole(a.by);
+                return `
+                <tr>
+                    <td class="au-id">${a.id}</td>
+                    <td>${auDate(a.when)}<small class="tx-mute">${auTime(a.when)}</small></td>
+                    <td><span class="au-act ${a.action.toLowerCase()}">${a.action}</span></td>
+                    <td><span class="inv-tag">${a.module}</span></td>
+                    <td class="au-details">${esc(a.details)}</td>
+                    <td class="au-before"><span class="au-old${a.plain ? ' plain' : ''}">${a.before ? esc(a.before) : '—'}</span></td>
+                    <td class="au-after">${a.after ? esc(a.after) : '—'}</td>
+                    <td><span class="au-stat ${a.ok ? 'ok' : 'fail'}">${a.ok ? 'Success' : 'Failed'}</span></td>
+                    <td><div class="emp-who"><span class="emp-av tx-av">${esc(initials(a.by))}</span>
+                        <div><strong>${esc(a.by)}</strong><span class="tx-role ${role.toLowerCase()}">${role}</span></div></div></td>
+                </tr>`;
+            }).join('') : '<tr><td colspan="9" class="emp-empty">No audit entries found.</td></tr>';
+
+            $id('auFoot').textContent = `Showing ${list.length} of ${audits.length} audit entries`;
+        }
+
+        $id('auSearch').addEventListener('input', renderAudits);
+
+        // Module pills: All / Inventory / Employee / Transaction
+        $id('auPills').addEventListener('click', (e) => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            auCat = b.dataset.cat;
+            $id('auPills').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+            renderAudits();
+        });
+
+        renderAudits();
     </script>
 </body>
 

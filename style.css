@@ -335,13 +335,11 @@ h2,
     color: var(--cream);
 }
 
-/* "C" and backspace keys */
 .key-fn {
     background: var(--soft);
     font-size: 15px;
 }
 
-/* Keyboard focus rings */
 .role-tab:focus-visible,
 .key:focus-visible,
 .btn-show:focus-visible {
@@ -349,7 +347,6 @@ h2,
     outline-offset: 2px;
 }
 
-/* "Forgot ..." link and message line */
 .login-link {
     display: block;
     margin-top: 16px;
@@ -394,9 +391,7 @@ h2,
 }
 
 /* =====================================================
-   DASHBOARD SCREEN (shown after an Admin logs in)
-   Every rule is scoped under #dashboard so nothing here
-   can change the landing, loading or login screens.
+   DASHBOARD SCREEN
    ===================================================== */
 #dashboard {
     --ok: #1E6B3A;
@@ -449,7 +444,6 @@ h2,
     transition: transform 0.3s ease;
 }
 
-/* Brand block: wider than the sidebar, with a big rounded corner that bleeds into the page */
 #dashboard .brand {
     position: relative;
     z-index: 2;
@@ -463,7 +457,6 @@ h2,
     border-radius: 0 0 110px 0;
 }
 
-/* Logo mark only: the file also contains the tagline, so crop it away */
 #dashboard .brand-mark {
     flex: none;
     width: 54px;
@@ -624,7 +617,6 @@ h2,
     border-radius: 6px;
     box-shadow: 0 1px 2px rgba(54, 25, 41, 0.06);
     container-type: inline-size;
-    /* lets the number scale with the card width */
 }
 
 #dashboard .stat h2 {
@@ -1274,7 +1266,6 @@ h2,
 .inv-seg {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    /* Regular, Retail, Wholesale, Bulk */
     gap: 4px;
     padding: 4px;
     background: var(--soft);
@@ -1305,8 +1296,7 @@ h2,
 
 /* =====================================================
    EMPLOYEE SCREEN + POP UPS
-   (no Position anywhere: every employee is a cashier)
-   ===================================================== */
+===================================================== */
 #viewEmployee,
 .emp-modal {
     --ok: #1E6B3A;
@@ -1358,7 +1348,6 @@ h2,
     border-top: 0;
 }
 
-/* Avatar circle (initials or uploaded photo) */
 .emp-who {
     display: flex;
     align-items: center;
@@ -1416,7 +1405,6 @@ h2,
     font-weight: 400;
 }
 
-/* Delete button in the row (soft red) and in the pop up (solid red) */
 .emp-btn-del {
     background: #F6D6D0;
     border: 1px solid #F6D6D0;
@@ -1518,7 +1506,6 @@ h2,
 
 /* =====================================================
    TRANSACTION SCREEN
-   (reuses the Employee table look: .emp-wrap / .emp-table)
    ===================================================== */
 #viewTransaction {
     --ok: #1E6B3A;
@@ -1528,10 +1515,8 @@ h2,
 
 #viewTransaction .tx-sub::before {
     display: none;
-    /* hide the green "live" dot from the Inventory sync line */
 }
 
-/* Search + type pills on one row (wraps on small screens) */
 .tx-tools {
     display: flex;
     flex-wrap: wrap;
@@ -1552,7 +1537,6 @@ h2,
     margin: 0;
 }
 
-/* Wider table: scrolls sideways inside its card on narrow screens */
 .emp-table.tx-table {
     min-width: 1080px;
 }
@@ -1577,7 +1561,6 @@ h2,
     white-space: nowrap;
 }
 
-/* Type tag: colored by tier (text label always present) */
 .tx-tag {
     display: inline-block;
     padding: 3px 12px;
@@ -1606,7 +1589,6 @@ h2,
     color: #5B2D6E;
 }
 
-/* Staff cell: smaller avatar + role chip */
 .tx-av {
     width: 40px;
     height: 40px;
@@ -1637,14 +1619,242 @@ h2,
     font-size: 0.9rem;
 }
 
-/* Category selector: 2 x 2 on very narrow phones so the labels fit */
 @media (max-width: 420px) {
     .inv-seg {
         grid-template-columns: repeat(2, 1fr);
     }
 }
 
-/* Employee list: role chip sits right after the ID */
 .emp-who .tx-role {
     margin: 0 0 0 8px;
+}
+
+/* =====================================================
+   AUDIT SCREEN
+   ===================================================== */
+#viewAudit {
+    --ok: #1E6B3A;
+    --muted: #6B5262;
+    color: var(--plum);
+}
+
+#viewAudit .au-sub::before {
+    display: none;
+}
+
+/* Search + module pills on one row (wraps on small screens) */
+.au-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+#viewAudit .au-search {
+    flex: 1 1 260px;
+    width: auto;
+    max-width: none;
+    height: 48px;
+    margin: 0;
+}
+
+/* Module pills sit inside a soft track */
+.au-pills {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: var(--soft);
+    border-radius: 12px;
+}
+
+.au-pills button {
+    padding: 8px 18px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--plum);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.au-pills button[aria-pressed="true"] {
+    background: var(--plum);
+    color: var(--cream);
+}
+
+.au-pills button:focus-visible {
+    outline: 3px solid rgba(213, 118, 0, 0.55);
+    outline-offset: 2px;
+}
+
+/* Wide table: scrolls sideways inside its card on narrow screens */
+.au-table td {
+    font-size: 0.85rem;
+}
+
+.au-id {
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-size: 0.95rem !important;
+    white-space: nowrap;
+}
+
+.au-details {
+    min-width: 200px;
+}
+
+/* Before -> After: old value muted + struck through, orange arrow, new value bold */
+.au-change {
+    min-width: 230px;
+}
+
+.au-old {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.au-old.plain {
+    text-decoration: none;
+}
+
+.au-arrow {
+    margin: 0 4px;
+    color: var(--orange);
+    font-weight: 700;
+}
+
+.au-change strong {
+    font-weight: 600;
+}
+
+/* Action chip: Create / Update / Delete */
+.au-act,
+.au-stat {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.au-act.create {
+    background: #D6EADB;
+    color: #1E6B3A;
+}
+
+.au-act.update {
+    background: #DCE8F7;
+    color: #24497A;
+}
+
+.au-act.delete {
+    background: #F6D6D0;
+    color: var(--error);
+}
+
+/* Status chip: Success / Failed */
+.au-stat.ok {
+    background: #D6EADB;
+    color: #1E6B3A;
+}
+
+.au-stat.fail {
+    background: #F6D6D0;
+    color: var(--error);
+}
+
+#viewAudit .au-table {
+    min-width: 0;
+    table-layout: fixed;
+    width: 100%;
+}
+
+/* Column widths (add up to 100%) */
+#viewAudit .au-table th:nth-child(1) { width: 8%; }   /* Audit ID */
+#viewAudit .au-table th:nth-child(2) { width: 10%; }  /* Date and time */
+#viewAudit .au-table th:nth-child(3) { width: 7%; }   /* Action */
+#viewAudit .au-table th:nth-child(4) { width: 9%; }   /* Module */
+#viewAudit .au-table th:nth-child(5) { width: 16%; }  /* Details */
+#viewAudit .au-table th:nth-child(6) { width: 14%; }  /* Before */
+#viewAudit .au-table th:nth-child(7) { width: 14%; }  /* After */
+#viewAudit .au-table th:nth-child(8) { width: 8%; }   /* Status */
+#viewAudit .au-table th:nth-child(9) { width: 14%; }  /* Changed by */
+
+/* Smaller text + tighter cells */
+#viewAudit .au-table thead th {
+    padding: 12px 8px;
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+}
+
+#viewAudit .au-table td {
+    padding: 10px 8px;
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+}
+
+#viewAudit .au-table thead th:first-child,
+#viewAudit .au-table td:first-child {
+    padding-left: 16px;
+}
+
+#viewAudit .au-id {
+    font-size: 0.82rem !important;
+}
+
+#viewAudit .au-details,
+#viewAudit .au-change {
+    min-width: 0;
+}
+
+#viewAudit .au-arrow {
+    margin: 0 2px;
+}
+
+#viewAudit .au-act,
+#viewAudit .au-stat,
+#viewAudit .au-table .inv-tag,
+#viewAudit .au-table .tx-role {
+    padding: 2px 8px;
+    font-size: 0.66rem;
+    white-space: nowrap;
+}
+
+#viewAudit .au-table .emp-who {
+    gap: 8px;
+}
+
+#viewAudit .au-table .emp-who strong {
+    font-size: 0.78rem;
+    line-height: 1.2;
+}
+
+#viewAudit .au-table .emp-who .tx-role {
+    margin: 2px 0 0;
+}
+
+#viewAudit .au-table .tx-av {
+    width: 30px;
+    height: 30px;
+    font-size: 0.7rem;
+}
+
+@media (max-width: 1199.98px) {
+    #viewAudit .au-table {
+        min-width: 980px;
+    }
+}
+
+#viewAudit .au-before .au-old {
+    color: var(--muted);
+}
+
+#viewAudit .au-after {
+    font-weight: 600;
+}
+
+@media (max-width: 1199.98px) {
+    #viewAudit .au-table {
+        min-width: 1060px;
+    }
 }
