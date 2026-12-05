@@ -1,0 +1,1650 @@
+/* =====================================================
+   BRAND COLORS
+   ===================================================== */
+:root {
+    --plum: #361929;
+    --orange: #D57600;
+    --cream: #F7F4F2;
+
+    /* extra tones used by the login form */
+    --line: #E2D9D4;
+    /* input borders */
+    --soft: #EBE5E1;
+    /* tab track + function keys */
+    --error: #A5281B;
+    /* error text */
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background: var(--plum);
+    font-family: 'Inter', sans-serif;
+    /* Body font */
+}
+
+/* Main font (Cal Sans) for headings and buttons */
+h1,
+h2,
+.btn-bne,
+.role-tab,
+.key {
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-weight: 400;
+}
+
+/* =====================================================
+   SCREENS (landing / loading / login)
+   ===================================================== */
+.screen {
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+    visibility: hidden;
+    z-index: 1;
+}
+
+.screen.active {
+    visibility: visible;
+    z-index: 2;
+}
+
+/* The screen that is animating in sits on top */
+.screen.entering {
+    visibility: visible;
+    z-index: 3;
+}
+
+.screen-dark {
+    background: var(--plum);
+    color: var(--cream);
+}
+
+.screen-light {
+    background: var(--cream);
+    color: var(--plum);
+}
+
+/* =====================================================
+   LOGOS (landing + loading)
+   ===================================================== */
+.logo-landing {
+    width: 336px;
+}
+
+.loader-logo {
+    position: relative;
+    width: 220px;
+}
+
+.loader-logo img {
+    display: block;
+    width: 100%;
+}
+
+.loader-ghost {
+    opacity: 0.2;
+}
+
+.loader-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    clip-path: inset(100% 0 0 0);
+}
+
+/* =====================================================
+   BUTTONS (shared)
+   ===================================================== */
+.btn-bne {
+    border: 2px solid transparent;
+    border-radius: 10px;
+}
+
+.btn-bne-orange,
+.btn-bne-orange:hover,
+.btn-bne-orange:focus {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: var(--cream);
+}
+
+.btn-bne-plum,
+.btn-bne-plum:hover,
+.btn-bne-plum:focus {
+    background: var(--plum);
+    border-color: var(--plum);
+    color: var(--cream);
+}
+
+.btn-bne:hover {
+    filter: brightness(1.15);
+}
+
+.btn-bne:focus-visible {
+    box-shadow: 0 0 0 4px rgba(213, 118, 0, 0.45);
+}
+
+/* =====================================================
+   LOGIN SCREEN
+   ===================================================== */
+
+/* ---- Card: two equal columns (brand panel | form panel) ---- */
+.login-card {
+    width: min(940px, 100%);
+    min-height: 600px;
+    margin: auto;
+    /* centers the card, and still scrolls if the screen is short */
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--cream);
+    border: 1px solid rgba(247, 244, 242, 0.4);
+}
+
+/* ---- LEFT PANEL: brand ---- */
+.login-left {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* logo sits in the middle */
+    padding: 36px;
+    background: var(--plum);
+    overflow: hidden;
+}
+
+/* Big centered logo */
+.login-logo {
+    position: relative;
+    z-index: 2;
+    width: 260px;
+    max-width: 80%;
+    height: auto;
+}
+
+/* Soft orange glow behind the logo */
+.login-halo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 85%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(213, 118, 0, 0.26), transparent 65%);
+}
+
+/* Barcode strip along the bottom (pure CSS stripes) */
+.login-barcode {
+    position: absolute;
+    left: 36px;
+    right: 36px;
+    bottom: 30px;
+    height: 28px;
+    z-index: 2;
+    opacity: 0.6;
+    background: repeating-linear-gradient(90deg,
+            var(--orange) 0 2px, transparent 2px 5px,
+            var(--orange) 5px 6px, transparent 6px 11px,
+            var(--orange) 11px 14px, transparent 14px 17px);
+}
+
+/* ---- RIGHT PANEL: form ---- */
+.login-right {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 28px;
+    background: var(--cream);
+    color: var(--plum);
+}
+
+.login-wrap {
+    width: 100%;
+    max-width: 340px;
+}
+
+/* Admin / Cashier switch */
+.role-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 22px;
+    background: var(--soft);
+    border-radius: 12px;
+}
+
+.role-tab {
+    flex: 1;
+    padding: 11px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--plum);
+    cursor: pointer;
+}
+
+.role-tab[aria-selected="true"] {
+    background: var(--plum);
+    color: var(--cream);
+}
+
+/* Titles */
+.login-title {
+    margin: 0;
+    font-size: 32px;
+    line-height: 1.1;
+}
+
+.login-sub {
+    margin: 4px 0 18px;
+    font-size: 14.5px;
+}
+
+/* Fields */
+.field-label {
+    display: block;
+    margin: 12px 0 6px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.field-input {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--plum);
+    font: inherit;
+    font-size: 16px;
+}
+
+.field-input::placeholder {
+    color: #8a7d84;
+}
+
+.field-input:focus {
+    outline: none;
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px rgba(213, 118, 0, 0.25);
+}
+
+/* Input + Show/Hide button side by side */
+.pin-row {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-show {
+    height: 46px;
+    padding: 0 18px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--plum);
+    font: inherit;
+    cursor: pointer;
+}
+
+/* PIN dots: wider letter spacing, hide the blinking caret (readonly field) */
+#pin {
+    letter-spacing: 0.35em;
+    font-size: 20px;
+    caret-color: transparent;
+}
+
+/* ---- Numeric keypad (collapsed by default, slides open with .open) ---- */
+.keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease, opacity 0.25s, margin 0.3s;
+}
+
+.keypad.open {
+    max-height: 300px;
+    opacity: 1;
+    margin-top: 10px;
+}
+
+.key {
+    height: 48px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--plum);
+    font-size: 20px;
+    cursor: pointer;
+    transition: transform 0.08s, background 0.15s;
+}
+
+.key:hover {
+    background: #FBEEDE;
+}
+
+.key:active {
+    transform: scale(0.94);
+    background: var(--orange);
+    color: var(--cream);
+}
+
+/* "C" and backspace keys */
+.key-fn {
+    background: var(--soft);
+    font-size: 15px;
+}
+
+/* Keyboard focus rings */
+.role-tab:focus-visible,
+.key:focus-visible,
+.btn-show:focus-visible {
+    outline: 3px solid rgba(213, 118, 0, 0.55);
+    outline-offset: 2px;
+}
+
+/* "Forgot ..." link and message line */
+.login-link {
+    display: block;
+    margin-top: 16px;
+    text-align: center;
+    color: var(--plum);
+    font-size: 15px;
+}
+
+.login-msg {
+    min-height: 20px;
+    margin: 12px 0 0;
+    text-align: center;
+    font-size: 14px;
+}
+
+.login-msg.error {
+    color: var(--error);
+}
+
+/* ---- Mobile: stack the panels, brand panel becomes a short band ---- */
+@media (max-width: 820px) {
+    .login-card {
+        grid-template-columns: 1fr;
+        min-height: 0;
+    }
+
+    .login-left {
+        min-height: 160px;
+        padding: 22px;
+    }
+
+    .login-logo {
+        width: 120px;
+    }
+
+    .login-barcode {
+        left: 22px;
+        right: 22px;
+        bottom: 14px;
+        height: 14px;
+    }
+}
+
+/* =====================================================
+   DASHBOARD SCREEN (shown after an Admin logs in)
+   Every rule is scoped under #dashboard so nothing here
+   can change the landing, loading or login screens.
+   ===================================================== */
+#dashboard {
+    --ok: #1E6B3A;
+    --muted: #6B5262;
+    --active: #7A5143;
+    /* active nav item */
+    --orange-deep: #9A5600;
+    /* logout button, second chart bar */
+    --card: #FFFFFF;
+    --side-w: 240px;
+    /* sidebar width on desktop */
+    --head-off: 64px;
+    /* keeps title clear of the curved brand block */
+}
+
+/* =====================================================
+   FONTS + KEYBOARD FOCUS
+   ===================================================== */
+#dashboard h1,
+#dashboard h2,
+#dashboard h3,
+#dashboard .f-main,
+#dashboard .stat .num,
+#dashboard .d-pct,
+#dashboard .brand-name,
+#dashboard .btn-logout {
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-weight: 400;
+}
+
+#dashboard a:focus-visible,
+#dashboard button:focus-visible,
+#dashboard input:focus-visible {
+    outline: 3px solid rgba(213, 118, 0, 0.55);
+    outline-offset: 2px;
+}
+
+/* =====================================================
+   SIDEBAR
+   ===================================================== */
+#dashboard .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--side-w);
+    display: flex;
+    flex-direction: column;
+    background: var(--plum);
+    color: var(--cream);
+    z-index: 1040;
+    transition: transform 0.3s ease;
+}
+
+/* Brand block: wider than the sidebar, with a big rounded corner that bleeds into the page */
+#dashboard .brand {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: calc(100% + 90px);
+    height: 110px;
+    padding-left: 22px;
+    background: var(--plum);
+    border-radius: 0 0 110px 0;
+}
+
+/* Logo mark only: the file also contains the tagline, so crop it away */
+#dashboard .brand-mark {
+    flex: none;
+    width: 54px;
+    aspect-ratio: 336 / 280;
+    overflow: hidden;
+}
+
+#dashboard .brand-mark img {
+    display: block;
+    width: 100%;
+}
+
+#dashboard .brand-name {
+    font-size: 1.55rem;
+    line-height: 1;
+    background: linear-gradient(90deg, #E4AB67, var(--orange));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+#dashboard .nav-list {
+    display: grid;
+    gap: 6px;
+    padding: 26px 14px 0;
+}
+
+#dashboard .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    color: var(--cream);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    text-decoration: none;
+}
+
+#dashboard .nav-item i {
+    color: var(--orange);
+    font-size: 1.05rem;
+}
+
+#dashboard .nav-item:hover {
+    background: rgba(247, 244, 242, 0.1);
+    color: var(--cream);
+}
+
+#dashboard .nav-item.active {
+    background: var(--active);
+}
+
+/* User card pinned to the bottom */
+#dashboard .user {
+    margin-top: auto;
+    padding: 16px 14px 18px;
+    border-top: 1px solid var(--orange);
+}
+
+#dashboard .user-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 6px;
+    background: var(--active);
+}
+
+#dashboard .avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--cream);
+    color: var(--plum);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+#dashboard .user-name {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+#dashboard .user-meta {
+    margin: 0;
+    font-size: 0.7rem;
+    opacity: 0.8;
+}
+
+#dashboard .btn-logout {
+    display: block;
+    width: 100%;
+    border: 0;
+    cursor: pointer;
+    margin-top: 10px;
+    padding: 9px;
+    border-radius: 6px;
+    background: var(--orange-deep);
+    color: var(--cream);
+    font-size: 0.78rem;
+    text-align: center;
+    text-decoration: none;
+}
+
+#dashboard .btn-logout:hover {
+    color: var(--cream);
+    filter: brightness(1.15);
+}
+
+/* =====================================================
+   TOP BAR + SCRIM (phones and tablets only)
+   ===================================================== */
+#dashboard .topbar {
+    display: none;
+}
+
+#dashboard .scrim {
+    display: none;
+}
+
+/* =====================================================
+   MAIN AREA
+   ===================================================== */
+#dashboard .dash-main {
+    margin-left: var(--side-w);
+    min-height: 100vh;
+    padding: 32px clamp(16px, 3vw, 40px) 40px;
+}
+
+#dashboard .page-head {
+    padding-left: var(--head-off);
+    margin-bottom: 28px;
+}
+
+#dashboard .page-title {
+    margin: 0;
+    font-size: clamp(2.4rem, 5vw, 3.75rem);
+    line-height: 1.1;
+    text-transform: uppercase;
+}
+
+/* =====================================================
+   STAT CARDS
+   ===================================================== */
+#dashboard .stat {
+    height: 100%;
+    padding: 18px 20px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 1px 2px rgba(54, 25, 41, 0.06);
+    container-type: inline-size;
+    /* lets the number scale with the card width */
+}
+
+#dashboard .stat h2 {
+    margin: 0 0 14px;
+    font-size: 1rem;
+    line-height: 1.3;
+}
+
+#dashboard .stat .num {
+    margin: 0 0 12px;
+    font-size: clamp(1.5rem, 13cqw, 2.7rem);
+    line-height: 1;
+    white-space: nowrap;
+}
+
+#dashboard .delta {
+    margin: 0;
+    font-size: 0.88rem;
+    font-weight: 500;
+}
+
+#dashboard .delta b {
+    color: var(--ok);
+    font-weight: 600;
+}
+
+/* =====================================================
+   PANELS (Sales History / Seasonal Demand)
+   ===================================================== */
+#dashboard .panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+#dashboard .panel-head {
+    margin: 0;
+    padding: 12px 20px;
+    background: var(--plum);
+    color: var(--cream);
+    border-radius: 16px 16px 0 0;
+    font-size: 1.05rem;
+}
+
+#dashboard .panel-body {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-top: 0;
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 1px 2px rgba(54, 25, 41, 0.06);
+    container-type: inline-size;
+}
+
+#dashboard .sub {
+    margin: 0 0 12px;
+    font-size: 1.05rem;
+}
+
+/* Sales: chart on the left, analytics on the right (stacks when the card is narrow) */
+#dashboard .sales-grid {
+    display: grid;
+    gap: 0;
+    padding: 18px 20px;
+}
+
+#dashboard .sales-grid>section+section {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+}
+
+@container (min-width: 560px) {
+    #dashboard .sales-grid {
+        grid-template-columns: minmax(0, 1fr) 210px;
+    }
+
+    #dashboard .sales-grid>section+section {
+        margin: 0 0 0 20px;
+        padding: 0 0 0 20px;
+        border-top: 0;
+        border-left: 1px solid var(--line);
+    }
+
+}
+
+#dashboard .chart-box {
+    position: relative;
+    height: clamp(230px, 34vw, 300px);
+}
+
+/* Analytics report */
+#dashboard .metric {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+#dashboard .metric+.metric-note {
+    margin: 8px 0 18px;
+}
+
+#dashboard .ring {
+    position: relative;
+    flex: none;
+    width: 58px;
+    height: 58px;
+}
+
+#dashboard .ring svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+#dashboard .ring circle {
+    fill: none;
+    stroke-width: 5;
+}
+
+#dashboard .ring .track {
+    stroke: var(--soft);
+}
+
+#dashboard .ring .fill {
+    stroke: var(--plum);
+    stroke-linecap: round;
+    stroke-dasharray: var(--v) 100;
+}
+
+#dashboard .ring-label {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+#dashboard .bars {
+    flex: 1;
+    display: grid;
+    gap: 6px;
+}
+
+#dashboard .bars i {
+    display: block;
+    height: 8px;
+    border-radius: 99px;
+    background: var(--soft);
+    overflow: hidden;
+}
+
+#dashboard .bars i::after {
+    content: "";
+    display: block;
+    width: var(--w);
+    height: 100%;
+    background: var(--plum);
+    border-radius: inherit;
+}
+
+#dashboard .bars i+i::after {
+    background: var(--orange-deep);
+}
+
+#dashboard .metric-note {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+
+#dashboard .metric-note b {
+    display: block;
+    margin-top: 2px;
+    color: var(--plum);
+    font-size: 1rem;
+}
+
+/* Seasonal demand list */
+#dashboard .demand {
+    margin: 0;
+    padding: 4px 20px 8px;
+    list-style: none;
+}
+
+#dashboard .demand li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+#dashboard .demand li:last-child {
+    border-bottom: 0;
+}
+
+#dashboard .d-name {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+#dashboard .d-note {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+#dashboard .d-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 4px 0 8px;
+}
+
+#dashboard .d-pct {
+    font-size: 2rem;
+    line-height: 1.1;
+}
+
+#dashboard .pill {
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+#dashboard .d-bar {
+    height: 6px;
+    border-radius: 99px;
+    background: var(--soft);
+    overflow: hidden;
+}
+
+#dashboard .d-bar i {
+    display: block;
+    height: 100%;
+    width: var(--w);
+    border-radius: inherit;
+}
+
+#dashboard .high .pill {
+    background: #F6D9D5;
+    color: var(--error);
+}
+
+#dashboard .high .d-bar i {
+    background: var(--error);
+}
+
+#dashboard .good .pill {
+    background: #D6EADB;
+    color: var(--ok);
+}
+
+#dashboard .good .d-bar i {
+    background: var(--ok);
+}
+
+#dashboard .low .pill {
+    background: var(--soft);
+    color: var(--plum);
+}
+
+#dashboard .low .d-bar i {
+    background: #8A7D84;
+}
+
+/* =====================================================
+   RESPONSIVE: below 992px the sidebar becomes a slide-in drawer
+   ===================================================== */
+@media (max-width: 991.98px) {
+    #dashboard {
+        --head-off: 0px;
+    }
+
+    #dashboard .sidebar {
+        transform: translateX(-100%);
+    }
+
+    #dashboard.nav-open .sidebar {
+        transform: none;
+    }
+
+    #dashboard .brand {
+        width: 100%;
+        height: 84px;
+        border-radius: 0;
+    }
+
+    #dashboard .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 1030;
+        background: rgba(54, 25, 41, 0.55);
+    }
+
+    #dashboard.nav-open .scrim {
+        display: block;
+    }
+
+    #dashboard.nav-open {
+        overflow: hidden;
+    }
+
+    #dashboard .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 1020;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px;
+        background: var(--plum);
+        color: var(--cream);
+    }
+
+    #dashboard .topbar button {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        border: 0;
+        border-radius: 8px;
+        background: rgba(247, 244, 242, 0.12);
+        color: var(--cream);
+        font-size: 1.5rem;
+    }
+
+    #dashboard .dash-main {
+        margin-left: 0;
+        padding-top: 24px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #dashboard .sidebar {
+        transition: none;
+    }
+
+}
+
+/* =====================================================
+   INVENTORY SCREEN + POP UPS
+   ===================================================== */
+#viewInventory,
+.inv-modal {
+    --ok: #1E6B3A;
+    --muted: #6B5262;
+    --warn: #8A5A00;
+    color: var(--plum);
+}
+
+/* Headings and buttons use Cal Sans */
+#viewInventory h2,
+#viewInventory .btn,
+#viewInventory .inv-price,
+#viewInventory .inv-stat strong,
+.inv-modal h2,
+.inv-modal h3,
+.inv-modal .btn,
+.inv-seg span {
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-weight: 400;
+}
+
+/* Live sync line */
+.inv-sync {
+    margin: 4px 0 0;
+    font-size: 0.85rem;
+}
+
+.inv-sync::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--ok);
+}
+
+/* Stat cards */
+.inv-stat {
+    height: 100%;
+    padding: 14px 16px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+.inv-stat p {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.inv-stat strong {
+    font-size: 1.8rem;
+}
+
+.inv-stat .warn {
+    color: var(--warn);
+}
+
+.inv-stat .bad {
+    color: var(--error);
+}
+
+/* Category pills */
+.inv-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.inv-pills button {
+    padding: 7px 18px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: #fff;
+    color: var(--plum);
+    font-size: 0.85rem;
+}
+
+.inv-pills button[aria-pressed="true"] {
+    background: var(--plum);
+    border-color: var(--plum);
+    color: var(--cream);
+}
+
+/* Product box */
+.inv-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(54, 25, 41, 0.08);
+}
+
+.inv-photo {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 140px;
+    flex: none;
+    background: var(--soft);
+    color: #B3A29B;
+    font-size: 2rem;
+}
+
+.inv-photo img,
+.inv-drop img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.inv-off {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: var(--plum);
+    color: var(--cream);
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.inv-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 12px;
+}
+
+.inv-info h2 {
+    margin: 10px 0 2px;
+    font-size: 1rem;
+}
+
+.inv-sku {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-family: monospace;
+    font-size: 0.75rem;
+}
+
+.inv-price {
+    margin: auto 0 0;
+    font-size: 1.35rem;
+}
+
+.inv-hint {
+    margin: 4px 0 8px;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+/* Category + stock status badges */
+.inv-tag,
+.inv-status {
+    padding: 2px 10px;
+    border-radius: 99px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.inv-tag {
+    border: 1px solid var(--line);
+    background: var(--cream);
+}
+
+.inv-status.ok {
+    background: #D6EADB;
+    color: var(--ok);
+}
+
+.inv-status.low {
+    background: #F8E0BC;
+    color: var(--warn);
+}
+
+.inv-status.out {
+    background: #F6D9D5;
+    color: var(--error);
+}
+
+/* Outline button */
+.inv-btn-line {
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--plum);
+}
+
+.inv-btn-line:hover {
+    background: var(--soft);
+    color: var(--plum);
+}
+
+/* ---- Pop ups ---- */
+.inv-modal .modal-content {
+    border: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--cream);
+}
+
+.inv-modal .modal-footer {
+    gap: 8px;
+}
+
+.inv-modal .modal-footer>* {
+    margin: 0;
+}
+
+.inv-photo-lg>div {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.inv-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--plum);
+    font-size: 1.4rem;
+    line-height: 1;
+}
+
+.inv-title {
+    margin: 0;
+    font-size: 1.7rem;
+}
+
+.inv-box {
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.inv-box small {
+    display: block;
+    color: var(--muted);
+}
+
+.inv-box b {
+    font-weight: 600;
+}
+
+.inv-subtitle {
+    font-size: 1.05rem;
+}
+
+.inv-audits {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85rem;
+}
+
+.inv-audits li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.inv-audits li:last-child {
+    border-bottom: 0;
+}
+
+/* Upload box */
+.inv-drop {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 90px;
+    height: 90px;
+    border: 2px dashed var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 1.4rem;
+}
+
+#invFile:focus-visible+.inv-hint {
+    outline: 2px solid var(--orange);
+}
+
+/* Category selector in the form */
+.inv-seg {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    /* Regular, Retail, Wholesale, Bulk */
+    gap: 4px;
+    padding: 4px;
+    background: var(--soft);
+    border-radius: 10px;
+}
+
+.inv-seg input {
+    position: absolute;
+    opacity: 0;
+}
+
+.inv-seg span {
+    display: block;
+    padding: 8px 0;
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.inv-seg input:checked+span {
+    background: var(--plum);
+    color: var(--cream);
+}
+
+.inv-seg input:focus-visible+span {
+    outline: 2px solid var(--orange);
+}
+
+/* =====================================================
+   EMPLOYEE SCREEN + POP UPS
+   (no Position anywhere: every employee is a cashier)
+   ===================================================== */
+#viewEmployee,
+.emp-modal {
+    --ok: #1E6B3A;
+    --muted: #6B5262;
+    color: var(--plum);
+}
+
+/* Search bar: full width of the page */
+#viewEmployee .emp-search {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 48px;
+    margin: 0 0 16px;
+}
+
+/* List card: scrolls sideways on narrow screens instead of squashing */
+.emp-wrap {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow-x: auto;
+    box-shadow: 0 1px 2px rgba(54, 25, 41, 0.06);
+}
+
+.emp-table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+}
+
+.emp-table thead th {
+    padding: 14px 24px;
+    background: var(--plum);
+    color: var(--cream);
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-weight: 400;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.emp-table td {
+    padding: 12px 24px;
+    border-top: 1px solid var(--line);
+    vertical-align: middle;
+}
+
+.emp-table tbody tr:first-child td {
+    border-top: 0;
+}
+
+/* Avatar circle (initials or uploaded photo) */
+.emp-who {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.emp-who strong {
+    display: block;
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-weight: 400;
+    font-size: 1.1rem;
+}
+
+.emp-who small {
+    color: var(--muted);
+}
+
+.emp-av {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--plum);
+    color: var(--cream);
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-size: 1.15rem;
+}
+
+.emp-av img,
+.emp-drop img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.emp-sales {
+    color: var(--ok);
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-size: 1.1rem;
+    white-space: nowrap;
+}
+
+.emp-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.emp-actions .btn,
+.emp-modal .btn {
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-weight: 400;
+}
+
+/* Delete button in the row (soft red) and in the pop up (solid red) */
+.emp-btn-del {
+    background: #F6D6D0;
+    border: 1px solid #F6D6D0;
+    color: var(--error);
+}
+
+.emp-btn-del:hover {
+    background: #F1C2BA;
+    color: var(--error);
+}
+
+.emp-btn-danger,
+.emp-btn-danger:hover,
+.emp-btn-danger:focus {
+    background: var(--error);
+    border: 2px solid var(--error);
+    color: var(--cream);
+}
+
+.emp-empty {
+    padding: 28px;
+    text-align: center;
+    color: var(--muted);
+}
+
+/* ---- Pop ups ---- */
+.emp-modal h2 {
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-weight: 400;
+}
+
+.emp-sub {
+    margin: 2px 0 14px;
+    color: var(--muted);
+}
+
+.emp-drop {
+    width: 90px;
+    height: 90px;
+}
+
+.emp-locked {
+    background: var(--soft);
+}
+
+/* History table inside the pop up */
+.emp-hist-wrap {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow-x: auto;
+    background: #fff;
+}
+
+.emp-hist {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+.emp-hist th {
+    padding: 12px 8px;
+    background: var(--soft);
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.emp-hist td {
+    padding: 12px 8px;
+    border-top: 1px solid var(--line);
+    white-space: nowrap;
+}
+
+/* Status chips */
+.emp-chip {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 600;
+}
+
+.emp-chip.early {
+    background: #DCE8F7;
+    color: #2F5A93;
+}
+
+.emp-chip.ontime {
+    background: #D3E8D8;
+    color: var(--ok);
+}
+
+.emp-chip.late {
+    background: #F6D6D0;
+    color: var(--error);
+}
+
+/* =====================================================
+   TRANSACTION SCREEN
+   (reuses the Employee table look: .emp-wrap / .emp-table)
+   ===================================================== */
+#viewTransaction {
+    --ok: #1E6B3A;
+    --muted: #6B5262;
+    color: var(--plum);
+}
+
+#viewTransaction .tx-sub::before {
+    display: none;
+    /* hide the green "live" dot from the Inventory sync line */
+}
+
+/* Search + type pills on one row (wraps on small screens) */
+.tx-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+#viewTransaction .tx-search {
+    flex: 1 1 260px;
+    width: auto;
+    max-width: none;
+    height: 48px;
+    margin: 0;
+}
+
+.tx-pills {
+    margin: 0;
+}
+
+/* Wider table: scrolls sideways inside its card on narrow screens */
+.emp-table.tx-table {
+    min-width: 1080px;
+}
+
+.tx-eq {
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-size: 1.05rem;
+}
+
+.tx-mute {
+    display: block;
+    color: var(--muted);
+}
+
+.tx-r {
+    text-align: right !important;
+}
+
+.tx-total {
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-size: 1.05rem;
+    white-space: nowrap;
+}
+
+/* Type tag: colored by tier (text label always present) */
+.tx-tag {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.tx-tag.regular {
+    background: #D6EADB;
+    color: #1E6B3A;
+}
+
+.tx-tag.retail {
+    background: #DCE8F7;
+    color: #24497A;
+}
+
+.tx-tag.wholesale {
+    background: #F3E3C8;
+    color: #7A4E00;
+}
+
+.tx-tag.bulk {
+    background: #E6D9EC;
+    color: #5B2D6E;
+}
+
+/* Staff cell: smaller avatar + role chip */
+.tx-av {
+    width: 40px;
+    height: 40px;
+    font-size: 0.95rem;
+}
+
+.tx-role {
+    display: inline-block;
+    margin-top: 2px;
+    padding: 1px 9px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 600;
+}
+
+.tx-role.admin {
+    background: var(--plum);
+    color: var(--cream);
+}
+
+.tx-role.cashier {
+    border: 1px solid #CDBFC6;
+}
+
+.tx-foot {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+/* Category selector: 2 x 2 on very narrow phones so the labels fit */
+@media (max-width: 420px) {
+    .inv-seg {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* Employee list: role chip sits right after the ID */
+.emp-who .tx-role {
+    margin: 0 0 0 8px;
+}
