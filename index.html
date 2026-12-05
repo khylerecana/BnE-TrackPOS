@@ -46,85 +46,90 @@
 
     <!-- LogIn Screen -->
     <section id="login" class="screen screen-dark d-flex p-3 p-md-4">
-        <div class="login-card">
+        <!-- Bootstrap layout: container > row > two columns (stacked on phones/tablets, side by side from lg) -->
+        <div class="container login-shell m-auto px-0">
+            <div class="row g-0 login-card">
 
-            <!-- ---------- LEFT: logo panel ---------- -->
-            <aside class="login-left">
-                <div class="login-halo" aria-hidden="true"></div>
-                <img src="static/BNE Logo.svg" alt="BNE TrackPOS" class="login-logo">
-                <div class="login-barcode" aria-hidden="true"></div>
-            </aside>
+                <!-- ---------- LEFT: logo panel ---------- -->
+                <aside class="col-12 col-lg-6 login-left">
+                    <div class="login-halo" aria-hidden="true"></div>
+                    <img src="static/BNE Logo.svg" alt="BNE TrackPOS" class="login-logo">
+                    <div class="login-barcode" aria-hidden="true"></div>
+                </aside>
 
-            <!-- ---------- RIGHT: form panel ---------- -->
-            <div class="login-right">
-                <div class="login-wrap">
+                <!-- ---------- RIGHT: form panel ---------- -->
+                <div class="col-12 col-lg-6 login-right">
+                    <div class="login-wrap">
 
-                    <!-- Role switch: Admin / Cashier -->
-                    <div class="role-tabs" role="tablist" aria-label="Log in as">
-                        <button type="button" class="role-tab" role="tab" data-role="admin"
-                            aria-selected="false">Admin</button>
-                        <button type="button" class="role-tab" role="tab" data-role="cashier"
-                            aria-selected="true">Cashier</button>
+                        <!-- Role switch: Admin / Cashier -->
+                        <div class="role-tabs" role="tablist" aria-label="Log in as">
+                            <button type="button" class="role-tab" role="tab" data-role="admin"
+                                aria-selected="false">Admin</button>
+                            <button type="button" class="role-tab" role="tab" data-role="cashier"
+                                aria-selected="true">Cashier</button>
+                        </div>
+
+                        <!-- ===== CASHIER FORM (default) ===== -->
+                        <form id="cashierForm" novalidate>
+                            <h2 class="login-title">Cashier log in</h2>
+                            <p class="login-sub">Sign in to start your shift.</p>
+
+                            <label class="field-label" for="cashierId">Cashier ID</label>
+                            <input class="field-input" id="cashierId" placeholder="EMP-002" autocomplete="username">
+
+                            <!-- Pin Field -->
+                            <label class="field-label" for="pin">4-digit PIN</label>
+                            <div class="pin-row">
+                                <input class="field-input" id="pin" type="password" maxlength="4" readonly
+                                    inputmode="none" aria-label="4-digit PIN">
+                                <button type="button" class="btn-show" id="togglePin">Show</button>
+                            </div>
+
+                            <!-- Numeric Keypad -->
+                            <div class="keypad" id="keypad" role="group" aria-label="Numeric keypad"></div>
+
+                            <label class="field-label" for="register">Register</label>
+                            <select class="field-input" id="register">
+                                <option>Register 1</option>
+                                <option>Register 2</option>
+                                <option>Register 3</option>
+                            </select>
+
+                            <button type="submit" class="btn btn-bne btn-bne-orange btn-lg w-100 mt-4">Start
+                                shift</button>
+                            <a href="#" class="login-link">Forgot PIN?</a>
+                            <p class="login-msg" id="cashierMsg" aria-live="polite"></p>
+                        </form>
+
+                        <!-- ===== ADMIN FORM (hidden until the Admin tab is clicked) ===== -->
+                        <form id="adminForm" hidden novalidate>
+                            <h2 class="login-title">Admin log in</h2>
+                            <p class="login-sub">Manage inventory, reports and staff.</p>
+
+                            <label class="field-label" for="adminUser">Email or username</label>
+                            <input class="field-input" id="adminUser" placeholder="admin@company.com"
+                                autocomplete="username">
+
+                            <label class="field-label" for="adminPass">Password</label>
+                            <div class="pin-row">
+                                <input class="field-input" id="adminPass" type="password"
+                                    autocomplete="current-password">
+                                <button type="button" class="btn-show" id="togglePass">Show</button>
+                            </div>
+
+                            <label class="field-label" for="adminRegister">Register</label>
+                            <select class="field-input" id="adminRegister">
+                                <option>Register 1</option>
+                                <option>Register 2</option>
+                                <option>Register 3</option>
+                            </select>
+
+                            <button type="submit" class="btn btn-bne btn-bne-orange btn-lg w-100 mt-4">Log in</button>
+                            <a href="#" class="login-link">Forgot password?</a>
+                            <p class="login-msg" id="adminMsg" aria-live="polite"></p>
+                        </form>
+
                     </div>
-
-                    <!-- ===== CASHIER FORM (default) ===== -->
-                    <form id="cashierForm" novalidate>
-                        <h2 class="login-title">Cashier log in</h2>
-                        <p class="login-sub">Sign in to start your shift.</p>
-
-                        <label class="field-label" for="cashierId">Cashier ID</label>
-                        <input class="field-input" id="cashierId" placeholder="CSH-001" autocomplete="username">
-
-                        <!-- Pin Field -->
-                        <label class="field-label" for="pin">4-digit PIN</label>
-                        <div class="pin-row">
-                            <input class="field-input" id="pin" type="password" maxlength="4" readonly inputmode="none"
-                                aria-label="4-digit PIN">
-                            <button type="button" class="btn-show" id="togglePin">Show</button>
-                        </div>
-
-                        <!-- Numeric Keypad -->
-                        <div class="keypad" id="keypad" role="group" aria-label="Numeric keypad"></div>
-
-                        <label class="field-label" for="register">Register</label>
-                        <select class="field-input" id="register">
-                            <option>Register 1</option>
-                            <option>Register 2</option>
-                            <option>Register 3</option>
-                        </select>
-
-                        <button type="submit" class="btn btn-bne btn-bne-orange btn-lg w-100 mt-4">Start shift</button>
-                        <a href="#" class="login-link">Forgot PIN?</a>
-                        <p class="login-msg" id="cashierMsg" aria-live="polite"></p>
-                    </form>
-
-                    <!-- ===== ADMIN FORM (hidden until the Admin tab is clicked) ===== -->
-                    <form id="adminForm" hidden novalidate>
-                        <h2 class="login-title">Admin log in</h2>
-                        <p class="login-sub">Manage inventory, reports and staff.</p>
-
-                        <label class="field-label" for="adminUser">Email or username</label>
-                        <input class="field-input" id="adminUser" placeholder="admin@company.com"
-                            autocomplete="username">
-
-                        <label class="field-label" for="adminPass">Password</label>
-                        <div class="pin-row">
-                            <input class="field-input" id="adminPass" type="password" autocomplete="current-password">
-                            <button type="button" class="btn-show" id="togglePass">Show</button>
-                        </div>
-
-                        <label class="field-label" for="adminRegister">Register</label>
-                        <select class="field-input" id="adminRegister">
-                            <option>Register 1</option>
-                            <option>Register 2</option>
-                            <option>Register 3</option>
-                        </select>
-
-                        <button type="submit" class="btn btn-bne btn-bne-orange btn-lg w-100 mt-4">Log in</button>
-                        <a href="#" class="login-link">Forgot password?</a>
-                        <p class="login-msg" id="adminMsg" aria-live="polite"></p>
-                    </form>
-
                 </div>
             </div>
         </div>
@@ -145,22 +150,25 @@
             <nav class="nav-list">
                 <a class="nav-item active" href="#" data-view="dashboard" aria-current="page"><i
                         class="bi bi-grid-1x2-fill"></i>Dashboard</a>
-                <a class="nav-item" href="#"><i class="bi bi-cart-fill"></i>POS</a>
+                <a class="nav-item" href="#" data-view="pos"><i class="bi bi-cart-fill"></i>POS</a>
                 <a class="nav-item" href="#" data-view="inventory"><i class="bi bi-box-seam-fill"></i>Inventory</a>
                 <a class="nav-item" href="#" data-view="transaction"><i class="bi bi-receipt"></i>Transaction</a>
-                <a class="nav-item" href="#" data-view="employee"><i class="bi bi-person-vcard-fill"></i>Employee</a>
-                <a class="nav-item" href="#" data-view="audit"><i class="bi bi-clipboard-check-fill"></i>Audit</a>
+                <a class="nav-item" href="#" data-view="employee" data-access="admin"><i
+                        class="bi bi-person-vcard-fill"></i>Employee</a>
+                <a class="nav-item" href="#" data-view="audit" data-access="admin"><i
+                        class="bi bi-clipboard-check-fill"></i>Audit</a>
             </nav>
 
             <div class="user">
-                <div class="user-row">
+                <button type="button" class="user-row" id="profileBtn" aria-haspopup="dialog"
+                    aria-label="Open my profile" title="View my profile">
                     <span class="avatar" aria-hidden="true">MT</span>
-                    <div>
-                        <p class="user-name">Mara Tolentino</p>
-                        <p class="user-meta">EMP - 01 - Admin</p>
-                    </div>
-                </div>
-                <button type="button" class="btn-logout" id="logoutBtn">LOG OUT</button>
+                    <span class="user-text">
+                        <span class="user-name">Mara Tolentino</span>
+                        <span class="user-meta">EMP - 01 - Admin</span>
+                    </span>
+                </button>
+                <button type="button" class="btn-logout" id="logoutBtn" data-access="admin">LOG OUT</button>
             </div>
         </aside>
 
@@ -182,8 +190,8 @@
             <div class="row row-cols-1 row-cols-md-3 g-3 g-lg-4 mb-3 mb-lg-4" id="stats"></div>
 
             <div class="row g-3 g-lg-4">
-                <!-- Sales History & Analytics -->
-                <div class="col-12 col-xl-8">
+                <!-- Sales History & Analytics (admin only) -->
+                <div class="col-12 col-xl-8" data-access="admin">
                     <section class="panel" aria-labelledby="salesTitle">
                         <h2 class="panel-head" id="salesTitle">Sales History &amp; Analytics Report</h2>
                         <div class="panel-body">
@@ -242,6 +250,123 @@
             </div>
         </div>
 
+        <!-- POS Content (full screen register) -->
+        <div class="pos" id="viewPos" hidden>
+            <!-- LEFT: products -->
+            <div class="pos-left">
+                <div class="pos-head">
+                    <button type="button" class="pos-back" id="posBack" aria-label="Back"><i
+                            class="bi bi-arrow-left"></i></button>
+                    <div>
+                        <h1 id="posRegister">Register 1</h1>
+                        <p id="posCashier"></p>
+                    </div>
+                    <label class="pos-search">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <input type="search" id="posSearch" placeholder="Search product or scan ID..."
+                            aria-label="Search product or scan ID" autocomplete="off">
+                    </label>
+                </div>
+
+                <div class="inv-pills" id="posPills" role="group" aria-label="Filter by category">
+                    <button type="button" data-cat="All" aria-pressed="true">All</button>
+                    <button type="button" data-cat="Regular" aria-pressed="false">Regular</button>
+                    <button type="button" data-cat="Retail" aria-pressed="false">Retail</button>
+                    <button type="button" data-cat="Wholesale" aria-pressed="false">Wholesale</button>
+                    <button type="button" data-cat="Bulk" aria-pressed="false">Bulk</button>
+                </div>
+
+                <div class="pos-grid" id="posGrid"></div>
+            </div>
+
+            <!-- RIGHT: order panel -->
+            <aside class="pos-order" aria-label="Current order">
+                <div class="pos-order-head">
+                    <h2>Order <small id="posOrderNo">#1001</small></h2>
+                    <span class="pos-count" id="posCount">0 items</span>
+                </div>
+
+                <ul class="pos-lines" id="posLines"></ul>
+
+                <dl class="pos-totals" id="posTotals"></dl>
+
+                <span class="field-label">Payment method</span>
+                <div class="pos-seg" id="posMethods" role="group" aria-label="Payment method">
+                    <button type="button" data-method="Cash" aria-pressed="true">Cash</button>
+                    <button type="button" data-method="E-wallet" aria-pressed="false">E-wallet</button>
+                    <button type="button" data-method="Bank" aria-pressed="false">Bank</button>
+                </div>
+
+                <!-- Cash -->
+                <div id="payCash">
+                    <label class="field-label" for="posReceived">Amount received</label>
+                    <div class="pos-cash">
+                        <input class="field-input" type="number" id="posReceived" min="0" step="0.01"
+                            placeholder="0.00">
+                        <span>Change</span>
+                        <strong id="posChange">₱0.00</strong>
+                    </div>
+                </div>
+
+                <!-- E-wallet -->
+                <div id="payWallet" hidden>
+                    <span class="field-label">E-wallet provider</span>
+                    <div class="pos-seg" id="posProviders" role="group" aria-label="E-wallet provider">
+                        <button type="button" data-provider="GCash" aria-pressed="true">GCash</button>
+                        <button type="button" data-provider="Maya" aria-pressed="false">Maya</button>
+                    </div>
+                    <div class="pos-qr">
+                        <div class="pos-qr-img" id="posPayQr"></div>
+                        <div>
+                            <b>Customer scans to pay <span id="posQrAmount"></span></b>
+                            <p>Sample QR. The e-wallet provider supplies the real one.</p>
+                        </div>
+                    </div>
+                    <label class="field-label" for="posWalletRef">Reference number</label>
+                    <input class="field-input" id="posWalletRef" autocomplete="off">
+                    <p class="pos-note" id="posWalletNote"></p>
+                </div>
+
+                <!-- Bank -->
+                <div id="payBank" hidden>
+                    <label class="field-label" for="posBank">Bank</label>
+                    <select class="field-input" id="posBank">
+                        <optgroup label="Banks">
+                            <option>BDO</option>
+                            <option>BPI</option>
+                            <option>Metrobank</option>
+                            <option>Landbank</option>
+                            <option>UnionBank</option>
+                        </optgroup>
+                        <optgroup label="Digital Bank &amp; E-Wallet Apps (BSP-Licensed)">
+                            <option>GoTyme Bank</option>
+                            <option>SeaBank / MariBank</option>
+                            <option>Tonik</option>
+                            <option>UNObank</option>
+                            <option>OFBank</option>
+                            <option>RCBC DiskarTech</option>
+                            <option>BPI BanKo</option>
+                        </optgroup>
+                    </select>
+                    <label class="field-label" for="posBankRef">Reference or approval number</label>
+                    <input class="field-input" id="posBankRef" autocomplete="off">
+                    <p class="pos-note" id="posBankNote"></p>
+                </div>
+
+                <p class="login-msg" id="posMsg" aria-live="polite"></p>
+
+                <div class="row g-2 pos-actions">
+                    <div class="col-4"><button type="button" class="btn w-100 inv-btn-line pos-void"
+                            id="posVoid">Void</button></div>
+                    <div class="col-4"><button type="button" class="btn w-100 inv-btn-line pos-hold"
+                            id="posHold">Hold</button></div>
+                    <div class="col-4"><button type="button" class="btn w-100 inv-btn-line"
+                            id="posRecall">Recall</button></div>
+                </div>
+                <button type="button" class="btn pos-main w-100" id="posFinalize">Finalize Sale</button>
+            </aside>
+        </div>
+
         <!-- Inventory Content -->
         <div class="dash-main" id="viewInventory" hidden>
             <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
@@ -249,7 +374,8 @@
                     <h1 class="page-title">Inventory</h1>
                     <p class="inv-sync">Live stock, synced <span id="invSync">0</span> seconds ago</p>
                 </div>
-                <button type="button" class="btn btn-bne btn-bne-orange" id="invAddBtn">+ Add item</button>
+                <button type="button" class="btn btn-bne btn-bne-orange" id="invAddBtn" data-access="admin">+ Add
+                    item</button>
             </div>
 
             <!-- Stat cards -->
@@ -281,7 +407,7 @@
                 autocomplete="off">
 
             <!-- Employee list (rows are rendered from the "employees" array in the script) -->
-            <div class="emp-wrap">
+            <div class="emp-wrap table-responsive">
                 <table class="emp-table">
                     <thead>
                         <tr>
@@ -304,21 +430,25 @@
             </div>
 
             <!-- Search + type filter -->
-            <div class="tx-tools">
-                <label class="visually-hidden" for="txSearch">Search transactions</label>
-                <input type="search" class="field-input tx-search" id="txSearch"
-                    placeholder="Search equipment, cashier or register" autocomplete="off">
-                <div class="inv-pills tx-pills" id="txPills" role="group" aria-label="Filter by type">
-                    <button type="button" data-cat="All" aria-pressed="true">All</button>
-                    <button type="button" data-cat="Regular" aria-pressed="false">Regular</button>
-                    <button type="button" data-cat="Retail" aria-pressed="false">Retail</button>
-                    <button type="button" data-cat="Wholesale" aria-pressed="false">Wholesale</button>
-                    <button type="button" data-cat="Bulk" aria-pressed="false">Bulk</button>
+            <div class="row g-3 align-items-center mb-3 tx-tools">
+                <div class="col-12 col-lg">
+                    <label class="visually-hidden" for="txSearch">Search transactions</label>
+                    <input type="search" class="field-input tx-search" id="txSearch"
+                        placeholder="Search equipment, cashier or register" autocomplete="off">
+                </div>
+                <div class="col-12 col-lg-auto">
+                    <div class="inv-pills tx-pills" id="txPills" role="group" aria-label="Filter by type">
+                        <button type="button" data-cat="All" aria-pressed="true">All</button>
+                        <button type="button" data-cat="Regular" aria-pressed="false">Regular</button>
+                        <button type="button" data-cat="Retail" aria-pressed="false">Retail</button>
+                        <button type="button" data-cat="Wholesale" aria-pressed="false">Wholesale</button>
+                        <button type="button" data-cat="Bulk" aria-pressed="false">Bulk</button>
+                    </div>
                 </div>
             </div>
 
             <!-- Transaction history (rows are rendered from the "transactions" array in the script) -->
-            <div class="emp-wrap">
+            <div class="emp-wrap table-responsive">
                 <table class="emp-table tx-table">
                     <thead>
                         <tr>
@@ -327,7 +457,7 @@
                             <th scope="col">Items</th>
                             <th scope="col">Date and time</th>
                             <th scope="col">Register #</th>
-                            <th scope="col">Cashier / Admin</th>
+                            <th scope="col" data-access="admin">Cashier / Admin</th>
                             <th scope="col" class="tx-r">Total</th>
                         </tr>
                     </thead>
@@ -346,20 +476,24 @@
             </div>
 
             <!-- Search + module filter -->
-            <div class="au-tools">
-                <label class="visually-hidden" for="auSearch">Search audit log</label>
-                <input type="search" class="field-input au-search" id="auSearch"
-                    placeholder="Search audit ID, details or employee" autocomplete="off">
-                <div class="au-pills" id="auPills" role="group" aria-label="Filter by module">
-                    <button type="button" data-cat="All" aria-pressed="true">All</button>
-                    <button type="button" data-cat="Inventory" aria-pressed="false">Inventory</button>
-                    <button type="button" data-cat="Employee" aria-pressed="false">Employee</button>
-                    <button type="button" data-cat="Transaction" aria-pressed="false">Transaction</button>
+            <div class="row g-3 align-items-center mb-3 au-tools">
+                <div class="col-12 col-lg">
+                    <label class="visually-hidden" for="auSearch">Search audit log</label>
+                    <input type="search" class="field-input au-search" id="auSearch"
+                        placeholder="Search audit ID, details or employee" autocomplete="off">
+                </div>
+                <div class="col-12 col-lg-auto">
+                    <div class="au-pills" id="auPills" role="group" aria-label="Filter by module">
+                        <button type="button" data-cat="All" aria-pressed="true">All</button>
+                        <button type="button" data-cat="Inventory" aria-pressed="false">Inventory</button>
+                        <button type="button" data-cat="Employee" aria-pressed="false">Employee</button>
+                        <button type="button" data-cat="Transaction" aria-pressed="false">Transaction</button>
+                    </div>
                 </div>
             </div>
 
             <!-- Audit log (rows are rendered from the "audits" array in the script) -->
-            <div class="emp-wrap">
+            <div class="emp-wrap table-responsive">
                 <table class="emp-table au-table">
                     <thead>
                         <tr>
@@ -379,6 +513,85 @@
             </div>
             <p class="tx-foot" id="auFoot" aria-live="polite"></p>
         </div>
+
+        <!-- My Profile Content (opens from the user card at the bottom of the sidebar) -->
+        <div class="dash-main" id="viewProfile" hidden>
+            <div class="page-head">
+                <h1 class="page-title">My Profile</h1>
+            </div>
+
+            <!-- Details: avatar card + editable fields -->
+            <section class="pf-box" aria-labelledby="pfDetailsTitle">
+                <h2 class="visually-hidden" id="pfDetailsTitle">My details</h2>
+                <div class="row g-4 pf-top">
+                    <div class="col-12 col-md-5 col-lg-4 col-xl-3">
+                        <div class="pf-card">
+                            <div class="pf-avatar" id="pfAvatar" aria-hidden="true">MT</div>
+                            <p class="pf-card-name" id="pfCardName">Mara Tolentino</p>
+                            <p class="pf-card-meta" id="pfCardMeta">EMP-001 &middot; Admin</p>
+
+                            <div class="pf-photo">
+                                <input type="file" class="visually-hidden" id="pfFile" accept="image/png, image/jpeg">
+                                <label class="pf-photo-btn" for="pfFile"><i class="bi bi-camera-fill"
+                                        aria-hidden="true"></i>
+                                    <span id="pfPhotoLabel">Add photo</span></label>
+                                <button type="button" class="pf-photo-remove" id="pfPhotoRemove" hidden>Remove</button>
+                                <p class="pf-photo-hint">JPG or PNG, up to 5 MB</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form class="col-12 col-md-7 col-lg-8 col-xl-9 pf-form" id="pfForm" novalidate>
+                        <label class="pf-label" for="pfName">Full name</label>
+                        <input class="pf-input" id="pfName" autocomplete="off">
+
+                        <label class="pf-label" for="pfSecret"><span id="pfSecretLabel">New password</span>
+                            <small>(leave blank to keep current)</small></label>
+                        <input class="pf-input" id="pfSecret" type="password" autocomplete="new-password"
+                            placeholder="Enter new password">
+
+                        <label class="pf-label" for="pfPhone">Contact number</label>
+                        <input class="pf-input" id="pfPhone" inputmode="numeric" maxlength="11"
+                            placeholder="09XXXXXXXXX" autocomplete="off">
+
+                        <p class="login-msg" id="pfMsg" aria-live="polite"></p>
+
+                        <div class="pf-actions">
+                            <button type="submit" class="btn btn-bne btn-bne-plum" id="pfSave" hidden>Save
+                                changes</button>
+                            <!-- Cashiers log out from here (admins use the sidebar button) -->
+                            <button type="button" class="btn btn-bne btn-bne-orange" id="pfLogout" hidden>LOG
+                                OUT</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Login and logout history -->
+            <section class="panel pf-hist">
+                <div class="panel-head d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h2 class="m-0 fs-6">Login &amp; Logout History</h2>
+                    <button type="button" class="pf-download" id="pfDownload">Download Session History</button>
+                </div>
+                <div class="panel-body">
+                    <div class="pf-table-wrap table-responsive">
+                        <table class="pf-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Date</th>
+                                    <th scope="col">Login time</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Logout time</th>
+                                    <th scope="col">Duration</th>
+                                    <th scope="col">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pfRows"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
     </section>
 
     <!-- Item Details Pop Up -->
@@ -395,13 +608,13 @@
                     <p class="inv-sku" id="invDSku"></p>
                     <div class="row row-cols-2 g-2 mb-2" id="invDFacts"></div>
 
-                    <div class="inv-box">
+                    <div class="inv-box" data-access="admin">
                         <h3 class="inv-subtitle">Audit history</h3>
                         <ul class="inv-audits" id="invDAudits"></ul>
                     </div>
 
                     <!-- Audit count (opens on Start audit) -->
-                    <form class="mt-2" id="invAuditForm" hidden novalidate>
+                    <form class="mt-2" id="invAuditForm" data-access="admin" hidden novalidate>
                         <label class="field-label" for="invCount">Counted quantity</label>
                         <div class="pin-row">
                             <input class="field-input" type="number" id="invCount" min="0" step="1">
@@ -410,7 +623,7 @@
                         <p class="login-msg error" id="invAuditMsg" aria-live="polite"></p>
                     </form>
                 </div>
-                <div class="modal-footer flex-nowrap">
+                <div class="modal-footer flex-nowrap" data-access="admin">
                     <button type="button" class="btn inv-btn-line w-50" id="invEditBtn">Edit item</button>
                     <button type="button" class="btn btn-bne btn-bne-orange w-50" id="invAuditBtn">Start audit</button>
                 </div>
@@ -538,7 +751,7 @@
                 <div class="modal-body">
                     <h2 class="inv-title" id="empHistTitle">History</h2>
                     <p class="emp-sub" id="empHistSub"></p>
-                    <div class="emp-hist-wrap">
+                    <div class="emp-hist-wrap table-responsive">
                         <table class="emp-hist">
                             <thead>
                                 <tr>
@@ -582,10 +795,132 @@
         </div>
     </div>
 
+    <!-- POS: Confirm Order Pop Up -->
+    <div class="modal fade inv-modal pos-modal" id="posConfirm" tabindex="-1" aria-labelledby="posConfirmTitle"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <h2 class="inv-title" id="posConfirmTitle">Confirm order</h2>
+                    <p class="pos-sub" id="posConfirmSub"></p>
+                    <ul class="pos-summary" id="posConfirmLines"></ul>
+                    <dl class="pos-totals" id="posConfirmTotals"></dl>
+                    <dl class="pos-pay" id="posConfirmPay"></dl>
+                </div>
+                <div class="modal-footer flex-nowrap">
+                    <button type="button" class="btn inv-btn-line" data-bs-dismiss="modal">Back to order</button>
+                    <button type="button" class="btn pos-main flex-grow-1" id="posConfirmBtn">Confirm and print
+                        receipt</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- POS: Receipt Pop Up -->
+    <div class="modal fade inv-modal pos-modal" id="posReceipt" tabindex="-1" aria-label="Sales receipt"
+        aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <div class="pos-paper">
+                        <svg class="pos-logo" viewBox="0 0 336 325" role="img" aria-label="BNE TrackPOS">
+                            <path fill-rule="evenodd" fill="#000"
+                                d="M267.033 44.4033H255.035V75H335.035V116H255.035V152H308.035V193H255.035V233H335.035V274H255.035V274.019H214.035V273.788L146.035 156.009V274H70.5557C48.9338 274 31.7692 269.069 19.0615 259.206C6.35393 249.154 7.56106e-05 235.782 0 219.092C0 206.764 3.12892 196.332 9.3877 187.797C15.6467 179.072 26.9328 172.813 43.2441 169.02C31.1055 164.468 22.76 158.777 18.208 151.949C13.4664 144.932 11.0948 136.681 11.0947 127.198C11.0947 111.646 16.785 99.0324 28.165 89.3594C39.545 79.6864 56.0461 74.8496 77.668 74.8496H144.811V75H146.035L214.035 192.779V44.4033H203.035L235.034 0L267.033 44.4033ZM74.2539 189.504C63.443 189.504 55.0974 191.59 49.2178 195.763C43.3385 199.935 40.3986 205.625 40.3984 212.832C40.3984 221.557 43.3382 228.006 49.2178 232.179C55.0974 236.162 63.443 238.153 74.2539 238.153H104.98V189.504H74.2539ZM81.3662 110.412C70.5555 110.412 62.8742 112.594 58.3223 116.956C53.7703 121.129 51.4941 126.629 51.4941 133.457C51.4941 141.423 53.7703 147.398 58.3223 151.381C62.8742 155.174 70.5556 157.07 81.3662 157.07H104.98V110.412H81.3662Z" />
+                            <path fill="#fff" d="M257.035 75H261.035V116H257.035V75Z" />
+                            <path fill="#fff" d="M264.035 75H278.035V116H264.035V75Z" />
+                            <path fill="#fff" d="M281.035 75H283.035V116H281.035V75Z" />
+                            <path fill="#fff" d="M286.035 75H288.035V116H286.035V75Z" />
+                            <path fill="#fff" d="M300.035 233H304.035V274H300.035V233Z" />
+                            <path fill="#fff" d="M309.035 233H323.035V274H309.035V233Z" />
+                            <path fill="#fff" d="M284.035 233H298.035V274H284.035V233Z" />
+                            <path fill="#fff" d="M326.035 233H328.035V274H326.035V233Z" />
+                            <path fill="#fff" d="M331.035 233H333.035V274H331.035V233Z" />
+                            <path fill="#fff" d="M267.035 233H269.035V274H267.035V233Z" />
+                            <path fill="#fff" d="M272.035 233H274.035V274H272.035V233Z" />
+                            <path fill="#fff" d="M257.035 233H259.035V274H257.035V233Z" />
+                            <path fill="#fff" d="M262.035 233H264.035V274H262.035V233Z" />
+                            <path fill="#000" d="M83.75 324V295.3H73.75V289H100.75V295.3H90.75V324H83.75Z" />
+                            <path fill="#000"
+                                d="M99.0234 324V298H105.573V302.95C106.007 301.083 106.89 299.667 108.223 298.7C109.557 297.7 111.357 297.267 113.623 297.4V303.75H112.673C110.74 303.75 109.107 304.367 107.773 305.6C106.44 306.833 105.773 308.533 105.773 310.7V324H99.0234Z" />
+                            <path fill="#000"
+                                d="M126.45 324.65C124.083 324.65 121.916 324.05 119.95 322.85C118.016 321.617 116.466 319.983 115.3 317.95C114.166 315.883 113.6 313.6 113.6 311.1C113.6 309.233 113.933 307.483 114.6 305.85C115.266 304.183 116.183 302.733 117.35 301.5C118.516 300.233 119.866 299.25 121.4 298.55C122.966 297.817 124.65 297.45 126.45 297.45C128.716 297.45 130.483 297.883 131.75 298.75C133.016 299.583 134 300.7 134.7 302.1V298H141.4V324H134.85V319.75C134.15 321.217 133.15 322.4 131.85 323.3C130.583 324.2 128.783 324.65 126.45 324.65ZM127.55 318.55C129.05 318.55 130.333 318.217 131.4 317.55C132.5 316.85 133.35 315.933 133.95 314.8C134.55 313.667 134.85 312.433 134.85 311.1C134.85 309.733 134.55 308.483 133.95 307.35C133.35 306.217 132.5 305.3 131.4 304.6C130.333 303.9 129.05 303.55 127.55 303.55C126.116 303.55 124.85 303.9 123.75 304.6C122.683 305.267 121.85 306.167 121.25 307.3C120.65 308.433 120.35 309.683 120.35 311.05C120.35 312.35 120.65 313.583 121.25 314.75C121.85 315.883 122.683 316.8 123.75 317.5C124.85 318.2 126.116 318.55 127.55 318.55Z" />
+                            <path fill="#000"
+                                d="M157.81 324.65C155.943 324.65 154.193 324.3 152.56 323.6C150.96 322.9 149.543 321.933 148.31 320.7C147.077 319.433 146.11 317.983 145.41 316.35C144.743 314.683 144.41 312.9 144.41 311C144.41 308.467 144.993 306.183 146.16 304.15C147.36 302.083 148.993 300.433 151.06 299.2C153.16 297.967 155.527 297.35 158.16 297.35C160.527 297.317 162.643 297.733 164.51 298.6C166.377 299.467 167.86 300.667 168.96 302.2L163.76 306.45C163.16 305.55 162.377 304.833 161.41 304.3C160.477 303.767 159.427 303.5 158.26 303.5C156.827 303.5 155.577 303.85 154.51 304.55C153.443 305.217 152.61 306.117 152.01 307.25C151.443 308.383 151.16 309.633 151.16 311C151.16 312.333 151.46 313.583 152.06 314.75C152.693 315.883 153.543 316.8 154.61 317.5C155.71 318.167 156.977 318.5 158.41 318.5C159.71 318.5 160.81 318.217 161.71 317.65C162.61 317.05 163.393 316.3 164.06 315.4L168.96 319.65C167.727 321.217 166.193 322.45 164.36 323.35C162.56 324.217 160.377 324.65 157.81 324.65Z" />
+                            <path fill="#000"
+                                d="M171.631 324V287.5H178.381V308.5L188.131 298H197.731L185.481 310.1L197.781 324H188.831L178.381 311.65V324H171.631Z" />
+                            <path fill="#000"
+                                d="M200.012 324V289H211.812C215.745 289 218.828 289.933 221.062 291.8C223.328 293.633 224.462 296.383 224.462 300.05C224.462 303.75 223.328 306.55 221.062 308.45C218.828 310.35 215.745 311.3 211.812 311.3H207.012V324H200.012ZM207.012 305H211.412C213.312 305 214.778 304.6 215.812 303.8C216.845 303 217.362 301.767 217.362 300.1C217.362 298.433 216.845 297.217 215.812 296.45C214.778 295.65 213.312 295.25 211.412 295.25H207.012V305Z" />
+                            <path fill="#000"
+                                d="M244.453 324.65C241.853 324.65 239.436 324.183 237.203 323.25C235.003 322.317 233.07 321.017 231.403 319.35C229.77 317.683 228.486 315.767 227.553 313.6C226.653 311.4 226.203 309.05 226.203 306.55C226.203 304.05 226.653 301.7 227.553 299.5C228.486 297.3 229.77 295.367 231.403 293.7C233.07 292.033 235.003 290.733 237.203 289.8C239.436 288.833 241.853 288.35 244.453 288.35C247.053 288.35 249.453 288.833 251.653 289.8C253.853 290.733 255.77 292.033 257.403 293.7C259.036 295.367 260.303 297.3 261.203 299.5C262.136 301.7 262.603 304.05 262.603 306.55C262.603 309.05 262.136 311.4 261.203 313.6C260.303 315.767 259.036 317.683 257.403 319.35C255.77 321.017 253.853 322.317 251.653 323.25C249.453 324.183 247.053 324.65 244.453 324.65ZM244.453 318.15C246.72 318.15 248.653 317.633 250.253 316.6C251.886 315.533 253.136 314.117 254.003 312.35C254.903 310.583 255.353 308.65 255.353 306.55C255.353 304.417 254.903 302.467 254.003 300.7C253.136 298.933 251.886 297.517 250.253 296.45C248.653 295.383 246.72 294.85 244.453 294.85C242.186 294.85 240.22 295.383 238.553 296.45C236.92 297.517 235.653 298.933 234.753 300.7C233.886 302.467 233.453 304.417 233.453 306.55C233.453 308.65 233.886 310.583 234.753 312.35C235.653 314.117 236.92 315.533 238.553 316.6C240.22 317.633 242.186 318.15 244.453 318.15Z" />
+                            <path fill="#000"
+                                d="M276.793 324.65C274.026 324.65 271.476 324.067 269.143 322.9C266.843 321.7 264.926 319.767 263.393 317.1L269.443 313.25C270.343 315.05 271.476 316.367 272.843 317.2C274.209 318 275.659 318.4 277.193 318.4C278.826 318.4 280.109 318.033 281.043 317.3C281.976 316.567 282.443 315.6 282.443 314.4C282.443 313.233 282.076 312.3 281.343 311.6C280.609 310.9 279.626 310.333 278.393 309.9C277.193 309.467 275.876 309.067 274.443 308.7C271.743 308 269.593 306.85 267.993 305.25C266.393 303.617 265.593 301.483 265.593 298.85C265.593 296.75 266.109 294.917 267.143 293.35C268.176 291.783 269.609 290.567 271.443 289.7C273.309 288.833 275.476 288.4 277.943 288.4C280.676 288.4 282.959 288.967 284.793 290.1C286.626 291.233 288.193 292.833 289.493 294.9L283.493 298.6C282.659 297.233 281.793 296.233 280.893 295.6C279.993 294.967 278.893 294.65 277.593 294.65C276.193 294.65 275.026 295 274.093 295.7C273.193 296.4 272.743 297.333 272.743 298.5C272.743 299.8 273.276 300.75 274.343 301.35C275.443 301.917 276.759 302.433 278.293 302.9C279.326 303.233 280.476 303.633 281.743 304.1C283.043 304.533 284.293 305.15 285.493 305.95C286.693 306.717 287.676 307.75 288.443 309.05C289.209 310.35 289.593 312 289.593 314C289.593 316.1 289.076 317.95 288.043 319.55C287.009 321.15 285.543 322.4 283.643 323.3C281.743 324.2 279.459 324.65 276.793 324.65Z" />
+                        </svg>
+                        <p class="pos-center">Sales receipt</p>
+                        <dl class="pos-pay pos-rule" id="rcInfo"></dl>
+                        <ul class="pos-summary pos-rule" id="rcLines"></ul>
+                        <dl class="pos-pay" id="rcTotals"></dl>
+                        <dl class="pos-pay pos-rule" id="rcPay"></dl>
+                        <div class="pos-rule">
+                            <h3>Warranty</h3>
+                            <div id="rcWarranty"></div>
+                            <small>Keep this receipt for warranty claims.</small>
+                        </div>
+                        <div class="pos-qr pos-qr-receipt">
+                            <div class="pos-qr-img" id="rcQr"></div>
+                            <div>
+                                <b>Scan for your digital receipt</b>
+                                <p>Shows this order and your warranty details.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer flex-nowrap">
+                    <button type="button" class="btn inv-btn-line w-50" id="posPrint">Print receipt</button>
+                    <button type="button" class="btn pos-main w-50" data-bs-dismiss="modal">New sale</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- POS: Recall Held Orders Pop Up -->
+    <div class="modal fade inv-modal pos-modal" id="posHeld" tabindex="-1" aria-labelledby="posHeldTitle"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <h2 class="inv-title mb-3" id="posHeldTitle">Held orders</h2>
+                    <ul class="pos-summary" id="posHeldList"></ul>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn inv-btn-line w-100" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- POS: Void Order Pop Up -->
+    <div class="modal fade inv-modal pos-modal" id="posVoidModal" tabindex="-1" aria-labelledby="posVoidTitle"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <h2 class="inv-title" id="posVoidTitle">Void order</h2>
+                    <p class="pos-sub mb-0">Remove all items from this order? This can't be undone.</p>
+                </div>
+                <div class="modal-footer flex-nowrap">
+                    <button type="button" class="btn inv-btn-line w-50" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn emp-btn-danger w-50" id="posVoidConfirm">Void order</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
         crossorigin="anonymous"></script>
+    <!-- QR codes (POS) -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
     <!-- Chart.js (dashboard sales chart) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -737,8 +1072,15 @@
             if (!document.getElementById('cashierId').value.trim()) return say(cashierMsg, 'Enter your Cashier ID.', true);
             if (pinInput.value.length < 4) return say(cashierMsg, 'Enter your 4-digit PIN.', true);
 
+            // Find the cashier by ID (demo: a cashier with no saved PIN accepts any 4 digits)
+            const id = document.getElementById('cashierId').value.trim().toUpperCase();
+            const who = employees.find((x) => x.id === id);
+            if (!who) return say(cashierMsg, 'Cashier ID not found.', true);
+            if (who.role !== 'Cashier') return say(cashierMsg, 'This ID is an admin. Use the Admin tab.', true);
+            if (who.pin && who.pin !== pinInput.value) return say(cashierMsg, 'Wrong PIN.', true);
+
             say(cashierMsg, 'Shift started on ' + document.getElementById('register').value + '.');
-            // window.location.href = 'cashier.html';   // <- redirect when your page is ready
+            loginAs(who);
         });
 
         adminForm.addEventListener('submit', (e) => {
@@ -747,7 +1089,10 @@
                 return say(adminMsg, 'Enter your email and password.', true);
 
             say(adminMsg, 'Logged in on ' + document.getElementById('adminRegister').value + '.');
-            openDashboard();
+            // Demo: match an admin by ID or name, otherwise sign in as the first admin
+            const typed = document.getElementById('adminUser').value.trim().toLowerCase();
+            loginAs(employees.find((x) => x.role === 'Admin' && (x.id.toLowerCase() === typed || x.name.toLowerCase() === typed))
+                || employees.find((x) => x.role === 'Admin'));
         });
 
         // "Forgot ..." links do nothing for now
@@ -784,15 +1129,8 @@
             if (dashboardReady) return;
             dashboardReady = true;
 
-            // Stat cards
-            dq('#stats').innerHTML = DATA.stats.map((s) => `
-                <div class="col">
-                    <article class="stat">
-                        <h2>${s.label}</h2>
-                        <p class="num">${s.type === 'php' ? peso.format(s.value) : s.value.toLocaleString('en-PH')}</p>
-                        <p class="delta"><b>${s.delta}</b> ${s.note}</p>
-                    </article>
-                </div>`).join('');
+            // Stat cards (admin: store totals, cashier: their own sales; see renderStats)
+            renderStats();
 
             // Analytics rings (--v is the filled percentage)
             const an = DATA.analytics;
@@ -901,7 +1239,9 @@
         window.matchMedia('(min-width: 992px)').addEventListener('change', () => setNav(false));
 
         // Switch between Dashboard, Inventory, Employee and Transaction
-        const views = { dashboard: dq('#viewDashboard'), inventory: dq('#viewInventory'), employee: dq('#viewEmployee'), transaction: dq('#viewTransaction'), audit: dq('#viewAudit') };
+        const views = { dashboard: dq('#viewDashboard'), pos: dq('#viewPos'), inventory: dq('#viewInventory'), employee: dq('#viewEmployee'), transaction: dq('#viewTransaction'), audit: dq('#viewAudit'), profile: dq('#viewProfile') };
+
+        let lastView = 'dashboard';   // where the POS back button returns to
 
         dashboard.querySelectorAll('.nav-item').forEach((a) =>
             a.addEventListener('click', (e) => {
@@ -909,19 +1249,27 @@
                 setNav(false);
                 const view = a.dataset.view;
                 if (!view) return; // page not built yet
+                if (ADMIN_ONLY_VIEWS.includes(view) && !isAdminUser()) return;   // cashiers can't open admin pages
 
                 Object.entries(views).forEach(([name, el]) => (el.hidden = name !== view));
+                document.getElementById('profileBtn').removeAttribute('aria-current');
                 dashboard.querySelectorAll('.nav-item').forEach((n) => {
                     n.classList.toggle('active', n === a);
                     n.toggleAttribute('aria-current', n === a);
                 });
+                dashboard.classList.toggle('pos-mode', view === 'pos');
+                if (view === 'pos') openPos();
+                else lastView = view;
                 dashboard.scrollTop = 0;
             }));
+
+        document.getElementById('posBack').addEventListener('click', () =>
+            dashboard.querySelector(`.nav-item[data-view="${lastView}"]`).click());
 
         // ===== Inventory =====
         const $id = (id) => document.getElementById(id);
         const LOW_STOCK = 10; // at or below this = Low stock
-        const USER = 'Mara Tolentino';
+        let USER = 'Mara Tolentino';   // signed-in employee's name (updated from My Profile)
 
         // Sample items (keep them in Equipment ID order)
         const item = (name, cat, price, stock, unit, disc = 0, per = '', warranty = 0, start = '', audits = []) =>
@@ -1344,6 +1692,151 @@
 
         renderEmployees();
 
+        // ===== My Profile page (opens from the user card in the sidebar) =====
+        // Demo contact numbers so the profile is not empty
+        employees[0].phone = employees[0].phone || '09987654321';
+        employees[1].phone = employees[1].phone || '09123456789';
+
+        let me = employees.find((e) => e.name === USER);   // signed-in employee
+        const pf = { name: $id('pfName'), secret: $id('pfSecret'), phone: $id('pfPhone'), msg: $id('pfMsg'), save: $id('pfSave') };
+
+        // Solid status chips used in the profile table
+        const PF_CHIP = { 'EARLY': 'early', 'ON TIME': 'ontime', 'LATE': 'late', 'O.T': 'late' };
+        const pfChip = (s) => (s === '-' ? '-' : `<span class="pf-chip ${PF_CHIP[s]}">${s}</span>`);
+        const pfDate = (d) => d.replace(/^(\w{3}) /, '$1. ');   // "Dec 1, 2026" -> "Dec. 1, 2026"
+
+        // The Admin changes a password, a Cashier changes a 4-digit PIN
+        const isAdminUser = () => me.role === 'Admin';
+
+        // Keep the sidebar user card in sync with the employee record
+        function syncSidebarUser() {
+            const n = String(Number(me.id.slice(4))).padStart(2, '0');
+            dq('.user-name').textContent = me.name;
+            dq('.user-meta').textContent = `EMP - ${n} - ${me.role}`;
+            dq('.user .avatar').innerHTML = me.photo ? `<img src="${me.photo}" alt="">` : esc(initials(me.name));
+        }
+
+        // Photo chosen on this page (applied when you press Save changes)
+        let pfPhoto = '';
+        function renderPfPhoto() {
+            $id('pfAvatar').innerHTML = pfPhoto ? `<img src="${pfPhoto}" alt="">` : esc(initials(me.name));
+            $id('pfPhotoLabel').textContent = pfPhoto ? 'Change photo' : 'Add photo';
+            $id('pfPhotoRemove').hidden = !pfPhoto;
+        }
+
+        // Fill the page from the employee record
+        function fillProfile() {
+            const admin = isAdminUser();
+            pfPhoto = me.photo || '';
+            renderPfPhoto();
+            $id('pfCardName').textContent = me.name;
+            $id('pfCardMeta').textContent = `${me.id} \u00B7 ${me.role}`;
+            pf.name.value = me.name;
+            pf.phone.value = me.phone || '';
+            pf.secret.value = '';
+            pf.secret.type = 'password';
+            pf.secret.maxLength = admin ? 64 : 4;
+            pf.secret.inputMode = admin ? 'text' : 'numeric';
+            pf.secret.placeholder = admin ? 'Enter new password' : 'Enter new 4-digit PIN';
+            $id('pfSecretLabel').textContent = admin ? 'New password' : 'New PIN';
+            $id('pfLogout').hidden = admin;   // admins use the sidebar LOG OUT
+            say(pf.msg, '');
+            updateSaveButton();
+
+            $id('pfRows').innerHTML = EMP_HISTORY.map((r, i) => `
+                <tr class="${r[3] === 'Active' ? 'pf-active' : ''}">
+                    <td>${pfDate(r[0])}</td><td>${r[1]}</td><td>${pfChip(r[2])}</td>
+                    <td>${r[3] === 'Active' ? '<b class="pf-live">ACTIVE</b>' : r[3]}</td>
+                    <td>${r[4]}</td><td>${pfChip(r[5])}</td>
+                </tr>`).join('');
+        }
+
+        // The Save button only appears when something was changed
+        function profileChanged() {
+            return pf.name.value.trim() !== me.name || pf.phone.value !== (me.phone || '') || pf.secret.value !== '' || pfPhoto !== (me.photo || '');
+        }
+        function updateSaveButton() { pf.save.hidden = !profileChanged(); }
+        [pf.name, pf.secret, pf.phone].forEach((el) => el.addEventListener('input', () => {
+            if (el === pf.phone || (el === pf.secret && !isAdminUser())) el.value = el.value.replace(/\D/g, '');
+            say(pf.msg, '');
+            updateSaveButton();
+        }));
+
+        // Add / change / remove the photo (same rules as the Employee form: JPG or PNG, up to 5 MB)
+        $id('pfFile').addEventListener('change', (ev) => {
+            const file = ev.target.files[0];
+            ev.target.value = '';
+            if (!file) return;
+            if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+                return say(pf.msg, 'Photo must be a JPG or PNG, up to 5 MB.', true);
+            }
+            pfPhoto = URL.createObjectURL(file);
+            renderPfPhoto();
+            say(pf.msg, '');
+            updateSaveButton();
+        });
+        $id('pfPhotoRemove').addEventListener('click', () => {
+            pfPhoto = '';
+            renderPfPhoto();
+            say(pf.msg, '');
+            updateSaveButton();
+        });
+
+        // Open from the sidebar user card: show the My Profile page in the main area
+        $id('profileBtn').addEventListener('click', () => {
+            setNav(false);        // close the phone drawer first
+            fillProfile();
+            Object.entries(views).forEach(([name, el]) => (el.hidden = name !== 'profile'));
+            dashboard.querySelectorAll('.nav-item').forEach((n) => {
+                n.classList.remove('active');
+                n.removeAttribute('aria-current');
+            });
+            $id('profileBtn').setAttribute('aria-current', 'page');
+            dashboard.classList.remove('pos-mode');
+            dashboard.scrollTop = 0;
+        });
+
+        // Save changes (validation first)
+        $id('pfForm').addEventListener('submit', (ev) => {
+            ev.preventDefault();
+            const name = pf.name.value.trim().replace(/\s+/g, ' ');
+            const phone = pf.phone.value;
+            const secret = pf.secret.value;
+            const admin = isAdminUser();
+
+            if (!name) return say(pf.msg, 'Enter your full name.', true);
+            if (employees.some((e) => e !== me && e.name.toLowerCase() === name.toLowerCase()))
+                return say(pf.msg, 'Another employee already has that name.', true);
+            if (phone && !/^09\d{9}$/.test(phone)) return say(pf.msg, 'Contact number must be 11 digits, starting with 09.', true);
+            if (secret && admin && secret.length < 6) return say(pf.msg, 'Password must be at least 6 characters.', true);
+            if (secret && !admin && !/^\d{4}$/.test(secret)) return say(pf.msg, 'PIN must be exactly 4 digits.', true);
+
+            me.name = name;
+            me.phone = phone;
+            me.photo = pfPhoto;
+            if (secret) { if (admin) me.password = secret; else me.pin = secret; }
+            USER = name;
+
+            syncSidebarUser();
+            renderEmployees();
+            fillProfile();
+            say(pf.msg, 'Profile updated.');
+        });
+
+        // Cashier LOG OUT on this page: use the normal log out
+        $id('pfLogout').addEventListener('click', () => $id('logoutBtn').click());
+
+        // Download the session history as CSV
+        $id('pfDownload').addEventListener('click', () => {
+            const head = ['Date', 'Login time', 'Login status', 'Logout time', 'Duration', 'Logout status'];
+            const csv = [head, ...EMP_HISTORY].map((r) => r.map((v) => `"${v}"`).join(',')).join('\n');
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+            a.download = `${me.id}-session-history.csv`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        });
+
         // ===== Transaction =====
         // Sample sales. Equipment name, type and price come from the Inventory "items" list,
         // so totals always match: price x (1 - discount) x quantity.
@@ -1380,6 +1873,7 @@
         function renderTransactions() {
             const q = $id('txSearch').value.trim().toLowerCase();
             const list = transactions
+                .filter((t) => isAdminUser() || t.staff === me.name)   // cashiers: own sales only
                 .map((t) => ({ t, x: txInfo(t) }))
                 .filter(({ t, x }) => (txCat === 'All' || x.cat === txCat) &&
                     (!q || `${t.equipment} ${t.staff} register ${t.register} ${x.cat} ${x.role}`.toLowerCase().includes(q)))
@@ -1392,13 +1886,16 @@
                     <td>${t.qty} ${x.unit}</td>
                     <td>${txDate(t.when)}<small class="tx-mute">${txTime(t.when)}</small></td>
                     <td>Register ${t.register}</td>
-                    <td><div class="emp-who"><span class="emp-av tx-av">${esc(initials(t.staff))}</span>
+                    <td data-access="admin"><div class="emp-who"><span class="emp-av tx-av">${esc(initials(t.staff))}</span>
                         <div><strong>${esc(t.staff)}</strong><span class="tx-role ${x.role.toLowerCase()}">${x.role}</span></div></div></td>
                     <td class="tx-r tx-total">${txPeso(x.total)}</td>
                 </tr>`).join('') : '<tr><td colspan="7" class="emp-empty">No transactions found.</td></tr>';
 
             const sum = list.reduce((s, { x }) => s + x.total, 0);
-            $id('txFoot').textContent = `Showing ${list.length} of ${transactions.length} transactions · Total sales ${txPeso(sum)}`;
+            const total = isAdminUser() ? transactions.length : transactions.filter((t) => t.staff === me.name).length;
+            $id('txFoot').textContent = isAdminUser()
+                ? `Showing ${list.length} of ${total} transactions · Total sales ${txPeso(sum)}`
+                : `Showing ${list.length} of ${total} of your transactions · Your total sales ${txPeso(sum)}`;
         }
 
         $id('txSearch').addEventListener('input', renderTransactions);
@@ -1484,6 +1981,381 @@
         });
 
         renderAudits();
+
+        // ===== POS =====
+        // Products, prices, stock and warranty all come from the Inventory "items" list.
+        let cart = [];            // [{ it, qty }]
+        let held = [];            // orders on hold
+        let orderNo = 1001;
+        let nextOrderNo = 1002;
+        let posCat = 'All';
+        let payMethod = 'Cash';
+        let walletProvider = 'GCash';
+
+        const posConfirmModal = new bootstrap.Modal($id('posConfirm'));
+        const posReceiptModal = new bootstrap.Modal($id('posReceipt'));
+        const posHeldModal = new bootstrap.Modal($id('posHeld'));
+        const posVoidModal = new bootstrap.Modal($id('posVoidModal'));
+
+        const posRegister = () => $id(isAdminUser() ? 'adminRegister' : 'register').value;   // register picked at login
+        const posNow = () => new Date().toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+        const rows = (list) => list.map(([k, v, cls = '']) => `<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+        const lineNet = (l) => Math.round(l.it.price * l.qty * (100 - l.it.disc)) / 100;
+        const inCart = (it) => (cart.find((l) => l.it === it) || {}).qty || 0;
+
+        // Money: prices already include 12% VAT
+        function posSum() {
+            const subtotal = cart.reduce((s, l) => s + l.it.price * l.qty, 0);
+            const total = Math.round(cart.reduce((s, l) => s + lineNet(l), 0) * 100) / 100;
+            return { subtotal, total, discount: subtotal - total, vat: total - total / 1.12 };
+        }
+
+        const totalRows = (s, long = false) => rows([
+            ['Subtotal', txPeso(s.subtotal)],
+            [long ? 'Discount (items on promo)' : 'Discount', '−' + txPeso(s.discount), 'pos-less'],
+            [long ? 'VAT 12% (included in prices)' : 'VAT 12% (included)', txPeso(s.vat)],
+            ['Total', txPeso(s.total), 'pos-total']
+        ]);
+
+        // QR image from any text
+        function qrSvg(text) {
+            const qr = qrcode(0, 'M');
+            qr.addData(text);
+            qr.make();
+            return qr.createSvgTag({ cellSize: 3, margin: 6, scalable: true });
+        }
+
+        // Product cards
+        function renderPosProducts() {
+            const q = $id('posSearch').value.trim().toLowerCase();
+            const list = items.filter((i) => (posCat === 'All' || i.cat === posCat) &&
+                (!q || `${i.name} ${i.eqm} ${i.tierId}`.toLowerCase().includes(q)));
+
+            $id('posGrid').innerHTML = list.map((i) => `
+                <button type="button" class="pos-card" data-id="${i.eqm}" ${i.stock ? '' : 'disabled'}>
+                    <span class="inv-photo">
+                        ${photo(i)}
+                        ${i.disc ? `<span class="inv-off">${i.disc}% off</span>` : ''}
+                        ${inCart(i) ? `<span class="pos-in">${inCart(i)} in order</span>` : ''}
+                    </span>
+                    <span class="pos-info">
+                        <span class="pos-tag ${i.cat.toLowerCase()}">${i.cat}</span>
+                        <span class="pos-name">${esc(i.name)}</span>
+                        <span class="pos-price">${txPeso(i.price)}</span>
+                        <span class="pos-stock ${status(i)[1]}">${i.stock ? `Stock: ${i.stock} ${i.unit}` : 'Out of stock'}</span>
+                    </span>
+                </button>`).join('') || '<p>No products found.</p>';
+        }
+
+        // Order lines, totals and payment hints
+        function renderCart() {
+            cart.forEach((l) => (l.qty = Math.min(l.qty, l.it.stock)));   // stock may have changed
+            cart = cart.filter((l) => l.qty > 0);
+
+            $id('posOrderNo').textContent = '#' + orderNo;
+            $id('posCount').textContent = `${cart.length} ${cart.length === 1 ? 'item' : 'items'}`;
+            $id('posRecall').textContent = held.length ? `Recall (${held.length})` : 'Recall';
+
+            $id('posLines').innerHTML = cart.map((l) => `
+                <li data-id="${l.it.eqm}">
+                    <div class="pos-line-name"><b>${esc(l.it.name)}</b><small>${l.it.eqm}${l.it.disc ? ` · ${l.it.disc}% off` : ''}</small></div>
+                    <div class="pos-qty">
+                        <button type="button" data-act="minus" aria-label="Less">−</button>
+                        <span>${l.qty}</span>
+                        <button type="button" data-act="plus" aria-label="More">+</button>
+                    </div>
+                    <div class="pos-line-end"><b>${txPeso(lineNet(l))}</b><button type="button" data-act="remove">Remove</button></div>
+                </li>`).join('') || '<li class="pos-empty">Tap a product to add it.</li>';
+
+            $id('posTotals').innerHTML = totalRows(posSum(), true);
+            renderPayment();
+            renderPosProducts();
+        }
+
+        function renderPayment() {
+            const { total } = posSum();
+            const change = Number($id('posReceived').value) - total;
+            $id('posChange').textContent = txPeso(Math.max(change, 0));
+            $id('posQrAmount').textContent = txPeso(total);
+            $id('posPayQr').innerHTML = qrSvg(`SAMPLE ONLY, not a payment code. ${walletProvider} PHP ${total.toFixed(2)}`);
+            const paid = $id('posWalletRef').value.trim() !== '';   // cashier typed the reference number
+            $id('posWalletNote').textContent = paid ? 'Payment received, no change due' : `Check that ${txPeso(total)} arrived before you finalize. No change due.`;
+            $id('posWalletNote').classList.toggle('paid', paid);
+            $id('posBankNote').textContent = `Check the bank confirmation for ${txPeso(total)} before you finalize. No change due.`;
+        }
+
+        function addToCart(it) {
+            if (!it || !it.stock) return;
+            const line = cart.find((l) => l.it === it);
+            if (line && line.qty >= it.stock) return say($id('posMsg'), `Only ${it.stock} ${it.unit} in stock.`, true);
+            if (line) line.qty++;
+            else cart.push({ it, qty: 1 });
+            say($id('posMsg'), '');
+            renderCart();
+        }
+
+        function resetPayment() {
+            ['posReceived', 'posWalletRef', 'posBankRef'].forEach((id) => ($id(id).value = ''));
+            say($id('posMsg'), '');
+        }
+
+        // Called every time the POS tab is opened
+        function openPos() {
+            $id('posRegister').textContent = posRegister();
+            $id('posCashier').textContent = `Cashier: ${USER} (${me.role}), ${posNow()}`;
+            renderCart();
+        }
+
+        $id('posGrid').addEventListener('click', (e) => {
+            const card = e.target.closest('[data-id]');
+            if (card) addToCart(items.find((i) => i.eqm === card.dataset.id));
+        });
+
+        $id('posSearch').addEventListener('input', renderPosProducts);
+
+        // Barcode scanners type the ID then press Enter
+        $id('posSearch').addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+            const q = e.target.value.trim().toLowerCase();
+            const found = items.find((i) => i.eqm.toLowerCase() === q || i.tierId.toLowerCase() === q);
+            if (!found) return;
+            addToCart(found);
+            e.target.value = '';
+            renderPosProducts();
+        });
+
+        $id('posPills').addEventListener('click', (e) => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            posCat = b.dataset.cat;
+            $id('posPills').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+            renderPosProducts();
+        });
+
+        $id('posLines').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-act]');
+            if (!b) return;
+            const line = cart.find((l) => l.it.eqm === b.closest('li').dataset.id);
+            if (b.dataset.act === 'plus') return addToCart(line.it);
+            line.qty = b.dataset.act === 'remove' ? 0 : line.qty - 1;
+            say($id('posMsg'), '');
+            renderCart();
+        });
+
+        // Payment method + e-wallet provider
+        $id('posMethods').addEventListener('click', (e) => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            payMethod = b.dataset.method;
+            $id('posMethods').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+            $id('payCash').hidden = payMethod !== 'Cash';
+            $id('payWallet').hidden = payMethod !== 'E-wallet';
+            $id('payBank').hidden = payMethod !== 'Bank';
+            say($id('posMsg'), '');
+        });
+
+        $id('posProviders').addEventListener('click', (e) => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            walletProvider = b.dataset.provider;
+            $id('posProviders').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+            renderPayment();
+        });
+
+        $id('posReceived').addEventListener('input', renderPayment);
+        $id('posWalletRef').addEventListener('input', renderPayment);
+
+        // Payment details used by Confirm order and Receipt
+        function paymentInfo(total) {
+            if (payMethod === 'Cash') {
+                const received = Number($id('posReceived').value);
+                if (received < total) return { error: 'Amount received is less than the total.' };
+                return { received, change: received - total };
+            }
+            const ref = $id(payMethod === 'Bank' ? 'posBankRef' : 'posWalletRef').value.trim();
+            if (!ref) return { error: 'Enter the reference number.' };
+            return { ref, via: payMethod === 'Bank' ? $id('posBank').value : walletProvider };
+        }
+
+        $id('posFinalize').addEventListener('click', () => {
+            if (!cart.length) return say($id('posMsg'), 'Add at least one product.', true);
+            const s = posSum();
+            const p = paymentInfo(s.total);
+            if (p.error) return say($id('posMsg'), p.error, true);
+            say($id('posMsg'), '');
+
+            $id('posConfirmSub').textContent = `Order #${orderNo}, ${posRegister()}, Cashier ${USER}`;
+            $id('posConfirmLines').innerHTML = cart.map((l) => `
+                <li><span>${esc(l.it.name)} <small>× ${l.qty}${l.it.disc ? `, ${l.it.disc}% off` : ''}</small></span><b>${txPeso(lineNet(l))}</b></li>`).join('');
+            $id('posConfirmTotals').innerHTML = totalRows(s);
+            $id('posConfirmPay').innerHTML = rows(payMethod === 'Cash'
+                ? [['Payment method', 'Cash'], ['Amount received', txPeso(p.received)], ['Change', txPeso(p.change)]]
+                : [['Payment method', `${payMethod} (${p.via})`], ['Reference no.', esc(p.ref)], ['Amount paid', txPeso(s.total)]]);
+            posConfirmModal.show();
+        });
+
+        function fillReceipt(s, p) {
+            const date = posNow();
+            const warranty = (it) => {
+                if (!it.warranty) return 'No warranty';
+                const end = new Date();
+                end.setMonth(end.getMonth() + it.warranty);
+                return `${it.warranty} months, valid until ${txDate(end)}`;
+            };
+
+            $id('rcInfo').innerHTML = rows([['Order', '#' + orderNo], ['Date', date], ['Register', posRegister()], ['Cashier', USER]]);
+            $id('rcLines').innerHTML = cart.map((l) => `
+                <li><span>${esc(l.it.name)}<small class="d-block">${l.qty} × ${txPeso(l.it.price)}${l.it.disc ? `, ${l.it.disc}% off` : ''}</small></span><b>${txPeso(lineNet(l))}</b></li>`).join('');
+            $id('rcTotals').innerHTML = totalRows(s);
+            $id('rcPay').innerHTML = rows(payMethod === 'Cash'
+                ? [['Cash', txPeso(p.received)], ['Change', txPeso(p.change)]]
+                : [['Payment', `${payMethod} (${p.via})`], ['Reference no.', esc(p.ref)], ['Amount paid', txPeso(s.total)]]);
+            $id('rcWarranty').innerHTML = cart.map((l) => `<p><b>${esc(l.it.name)}</b><br>${warranty(l.it)}</p>`).join('');
+
+            // The QR holds the receipt as plain text, so it works without a server
+            $id('rcQr').innerHTML = qrSvg([`BNE TrackPOS #${orderNo}`, date, ...cart.map((l) => `${l.qty} x ${l.it.name}: ${warranty(l.it)}`), `Total PHP ${s.total.toFixed(2)}`].join('\n'));
+        }
+
+        // Confirm: save the sale and update the other tabs
+        $id('posConfirmBtn').addEventListener('click', () => {
+            if (!cart.length) return;
+            const s = posSum();
+            const p = paymentInfo(s.total);
+            if (p.error) return;
+            fillReceipt(s, p);
+
+            const register = Number(posRegister().replace(/\D/g, ''));
+            cart.forEach((l) => {
+                l.it.stock -= l.qty;
+                transactions.push(tx(l.it.name, l.qty, new Date(), register, USER));
+            });
+            const seller = employees.find((e) => e.name === USER);
+            if (seller) { seller.sales += s.total; seller.orders++; }
+            logAudit('Create', 'Transaction', `Recorded sale #${orderNo} (${cart.length} ${cart.length === 1 ? 'item' : 'items'})`, '', txPeso(s.total));
+
+            cart = [];
+            orderNo = nextOrderNo++;
+            resetPayment();
+            renderCart();
+            renderInventory();
+            renderTransactions();
+            renderStats();
+            renderEmployees();
+
+            $id('posConfirm').addEventListener('hidden.bs.modal', () => posReceiptModal.show(), { once: true });
+            posConfirmModal.hide();
+        });
+
+        $id('posPrint').addEventListener('click', () => window.print());
+
+        // Hold / Recall / Void
+        $id('posHold').addEventListener('click', () => {
+            if (!cart.length) return say($id('posMsg'), 'Nothing to hold.', true);
+            held.push({ no: orderNo, cart });
+            cart = [];
+            orderNo = nextOrderNo++;
+            resetPayment();
+            renderCart();
+        });
+
+        $id('posRecall').addEventListener('click', () => {
+            if (!held.length) return say($id('posMsg'), 'No held orders.', true);
+            if (cart.length) return say($id('posMsg'), 'Hold or void the current order first.', true);
+            $id('posHeldList').innerHTML = held.map((h, n) => `
+                <li><span>Order #${h.no}<small class="d-block">${h.cart.map((l) => `${l.qty} × ${esc(l.it.name)}`).join(', ')}</small></span>
+                    <button type="button" class="btn inv-btn-line" data-held="${n}">Recall</button></li>`).join('');
+            posHeldModal.show();
+        });
+
+        $id('posHeldList').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-held]');
+            if (!b) return;
+            const [order] = held.splice(Number(b.dataset.held), 1);
+            if (orderNo === nextOrderNo - 1) nextOrderNo--;   // reuse the unused empty order number
+            cart = order.cart;
+            orderNo = order.no;
+            resetPayment();
+            renderCart();
+            posHeldModal.hide();
+        });
+
+        $id('posVoid').addEventListener('click', () => {
+            if (!cart.length) return say($id('posMsg'), 'Nothing to void.', true);
+            posVoidModal.show();
+        });
+
+        $id('posVoidConfirm').addEventListener('click', () => {
+            cart = [];
+            resetPayment();
+            renderCart();
+            posVoidModal.hide();
+        });
+
+        // ===== Roles & access =====
+        // Admin only : Sales History & Analytics, Add/Edit item, Item audits, Employee, Audit
+        // Both       : Dashboard (different totals), POS, Inventory (cashier = view only), Transaction (cashier = own sales), Profile
+        // How it works: elements marked data-access="admin" are hidden for cashiers (see style.css),
+        // and the sidebar refuses to open an admin-only page. (A real app must also enforce this on the server.)
+        const ADMIN_ONLY_VIEWS = ['employee', 'audit'];
+
+        // Dashboard cards: admin sees store totals, a cashier sees their own sales
+        function renderStats() {
+            let stats = DATA.stats;
+            if (!isAdminUser()) {
+                const now = new Date();
+                const mine = transactions.filter((t) => t.staff === me.name);
+                const today = mine.filter((t) => t.when.toDateString() === now.toDateString());
+                const month = mine.filter((t) => t.when.getMonth() === now.getMonth() && t.when.getFullYear() === now.getFullYear());
+                const sum = (list) => list.reduce((s, t) => s + txInfo(t).total, 0);
+                stats = [
+                    DATA.stats[0],
+                    { label: 'My Sales Today', value: sum(today), type: 'php', note: `${today.length} of your transactions today` },
+                    { label: 'My Sales This Month', value: sum(month), type: 'php', note: `${month.length} of your transactions this month` }
+                ];
+            }
+            dq('#stats').innerHTML = stats.map((s) => `
+                <div class="col">
+                    <article class="stat">
+                        <h2>${s.label}</h2>
+                        <p class="num">${s.type === 'php' ? peso.format(s.value) : s.value.toLocaleString('en-PH')}</p>
+                        <p class="delta">${s.delta ? `<b>${s.delta}</b> ` : ''}${s.note}</p>
+                    </article>
+                </div>`).join('');
+        }
+
+        // Called after every successful login
+        function loginAs(person) {
+            me = person;
+            USER = person.name;
+            const admin = isAdminUser();
+            document.body.classList.toggle('role-admin', admin);      // CSS shows/hides data-access items
+            document.body.classList.toggle('role-cashier', !admin);
+
+            // Wording that changes with the role
+            dq('.tx-sub').textContent = admin ? 'Every sale across all registers, newest first' : 'Your sales only, newest first';
+            $id('txSearch').placeholder = admin ? 'Search equipment, cashier or register' : 'Search equipment or register';
+
+            syncSidebarUser();
+            renderStats();
+            renderInventory();
+            renderTransactions();
+            dq('.nav-item[data-view="dashboard"]').click();           // always start on the Dashboard
+            openDashboard();
+        }
+
+        // Clear the cashier sign-in boxes when logging out
+        $id('logoutBtn').addEventListener('click', () => {
+            $id('cashierId').value = '';
+            pinInput.value = '';
+            say(cashierMsg, '');
+        });
+        $id('pfLogout').addEventListener('click', () => {
+            $id('cashierId').value = '';
+            pinInput.value = '';
+        });
+
+        // Start in admin mode so the screens look right before anyone signs in
+        document.body.classList.add('role-admin');
     </script>
 </body>
 
