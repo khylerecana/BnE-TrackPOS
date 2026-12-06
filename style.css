@@ -415,7 +415,6 @@ h2,
 #dashboard h3,
 #dashboard .f-main,
 #dashboard .stat .num,
-#dashboard .d-pct,
 #dashboard .brand-name,
 #dashboard .btn-logout {
     font-family: 'Cal Sans', 'Inter', sans-serif;
@@ -457,25 +456,15 @@ h2,
     border-radius: 0 0 110px 0;
 }
 
-#dashboard .brand-mark {
-    flex: none;
-    width: 54px;
-    aspect-ratio: 336 / 280;
-    overflow: hidden;
-}
-
-#dashboard .brand-mark img {
+/* One-line BnE TrackPOS logo (sidebar + top bar) */
+#dashboard .brand-logo {
     display: block;
-    width: 100%;
+    width: 170px;
+    height: auto;
 }
 
-#dashboard .brand-name {
-    font-size: 1.55rem;
-    line-height: 1;
-    background: linear-gradient(90deg, #E4AB67, var(--orange));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+#dashboard .topbar .brand-logo {
+    width: 140px;
 }
 
 #dashboard .nav-list {
@@ -794,98 +783,6 @@ h2,
     margin-top: 2px;
     color: var(--plum);
     font-size: 1rem;
-}
-
-/* Seasonal demand list */
-#dashboard .demand {
-    margin: 0;
-    padding: 4px 20px 8px;
-    list-style: none;
-}
-
-#dashboard .demand li {
-    padding: 14px 0;
-    border-bottom: 1px solid var(--line);
-}
-
-#dashboard .demand li:last-child {
-    border-bottom: 0;
-}
-
-#dashboard .d-name {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 600;
-}
-
-#dashboard .d-note {
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--muted);
-}
-
-#dashboard .d-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin: 4px 0 8px;
-}
-
-#dashboard .d-pct {
-    font-size: 2rem;
-    line-height: 1.1;
-}
-
-#dashboard .pill {
-    padding: 4px 10px;
-    border-radius: 99px;
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-#dashboard .d-bar {
-    height: 6px;
-    border-radius: 99px;
-    background: var(--soft);
-    overflow: hidden;
-}
-
-#dashboard .d-bar i {
-    display: block;
-    height: 100%;
-    width: var(--w);
-    border-radius: inherit;
-}
-
-#dashboard .high .pill {
-    background: #F6D9D5;
-    color: var(--error);
-}
-
-#dashboard .high .d-bar i {
-    background: var(--error);
-}
-
-#dashboard .good .pill {
-    background: #D6EADB;
-    color: var(--ok);
-}
-
-#dashboard .good .d-bar i {
-    background: var(--ok);
-}
-
-#dashboard .low .pill {
-    background: var(--soft);
-    color: var(--plum);
-}
-
-#dashboard .low .d-bar i {
-    background: #8A7D84;
 }
 
 /* =====================================================
@@ -1265,7 +1162,8 @@ h2,
 /* Category selector in the form */
 .inv-seg {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(2, 1fr);
+    /* Retail, Wholesale */
     gap: 4px;
     padding: 4px;
     background: var(--soft);
@@ -1529,7 +1427,7 @@ h2,
 }
 
 .emp-table.tx-table {
-    min-width: 1080px;
+    min-width: 1200px;
 }
 
 .tx-eq {
@@ -1573,11 +1471,6 @@ h2,
 .tx-tag.wholesale {
     background: #F3E3C8;
     color: #7A4E00;
-}
-
-.tx-tag.bulk {
-    background: #E6D9EC;
-    color: #5B2D6E;
 }
 
 .tx-av {
@@ -2041,12 +1934,6 @@ h2,
     color: #5C3B00;
 }
 
-.pos-tag.bulk {
-    background: var(--plum);
-    border-color: var(--plum);
-    color: var(--cream);
-}
-
 .pos-name {
     margin-top: 4px;
     font-weight: 600;
@@ -2236,7 +2123,9 @@ h2,
 /* Payment method buttons */
 .pos-seg {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    /* any number of buttons share the width equally */
     gap: 4px;
     padding: 4px;
     border-radius: 10px;
@@ -2255,10 +2144,6 @@ h2,
 .pos-seg button[aria-pressed="true"] {
     background: var(--plum);
     color: var(--cream);
-}
-
-#posProviders {
-    grid-template-columns: repeat(2, 1fr);
 }
 
 .pos-cash {
@@ -2858,10 +2743,351 @@ h2,
     max-width: 100%;
 }
 
-@media (min-width: 768px) {
-    .role-cashier #viewDashboard .demand {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 24px;
-    }
+
+/* =====================================================
+   DASHBOARD: AVERAGE SALE, BEST SELLERS, DEAD STOCK
+   ===================================================== */
+
+/* "What is this" line under Average sale */
+#dashboard .metric-note .metric-help {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+/* Seasonal demand: Top / Moderate / Least selling */
+#dashboard .demand-row {
+    padding: 16px 20px;
+    border-top: 1px solid var(--line);
+}
+
+#dashboard .demand-row:first-child {
+    border-top: 0;
+}
+
+#dashboard .demand-row h3 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+#dashboard .demand-row p {
+    margin: 2px 0 6px;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+#dashboard .demand-pct {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+#dashboard .demand-pct strong {
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+#dashboard .demand-chip {
+    padding: 5px 14px;
+    border-radius: 99px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+#dashboard .demand-bar {
+    height: 8px;
+    margin-top: 10px;
+    border-radius: 99px;
+    background: var(--soft);
+    overflow: hidden;
+}
+
+#dashboard .demand-bar i {
+    display: block;
+    width: var(--w);
+    height: 100%;
+    border-radius: inherit;
+}
+
+/* Colors: top = red, moderate = green, least = grey (text and bars pass contrast) */
+#dashboard .demand-row.top .demand-chip {
+    background: #F6D9D5;
+    color: #8F2318;
+}
+
+#dashboard .demand-row.top .demand-bar i {
+    background: #A5281B;
+}
+
+#dashboard .demand-row.moderate .demand-chip {
+    background: #D6EADB;
+    color: #1E6B3A;
+}
+
+#dashboard .demand-row.moderate .demand-bar i {
+    background: #1E6B3A;
+}
+
+#dashboard .demand-row.least .demand-chip {
+    background: var(--soft);
+    color: var(--plum);
+}
+
+#dashboard .demand-row.least .demand-bar i {
+    background: #8A7D84;
+}
+
+/* Dead stock table */
+#dashboard .dead-count {
+    padding: 2px 12px;
+    border-radius: 99px;
+    background: rgba(247, 244, 242, 0.18);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+#dashboard .dead-sub {
+    margin: 0;
+    padding: 14px 20px 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+#dashboard .dead-wrap {
+    padding: 8px 20px 14px;
+    overflow-x: auto;
+}
+
+#dashboard .dead-table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+#dashboard .dead-table th {
+    padding: 10px 12px 10px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+#dashboard .dead-table td {
+    padding: 12px 12px 12px 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+}
+
+#dashboard .dead-table tr:last-child td {
+    border-bottom: 0;
+}
+
+#dashboard .dead-table small {
+    display: block;
+    color: var(--muted);
+    font-family: monospace;
+    font-size: 0.75rem;
+}
+
+#dashboard .dead-none,
+#dashboard .dead-empty {
+    color: var(--muted);
+}
+
+#dashboard .dead-empty {
+    padding: 24px 0;
+    text-align: center;
+}
+
+/* Clearance price pop up */
+.dead-item {
+    margin: 2px 0 12px;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.dead-result {
+    margin: 10px 0 0;
+}
+
+/* POS: low stock pill, wholesale and warranty lines */
+.pos-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.pos-meta {
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.pos-war {
+    color: var(--ok);
+}
+
+.pos-war i {
+    margin-right: 2px;
+}
+
+.pos-line-name .inv-status {
+    display: inline-block;
+    margin-top: 4px;
+}
+
+/* POS: GCash instructions (replaces the QR) */
+.pos-verify {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--cream);
+}
+
+.pos-verify>i {
+    flex: none;
+    color: #D57600;
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.pos-verify p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+/* Receipt: store details */
+.pos-store {
+    display: flex;
+    flex-direction: column;
+    margin-top: 6px;
+    text-align: center;
+    font-size: 0.8rem;
+}
+
+.pos-store b {
+    font-size: 0.95rem;
+}
+
+/* Inventory details: Edit / Audit on one row, Delete below */
+.inv-foot .btn {
+    flex: 1 1 calc(50% - 0.5rem);
+}
+
+.inv-foot .inv-btn-del {
+    flex-basis: 100%;
+    border: 2px solid var(--error);
+    background: transparent;
+    color: var(--error);
+}
+
+.inv-foot .inv-btn-del:hover {
+    background: var(--error);
+    color: var(--cream);
+}
+
+/* Transaction page: warranty countdown (starts on the purchase date) */
+.tx-war {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.tx-war.ok {
+    background: #D6EADB;
+    color: #1E6B3A;
+}
+
+.tx-war.soon {
+    background: #F3E3C8;
+    color: #7A4E00;
+}
+
+.tx-war.exp {
+    background: #F6D6D0;
+    color: #8E2217;
+}
+
+/* =====================================================
+   TRANSACTION: status, details pop up
+   EMPLOYEE: paused chip and pause / resume buttons
+   ===================================================== */
+.tx-status {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.tx-status.done {
+    background: #D6EADB;
+    color: #1E6B3A;
+}
+
+.tx-status.returned {
+    background: #F6D6D0;
+    color: #8E2217;
+}
+
+.tx-reason {
+    max-width: 220px;
+    white-space: normal;
+}
+
+.emp-table.tx-table {
+    min-width: 1440px;
+}
+
+.tx-modal textarea.field-input {
+    height: auto;
+    padding: 10px 14px;
+    resize: vertical;
+}
+
+.tx-progress {
+    height: 8px;
+    background: var(--soft);
+}
+
+.tx-progress .progress-bar {
+    background: var(--orange);
+}
+
+.tx-role.paused {
+    background: #F3E3C8;
+    color: #7A4E00;
+}
+
+.emp-btn-pause,
+.emp-btn-pause:hover {
+    background: #F3E3C8;
+    border: 1px solid #F3E3C8;
+    color: #7A4E00;
+}
+
+.emp-btn-resume,
+.emp-btn-resume:hover {
+    background: #D6EADB;
+    border: 1px solid #D6EADB;
+    color: #1E6B3A;
+}
+
+.emp-btn-pause:disabled {
+    opacity: 0.5;
 }

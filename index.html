@@ -25,6 +25,50 @@
 </head>
 
 <body>
+    <script>
+        // The receipt QR opens this same page with ?r=<receipt data>; show a plain receipt instead of the app.
+        (function () {
+            const code = new URLSearchParams(location.search).get('r');
+            if (!code) return;
+            let d;
+            try {
+                const b = code.replace(/-/g, '+').replace(/_/g, '/');
+                d = JSON.parse(decodeURIComponent(escape(atob(b + '==='.slice((b.length + 3) % 4)))));
+            } catch (err) { d = null; }
+            const e = (s) => String(s).replace(/[&<>"']/g, (ch) => '&#' + ch.charCodeAt(0) + ';');
+            const money = (n) => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const body = !d ? '<p>This receipt link is not valid.</p>' : `
+                <h1>${e(d.s.name)}</h1>
+                <p class="c">${e(d.s.addr)}<br>${e(d.s.contact)}</p>
+                <p class="c"><b>Sales receipt</b><br>Order #${e(d.n)} · ${e(d.d)}<br>Register: ${e(d.r)} · Cashier: ${e(d.c)}</p>
+                <hr>
+                ${d.l.map((l) => `<div class="r"><span>${e(l[0])}<small>${e(l[1])} × ${money(l[2])}</small></span><b>${money(l[3])}</b></div>
+                    <p class="w">${e(l[4])}</p>`).join('')}
+                <hr>
+                <div class="r"><b>Total</b><b>${money(d.t)}</b></div>
+                <div class="r"><span>Payment</span><span>${e(d.p)}</span></div>
+                <p class="c note">Prices include 12% VAT. Keep this receipt for warranty claims.</p>`;
+            // Hide the app and show only the receipt
+            const style = document.createElement('style');
+            style.textContent = `body > *:not(#receiptView) { display: none !important; }
+                body { margin: 0; background: #F7F4F2 !important; }
+                #receiptView { max-width: 420px; margin: 24px auto; padding: 24px; background: #fff; border-radius: 12px;
+                    font-family: Inter, system-ui, sans-serif; color: #361929; }
+                #receiptView h1 { margin: 0 0 4px; font-size: 1.3rem; text-align: center; }
+                #receiptView .c { text-align: center; font-size: .9rem; }
+                #receiptView .r { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0; }
+                #receiptView small { display: block; color: #6b5262; }
+                #receiptView .w { margin: -4px 0 8px; font-size: .8rem; color: #6b5262; }
+                #receiptView hr { border: 0; border-top: 1px dashed #b9aab2; }
+                #receiptView .note { font-size: .8rem; color: #6b5262; }`;
+            document.head.appendChild(style);
+            const view = document.createElement('main');
+            view.id = 'receiptView';
+            view.innerHTML = body;
+            document.body.prepend(view);
+            document.title = 'Receipt';
+        })();
+    </script>
 
     <!-- Landing Screen -->
     <main id="landing"
@@ -78,10 +122,10 @@
                             <input class="field-input" id="cashierId" placeholder="EMP-002" autocomplete="username">
 
                             <!-- Pin Field -->
-                            <label class="field-label" for="pin">4-digit PIN</label>
+                            <label class="field-label" for="pin">PIN (8 to 12 digits)</label>
                             <div class="pin-row">
-                                <input class="field-input" id="pin" type="password" maxlength="4" readonly
-                                    inputmode="none" aria-label="4-digit PIN">
+                                <input class="field-input" id="pin" type="password" maxlength="12" readonly
+                                    inputmode="none" aria-label="PIN, 8 to 12 digits">
                                 <button type="button" class="btn-show" id="togglePin">Show</button>
                             </div>
 
@@ -106,9 +150,8 @@
                             <h2 class="login-title">Admin log in</h2>
                             <p class="login-sub">Manage inventory, reports and staff.</p>
 
-                            <label class="field-label" for="adminUser">Email or username</label>
-                            <input class="field-input" id="adminUser" placeholder="admin@company.com"
-                                autocomplete="username">
+                            <label class="field-label" for="adminUser">Admin ID</label>
+                            <input class="field-input" id="adminUser" placeholder="EMP-001" autocomplete="username">
 
                             <label class="field-label" for="adminPass">Password</label>
                             <div class="pin-row">
@@ -143,8 +186,7 @@
         <!-- Sidebar navigation -->
         <aside class="sidebar" id="sidebar" aria-label="Main navigation">
             <div class="brand">
-                <span class="brand-mark"><img src="static/BNE Logo.svg" alt=""></span>
-                <span class="brand-name">TrackPOS</span>
+                <img class="brand-logo" src="static/BnE TrackPOS Logo.svg" alt="BnE TrackPOS">
             </div>
 
             <nav class="nav-list">
@@ -177,7 +219,7 @@
             <button type="button" id="menuBtn" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
                 <i class="bi bi-list"></i>
             </button>
-            <span class="brand-name">TrackPOS</span>
+            <img class="brand-logo" src="static/BnE TrackPOS Logo.svg" alt="BnE TrackPOS">
         </header>
 
         <!-- Main Dashboard Content-->
@@ -208,7 +250,7 @@
                                     <h3 class="sub">Analytics Report</h3>
 
                                     <div class="metric">
-                                        <div class="ring" id="ringConv">
+                                        <div class="ring" id="ringAvg">
                                             <svg viewBox="0 0 44 44" aria-hidden="true">
                                                 <circle class="track" cx="22" cy="22" r="18" pathLength="100"></circle>
                                                 <circle class="fill" cx="22" cy="22" r="18" pathLength="100"></circle>
@@ -218,7 +260,9 @@
                                         <div class="bars" aria-hidden="true"><i style="--w:80%"></i><i
                                                 style="--w:55%"></i></div>
                                     </div>
-                                    <p class="metric-note">Sales conversion rate: <b id="convText"></b></p>
+                                    <p class="metric-note">Average sale: <b id="avgText"></b>
+                                        <small class="metric-help" id="avgNote"></small>
+                                    </p>
 
                                     <div class="metric">
                                         <div class="ring" id="ringPerf">
@@ -243,7 +287,37 @@
                     <section class="panel" aria-labelledby="demandTitle">
                         <h2 class="panel-head" id="demandTitle">Seasonal Demand Summary</h2>
                         <div class="panel-body">
-                            <ul class="demand" id="demandList"></ul>
+                            <!-- Three levels: Top selling, Moderate selling, Least selling (data: DATA.seasonal) -->
+                            <div class="demand" id="demandList"></div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Dead stock (admin only): items nobody bought in the last 30 days -->
+                <div class="col-12" data-access="admin">
+                    <section class="panel" aria-labelledby="deadTitle">
+                        <h2 class="panel-head d-flex justify-content-between align-items-center" id="deadTitle">Dead
+                            stock
+                            <span class="dead-count" id="deadCount"></span>
+                        </h2>
+                        <div class="panel-body">
+                            <p class="dead-sub">Items in stock that nobody bought in the last 30 days. Set a clearance
+                                price to help them sell.</p>
+                            <div class="dead-wrap">
+                                <table class="dead-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Item</th>
+                                            <th scope="col">Type</th>
+                                            <th scope="col">In stock</th>
+                                            <th scope="col">Price</th>
+                                            <th scope="col">Clearance price</th>
+                                            <th scope="col"><span class="visually-hidden">Action</span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="deadRows"></tbody>
+                                </table>
+                            </div>
                         </div>
                     </section>
                 </div>
@@ -270,10 +344,8 @@
 
                 <div class="inv-pills" id="posPills" role="group" aria-label="Filter by category">
                     <button type="button" data-cat="All" aria-pressed="true">All</button>
-                    <button type="button" data-cat="Regular" aria-pressed="false">Regular</button>
                     <button type="button" data-cat="Retail" aria-pressed="false">Retail</button>
                     <button type="button" data-cat="Wholesale" aria-pressed="false">Wholesale</button>
-                    <button type="button" data-cat="Bulk" aria-pressed="false">Bulk</button>
                 </div>
 
                 <div class="pos-grid" id="posGrid"></div>
@@ -293,8 +365,7 @@
                 <span class="field-label">Payment method</span>
                 <div class="pos-seg" id="posMethods" role="group" aria-label="Payment method">
                     <button type="button" data-method="Cash" aria-pressed="true">Cash</button>
-                    <button type="button" data-method="E-wallet" aria-pressed="false">E-wallet</button>
-                    <button type="button" data-method="Bank" aria-pressed="false">Bank</button>
+                    <button type="button" data-method="GCash" aria-pressed="false">GCash</button>
                 </div>
 
                 <!-- Cash -->
@@ -308,49 +379,19 @@
                     </div>
                 </div>
 
-                <!-- E-wallet -->
+                <!-- GCash -->
                 <div id="payWallet" hidden>
-                    <span class="field-label">E-wallet provider</span>
-                    <div class="pos-seg" id="posProviders" role="group" aria-label="E-wallet provider">
-                        <button type="button" data-provider="GCash" aria-pressed="true">GCash</button>
-                        <button type="button" data-provider="Maya" aria-pressed="false">Maya</button>
-                    </div>
-                    <div class="pos-qr">
-                        <div class="pos-qr-img" id="posPayQr"></div>
+                    <div class="pos-verify">
+                        <i class="bi bi-shield-check" aria-hidden="true"></i>
                         <div>
-                            <b>Customer scans to pay <span id="posQrAmount"></span></b>
-                            <p>Sample QR. The e-wallet provider supplies the real one.</p>
+                            <b>Pay <span id="posQrAmount"></span> by GCash</b>
+                            <p>The cashier will give you the store's verified GCash account to send the payment to.
+                                Send the exact amount, then give the cashier your reference number.</p>
                         </div>
                     </div>
-                    <label class="field-label" for="posWalletRef">Reference number</label>
+                    <label class="field-label" for="posWalletRef">GCash reference number</label>
                     <input class="field-input" id="posWalletRef" autocomplete="off">
                     <p class="pos-note" id="posWalletNote"></p>
-                </div>
-
-                <!-- Bank -->
-                <div id="payBank" hidden>
-                    <label class="field-label" for="posBank">Bank</label>
-                    <select class="field-input" id="posBank">
-                        <optgroup label="Banks">
-                            <option>BDO</option>
-                            <option>BPI</option>
-                            <option>Metrobank</option>
-                            <option>Landbank</option>
-                            <option>UnionBank</option>
-                        </optgroup>
-                        <optgroup label="Digital Bank &amp; E-Wallet Apps (BSP-Licensed)">
-                            <option>GoTyme Bank</option>
-                            <option>SeaBank / MariBank</option>
-                            <option>Tonik</option>
-                            <option>UNObank</option>
-                            <option>OFBank</option>
-                            <option>RCBC DiskarTech</option>
-                            <option>BPI BanKo</option>
-                        </optgroup>
-                    </select>
-                    <label class="field-label" for="posBankRef">Reference or approval number</label>
-                    <input class="field-input" id="posBankRef" autocomplete="off">
-                    <p class="pos-note" id="posBankNote"></p>
                 </div>
 
                 <p class="login-msg" id="posMsg" aria-live="polite"></p>
@@ -379,15 +420,13 @@
             </div>
 
             <!-- Stat cards -->
-            <div class="row row-cols-2 row-cols-lg-4 g-3 mb-3" id="invStats"></div>
+            <div class="row row-cols-2 row-cols-lg-3 g-3 mb-3" id="invStats"></div>
 
             <!-- Category pills -->
             <div class="inv-pills" id="invPills" role="group" aria-label="Filter by category">
                 <button type="button" data-cat="All" aria-pressed="true">All</button>
-                <button type="button" data-cat="Regular" aria-pressed="false">Regular</button>
                 <button type="button" data-cat="Retail" aria-pressed="false">Retail</button>
                 <button type="button" data-cat="Wholesale" aria-pressed="false">Wholesale</button>
-                <button type="button" data-cat="Bulk" aria-pressed="false">Bulk</button>
             </div>
 
             <!-- Product grid: 4 per row on desktop -->
@@ -439,10 +478,8 @@
                 <div class="col-12 col-lg-auto">
                     <div class="inv-pills tx-pills" id="txPills" role="group" aria-label="Filter by type">
                         <button type="button" data-cat="All" aria-pressed="true">All</button>
-                        <button type="button" data-cat="Regular" aria-pressed="false">Regular</button>
                         <button type="button" data-cat="Retail" aria-pressed="false">Retail</button>
                         <button type="button" data-cat="Wholesale" aria-pressed="false">Wholesale</button>
-                        <button type="button" data-cat="Bulk" aria-pressed="false">Bulk</button>
                     </div>
                 </div>
             </div>
@@ -459,6 +496,8 @@
                             <th scope="col">Register #</th>
                             <th scope="col" data-access="admin">Cashier / Admin</th>
                             <th scope="col" class="tx-r">Total</th>
+                            <th scope="col">Status</th>
+                            <th scope="col"><span class="visually-hidden">Actions</span></th>
                         </tr>
                     </thead>
                     <tbody id="txRows"></tbody>
@@ -545,10 +584,21 @@
                         <label class="pf-label" for="pfName">Full name</label>
                         <input class="pf-input" id="pfName" autocomplete="off">
 
+                        <!-- Previous PIN / password (only when the account already has one) -->
+                        <div id="pfOldWrap" hidden>
+                            <label class="pf-label" for="pfOld"><span id="pfOldLabel">Previous PIN</span></label>
+                            <input class="pf-input" id="pfOld" type="password" autocomplete="off"
+                                placeholder="Enter previous PIN">
+                        </div>
+
                         <label class="pf-label" for="pfSecret"><span id="pfSecretLabel">New password</span>
                             <small>(leave blank to keep current)</small></label>
                         <input class="pf-input" id="pfSecret" type="password" autocomplete="new-password"
                             placeholder="Enter new password">
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="pfShow">
+                            <label class="form-check-label" for="pfShow">Show PIN / password</label>
+                        </div>
 
                         <label class="pf-label" for="pfPhone">Contact number</label>
                         <input class="pf-input" id="pfPhone" inputmode="numeric" maxlength="11"
@@ -623,9 +673,11 @@
                         <p class="login-msg error" id="invAuditMsg" aria-live="polite"></p>
                     </form>
                 </div>
-                <div class="modal-footer flex-nowrap" data-access="admin">
-                    <button type="button" class="btn inv-btn-line w-50" id="invEditBtn">Edit item</button>
-                    <button type="button" class="btn btn-bne btn-bne-orange w-50" id="invAuditBtn">Start audit</button>
+                <div class="modal-footer inv-foot" data-access="admin">
+                    <button type="button" class="btn inv-btn-line" id="invEditBtn">Edit item</button>
+                    <button type="button" class="btn btn-bne btn-bne-orange" id="invAuditBtn">Start audit</button>
+                    <button type="button" class="btn inv-btn-del" id="invDelBtn"><i class="bi bi-trash"
+                            aria-hidden="true"></i> Delete product</button>
                 </div>
             </div>
         </div>
@@ -650,6 +702,9 @@
                     <label class="field-label" for="invName">Item name</label>
                     <input class="field-input" id="invName" placeholder="e.g. Solar Panel Kit 5kW">
 
+                    <label class="field-label" for="invModel">Model #</label>
+                    <input class="field-input" id="invModel" placeholder="e.g. SPK-5000" autocomplete="off">
+
                     <div class="row g-2">
                         <div class="col-4">
                             <label class="field-label" for="invPrice">Price (₱)</label>
@@ -666,12 +721,25 @@
                         </div>
                     </div>
 
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="field-label" for="invWsPrice">Wholesale price (₱ each)</label>
+                            <input class="field-input" type="number" id="invWsPrice" min="0" step="0.01"
+                                placeholder="Optional">
+                        </div>
+                        <div class="col-6">
+                            <label class="field-label" for="invWsMin">Wholesale from (qty)</label>
+                            <input class="field-input" type="number" id="invWsMin" min="2" step="1"
+                                placeholder="e.g. 50">
+                        </div>
+                    </div>
+                    <p class="inv-hint">Buyers who take at least this quantity pay the wholesale price for each
+                        unit. Leave both blank if there is none.</p>
+
                     <span class="field-label">Category</span>
                     <div class="inv-seg" role="radiogroup" aria-label="Category">
-                        <label><input type="radio" name="invCat" value="Regular"><span>Regular</span></label>
                         <label><input type="radio" name="invCat" value="Retail" checked><span>Retail</span></label>
                         <label><input type="radio" name="invCat" value="Wholesale"><span>Wholesale</span></label>
-                        <label><input type="radio" name="invCat" value="Bulk"><span>Bulk</span></label>
                     </div>
                     <p class="inv-hint">Shows as a <span class="inv-tag" id="invCatHint">Retail</span> badge on the
                         item.
@@ -686,6 +754,25 @@
                     <button type="submit" class="btn btn-bne btn-bne-orange w-75">Save item</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Inventory: Delete Product Pop Up -->
+    <div class="modal fade inv-modal emp-modal" id="invDelModal" tabindex="-1" aria-labelledby="invDelTitle"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <h2 class="inv-title" id="invDelTitle">Delete product</h2>
+                    <p class="emp-sub" id="invDelSub"></p>
+                    <p class="mb-0 mt-3" id="invDelWarn"></p>
+                </div>
+                <div class="modal-footer flex-nowrap">
+                    <button type="button" class="btn inv-btn-line w-25" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-bne emp-btn-danger w-75" id="invDelConfirm">Delete
+                        product</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -730,9 +817,22 @@
                     </select>
                     <p class="inv-hint" id="empRoleHint"></p>
 
-                    <label class="field-label" for="empPin" id="empPinLabel">4-digit PIN</label>
-                    <input class="field-input" id="empPin" type="password" inputmode="numeric" maxlength="4"
-                        placeholder="Enter PIN" autocomplete="new-password">
+                    <!-- Previous PIN / password: only shown when editing an account that already has one -->
+                    <div id="empOldWrap" hidden>
+                        <label class="field-label" for="empOld" id="empOldLabel">Previous PIN</label>
+                        <div class="pin-row">
+                            <input class="field-input" id="empOld" type="password" autocomplete="off"
+                                placeholder="Enter previous PIN">
+                            <button type="button" class="btn-show" id="toggleEmpOld">Show</button>
+                        </div>
+                    </div>
+
+                    <label class="field-label" for="empPin" id="empPinLabel">PIN (8 to 12 digits)</label>
+                    <div class="pin-row">
+                        <input class="field-input" id="empPin" type="password" inputmode="numeric" maxlength="12"
+                            placeholder="Enter PIN" autocomplete="new-password">
+                        <button type="button" class="btn-show" id="toggleEmpPin">Show</button>
+                    </div>
                     <p class="login-msg error" id="empFormMsg" aria-live="polite"></p>
                 </div>
                 <div class="modal-footer flex-nowrap">
@@ -776,19 +876,20 @@
         </div>
     </div>
 
-    <!-- Employee: Delete Pop Up -->
-    <div class="modal fade inv-modal emp-modal" id="empDelModal" tabindex="-1" aria-labelledby="empDelTitle"
+    <!-- Employee: Pause Pop Up (pausing keeps the account and ALL of its transaction history) -->
+    <div class="modal fade inv-modal emp-modal" id="empPauseModal" tabindex="-1" aria-labelledby="empPauseTitle"
         aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-body">
-                    <h2 class="inv-title" id="empDelTitle">Delete</h2>
-                    <p class="emp-sub" id="empDelSub"></p>
-                    <p class="mb-0 mt-3">Remove this employee? This can’t be undone.</p>
+                    <h2 class="inv-title" id="empPauseTitle">Pause</h2>
+                    <p class="emp-sub" id="empPauseSub"></p>
+                    <p class="mb-0 mt-3">Pause this employee? They can’t log in until an admin resumes the account.
+                        Their transaction history is kept.</p>
                 </div>
                 <div class="modal-footer flex-nowrap">
                     <button type="button" class="btn inv-btn-line w-25" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-bne emp-btn-danger w-75" id="empDelConfirm">Delete
+                    <button type="button" class="btn btn-bne btn-bne-orange w-75" id="empPauseConfirm">Pause
                         employee</button>
                 </div>
             </div>
@@ -811,6 +912,52 @@
                     <button type="button" class="btn inv-btn-line" data-bs-dismiss="modal">Back to order</button>
                     <button type="button" class="btn pos-main flex-grow-1" id="posConfirmBtn">Confirm and print
                         receipt</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transaction: View details (receipt, warranty countdown, return) -->
+    <div class="modal fade inv-modal tx-modal" id="txDetails" tabindex="-1" aria-labelledby="txdName"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <h2 class="inv-title" id="txdName"></h2>
+                    <p class="emp-sub" id="txdSub"></p>
+
+                    <div class="row row-cols-2 g-2 mb-3" id="txdFacts"></div>
+
+                    <!-- Click to open the receipt of this sale -->
+                    <button type="button" class="btn inv-btn-line w-100 mb-3" id="txdReceiptBtn">
+                        <i class="bi bi-receipt" aria-hidden="true"></i> <span id="txdReceiptLabel"></span>
+                    </button>
+
+                    <!-- Warranty countdown starts on the purchase date -->
+                    <div class="inv-box mb-3">
+                        <h3 class="inv-subtitle">Warranty</h3>
+                        <div id="txdWarranty"></div>
+                    </div>
+
+                    <!-- Return: only while the item is still under warranty -->
+                    <div class="inv-box">
+                        <h3 class="inv-subtitle">Return</h3>
+                        <div id="txdReturnInfo"></div>
+                        <form id="txReturnForm" hidden novalidate>
+                            <label class="field-label" for="txReason">Reason for return</label>
+                            <textarea class="field-input" id="txReason" rows="3" maxlength="200"
+                                placeholder="Why is the customer returning it?"></textarea>
+                            <p class="login-msg error" id="txReturnMsg" aria-live="polite"></p>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn inv-btn-line w-50" id="txReturnCancel">Cancel</button>
+                                <button type="submit" class="btn btn-bne emp-btn-danger w-50">Confirm return</button>
+                            </div>
+                        </form>
+                        <button type="button" class="btn emp-btn-del w-100 mt-2" id="txReturnBtn">Return item</button>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-bne btn-bne-plum w-100" data-bs-dismiss="modal">Close</button>
                 </div>
             </div>
         </div>
@@ -855,6 +1002,11 @@
                             <path fill="#000"
                                 d="M276.793 324.65C274.026 324.65 271.476 324.067 269.143 322.9C266.843 321.7 264.926 319.767 263.393 317.1L269.443 313.25C270.343 315.05 271.476 316.367 272.843 317.2C274.209 318 275.659 318.4 277.193 318.4C278.826 318.4 280.109 318.033 281.043 317.3C281.976 316.567 282.443 315.6 282.443 314.4C282.443 313.233 282.076 312.3 281.343 311.6C280.609 310.9 279.626 310.333 278.393 309.9C277.193 309.467 275.876 309.067 274.443 308.7C271.743 308 269.593 306.85 267.993 305.25C266.393 303.617 265.593 301.483 265.593 298.85C265.593 296.75 266.109 294.917 267.143 293.35C268.176 291.783 269.609 290.567 271.443 289.7C273.309 288.833 275.476 288.4 277.943 288.4C280.676 288.4 282.959 288.967 284.793 290.1C286.626 291.233 288.193 292.833 289.493 294.9L283.493 298.6C282.659 297.233 281.793 296.233 280.893 295.6C279.993 294.967 278.893 294.65 277.593 294.65C276.193 294.65 275.026 295 274.093 295.7C273.193 296.4 272.743 297.333 272.743 298.5C272.743 299.8 273.276 300.75 274.343 301.35C275.443 301.917 276.759 302.433 278.293 302.9C279.326 303.233 280.476 303.633 281.743 304.1C283.043 304.533 284.293 305.15 285.493 305.95C286.693 306.717 287.676 307.75 288.443 309.05C289.209 310.35 289.593 312 289.593 314C289.593 316.1 289.076 317.95 288.043 319.55C287.009 321.15 285.543 322.4 283.643 323.3C281.743 324.2 279.459 324.65 276.793 324.65Z" />
                         </svg>
+                        <div class="pos-store">
+                            <b id="rcStoreName"></b>
+                            <span id="rcStoreAddr"></span>
+                            <span id="rcStoreContact"></span>
+                        </div>
                         <p class="pos-center">Sales receipt</p>
                         <dl class="pos-pay pos-rule" id="rcInfo"></dl>
                         <ul class="pos-summary pos-rule" id="rcLines"></ul>
@@ -868,15 +1020,16 @@
                         <div class="pos-qr pos-qr-receipt">
                             <div class="pos-qr-img" id="rcQr"></div>
                             <div>
-                                <b>Scan for your digital receipt</b>
-                                <p>Shows this order and your warranty details.</p>
+                                <b>Scan to open your digital receipt</b>
+                                <p>Opens this order and your warranty details on your phone.</p>
                             </div>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer flex-nowrap">
                     <button type="button" class="btn inv-btn-line w-50" id="posPrint">Print receipt</button>
-                    <button type="button" class="btn pos-main w-50" data-bs-dismiss="modal">New sale</button>
+                    <button type="button" class="btn pos-main w-50" id="posReceiptDone" data-bs-dismiss="modal">New
+                        sale</button>
                 </div>
             </div>
         </div>
@@ -915,6 +1068,35 @@
         </div>
     </div>
 
+    <!-- Dead Stock: Clearance Price Pop Up -->
+    <div class="modal fade inv-modal" id="deadModal" tabindex="-1" aria-labelledby="deadModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" id="deadForm" novalidate>
+                <div class="modal-body">
+                    <h2 class="inv-title" id="deadModalTitle">Clearance price</h2>
+                    <p class="dead-item" id="deadItemInfo"></p>
+
+                    <span class="field-label" id="deadQuickLabel">Quick pick</span>
+                    <div class="inv-pills mb-0" id="deadQuick" role="group" aria-labelledby="deadQuickLabel">
+                        <button type="button" data-pct="10">10% off</button>
+                        <button type="button" data-pct="20">20% off</button>
+                        <button type="button" data-pct="30">30% off</button>
+                        <button type="button" data-pct="50">50% off</button>
+                    </div>
+
+                    <label class="field-label" for="deadPct">Discount (%)</label>
+                    <input class="field-input" id="deadPct" type="number" min="0" max="90" step="1" inputmode="numeric">
+                    <p class="dead-result" id="deadResult"></p>
+                    <p class="login-msg error" id="deadMsg" aria-live="polite"></p>
+                </div>
+                <div class="modal-footer flex-nowrap">
+                    <button type="button" class="btn inv-btn-line w-25" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-bne btn-bne-orange w-75">Save clearance price</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
@@ -925,6 +1107,121 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
     <script>
+
+        // =====================================================
+        //    SAMPLE DATA (demo only, replace with the database later)
+        // =====================================================
+
+        // ---- Dashboard ----
+        const DATA = {
+            stats: [
+                { label: 'Total Number of Products', value: 1482, type: 'int', delta: '+3.4%', note: 'this week' },
+                { label: 'Today’s Income', value: 12418.78, type: 'php', delta: '+12%', note: 'from yesterday' },
+                { label: 'Monthly Income Revenue', value: 345278.90, type: 'php', delta: '+3.4%', note: 'this week' }
+            ],
+            sales: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                values: [60000, 165000, 105000, 95000, 170000, 95000, 80000, 170000, 280000, 140000, 100000, 230000]
+            },
+            // Average sale = monthlySales / salesCount. goal is the average sale you are aiming for
+            analytics: { monthlySales: 345278.90, salesCount: 62, goal: 8000, performance: 78, performanceLabel: 'Strong' },
+            // Seasonal demand: one product group per level. pct = share of the best-selling group's sales
+            seasonal: [
+                { level: 'top', name: 'Solar Panel Kits', pct: 95 },
+                { level: 'moderate', name: 'Inverter Units', pct: 75 },
+                { level: 'least', name: 'Mounting Hardware', pct: 35 }
+            ]
+        };
+
+        // ---- Inventory ----
+        // Sample items (keep them in Equipment ID order). model = Model # (made-up sample values)
+        // ws = [minimum quantity, wholesale price per unit]; [0, 0] = no wholesale price
+        const item = (name, model, cat, price, stock, unit, disc = 0, per = '', warranty = 0, audits = [], ws = [0, 0]) =>
+            ({ name, model, cat, price, stock, unit, disc, per, warranty, audits, wsMin: ws[0], wsPrice: ws[1], photo: '' });
+
+        const items = [
+            item('Solar Panel Kit 5kW', 'SPK-5000', 'Retail', 48500, 24, 'pcs', 10, '', 24, [
+                { date: '2026-12-03', by: 'Mara Tolentino', counted: 24, expected: 24 },
+                { date: '2026-11-12', by: 'Mara Tolentino', counted: 30, expected: 30 },
+                { date: '2026-10-20', by: 'Mara Tolentino', counted: 17, expected: 18 }
+            ]),
+            item('Hybrid Inverter 5kW', 'HYI-5000', 'Retail', 32900, 6, 'pcs'),
+            item('Mounting Rail 4.2m', 'MRL-4200', 'Wholesale', 1250, 480, 'pcs', 5, 'pc', 0, [], [50, 1050]),
+            item('Solar Cable 6mm', 'SCB-0600', 'Wholesale', 62000, 38, 'rolls', 8, 'roll', 0, [], [10, 55000]),
+            item('LiFePO4 Battery 100Ah', 'LFP-100A', 'Retail', 27800, 0, 'pcs'),
+            item('Charge Controller 60A', 'CCT-060A', 'Retail', 6450, 15, 'pcs'),
+            item('Panel Clamp Set', 'PCS-0010', 'Wholesale', 890, 260, 'sets', 0, 'set', 12, [], [40, 750]),
+            item('Copper Wire Spool', 'CWS-0100', 'Wholesale', 18500, 9, 'spools', 0, 'spool', 0, [], [5, 16500]),
+            item('MC4 Connector Pair', 'MC4-PAIR', 'Retail', 180, 320, 'pairs'),
+            item('Solar Panel 550W Mono', 'SPM-550W', 'Retail', 9800, 42, 'pcs')
+        ];
+
+        // ---- Transaction ----
+        // Sample sales. Equipment name, type and price come from the Inventory "items" list,
+        // so totals always match: price x (1 - discount) x quantity.
+        let txSeq = 0;
+        // no = receipt (order) number, returned = null or { when, reason, by }
+        const tx = (equipment, qty, when, register, staff, no = 0) => ({ id: ++txSeq, equipment, qty, when: new Date(when), register, staff, no, returned: null });
+        const transactions = [
+            tx('Solar Panel Kit 5kW', 2, '2026-12-05T10:42', 1, 'Liza Cabug'),
+            tx('Mounting Rail 4.2m', 50, '2026-12-05T09:58', 2, 'Khyle Recana'),
+            tx('Solar Cable 6mm', 3, '2026-12-05T09:15', 1, 'Mara Tolentino'),
+            tx('Hybrid Inverter 5kW', 1, '2026-12-04T16:31', 3, 'Christine Pineda'),
+            tx('Panel Clamp Set', 40, '2026-12-04T14:07', 2, 'Marck Mabalot'),
+            tx('Charge Controller 60A', 2, '2026-12-04T11:20', 1, 'Emmanuel Managa'),
+            tx('Copper Wire Spool', 2, '2026-12-03T15:45', 3, 'Mara Tolentino'),
+            tx('LiFePO4 Battery 100Ah', 1, '2026-12-03T13:12', 2, 'Liza Cabug'),
+            tx('Mounting Rail 4.2m', 120, '2026-12-03T10:03', 1, 'Christine Pineda'),
+            tx('Solar Panel Kit 5kW', 1, '2026-12-02T17:26', 3, 'Khyle Recana')
+        ];
+
+        // Give the sample sales receipt numbers (older sale = smaller number, e.g. #0901)
+        transactions.forEach((t, i) => { t.no = 901 + (transactions.length - 1 - i); });
+
+        // ---- Employee's Account ----
+        const EMP_HISTORY = [ // sample sessions (demo: shown for every employee)
+            ['December 1, 2026', '11:48 AM', 'EARLY', 'Active', '00:21:56', '-'],
+            ['November 29, 2026', '9:00 AM', 'ON TIME', '4:00 PM', '07:00:00', 'ON TIME'],
+            ['November 25, 2026', '11:07 AM', 'LATE', '7:07 PM', '08:00:00', 'O.T'],
+            ['November 18, 2026', '12:00 PM', 'ON TIME', '4:00 PM', '04:00:00', 'EARLY'],
+            ['November 13, 2026', '9:00 AM', 'ON TIME', '4:00 PM', '07:00:00', 'ON TIME'],
+            ['November 12, 2026', '12:01 PM', 'LATE', '7:01 PM', '07:00:00', 'ON TIME']
+        ];
+
+        const emp = (id, name, role = 'Cashier', phone = '') => ({ id, name, role, phone, pin: '', photo: '', sales: 0, orders: 0, paused: false });
+        const employees = [
+            emp('EMP-001', 'Mara Tolentino', 'Admin', '09987654321'), emp('EMP-002', 'Khyle Recana', 'Cashier', '09123456789'), emp('EMP-003', 'Christine Pineda'),
+            emp('EMP-004', 'Emmanuel Managa'), emp('EMP-005', 'Marck Mabalot'), emp('EMP-006', 'Liza Cabug')
+        ];
+
+        // ---- Audit ----
+        const au = (n, when, action, module, details, before, after, ok, by, plain = false) =>
+            ({ id: 'ADT-' + String(n).padStart(3, '0'), when: new Date(when), action, module, details, before, after, ok, by, plain });
+
+        // Sample audit log entries
+        const audits = [
+            au(1, '2026-12-02T09:00', 'Create', 'Inventory', 'Added new equipment', '', 'MC4 Connector Pair (RT-005)', true, 'Mara Tolentino'),
+            au(2, '2026-12-02T17:26', 'Update', 'Inventory', 'Counted the stock of Panel Clamp Set (audit)', '260 sets expected', '258 sets counted', true, 'Mara Tolentino'),
+            au(3, '2026-12-03T10:03', 'Update', 'Employee', 'Changed the contact number of Liza Cabug', '09XX XXX 4521', '09XX XXX 9087', true, 'Mara Tolentino'),
+            au(4, '2026-12-03T13:12', 'Create', 'Transaction', 'Recorded a sale of Mounting Rail 4.2m × 50', '', '₱59,375.00', true, 'Khyle Recana'),
+            au(5, '2026-12-03T15:45', 'Delete', 'Employee', 'Removed an employee', 'Tess Ramos (EMP-007)', '', true, 'Mara Tolentino'),
+            au(6, '2026-12-04T11:20', 'Update', 'Inventory', 'Changed the photo of LiFePO4 Battery 100Ah (file over 5 MB)', 'No photo', 'Not saved', false, 'Emmanuel Managa', true),
+            au(7, '2026-12-04T14:15', 'Create', 'Employee', 'Added a new employee', '', 'Marck Mabalot (EMP-005)', true, 'Mara Tolentino'),
+            au(8, '2026-12-04T16:31', 'Update', 'Inventory', 'Changed the price of Charge Controller 60A', '₱6,450.00', '₱6,800.00', true, 'Mara Tolentino'),
+            au(9, '2026-12-05T10:42', 'Update', 'Inventory', 'Changed the stock of Hybrid Inverter 5kW (sale)', '8 pcs', '6 pcs', true, 'Liza Cabug'),
+            au(10, '2026-12-05T11:05', 'Update', 'Inventory', 'Changed the name of the equipment', 'Solar Panel Kit 5kW', 'Solar Panel Kit 10kW', true, 'Mara Tolentino')
+        ];
+
+        // ---- Store (receipt header) ----
+        // Shown at the top of every receipt. Change these to the real store details.
+        const STORE = {
+            name: 'BnE General Merchandise',
+            address: '123 Brgy, Pob 1, City of Sto. Tomas Batangas, Philippines',
+            contact: 'Mobile 0912 345 6789',
+            receiptBase: ''   // optional: the online address of this app. Blank = the page address
+        };
+
+        // ---- End of sample data ----
 
         // Elements
         const landing = document.getElementById('landing');
@@ -1030,10 +1327,7 @@
             btn.addEventListener('click', () => {
                 if (k === 'C') pinInput.value = '';
                 else if (k === '⌫') pinInput.value = pinInput.value.slice(0, -1);
-                else if (pinInput.value.length < 4) pinInput.value += k;
-
-                // Close the keypad after 4 digits
-                if (pinInput.value.length === 4) setTimeout(closeKeypad, 250);
+                else if (pinInput.value.length < 12) pinInput.value += k;   // PIN is 8 to 12 digits
             });
             keypad.appendChild(btn);
         });
@@ -1044,7 +1338,7 @@
 
         // Also allow typing digits with a physical keyboard
         pinInput.addEventListener('keydown', (e) => {
-            if (/^\d$/.test(e.key) && pinInput.value.length < 4) pinInput.value += e.key;
+            if (/^\d$/.test(e.key) && pinInput.value.length < 12) pinInput.value += e.key;
             else if (e.key === 'Backspace') pinInput.value = pinInput.value.slice(0, -1);
             else if (e.key === 'Escape') closeKeypad();
             if (e.key !== 'Tab') e.preventDefault();
@@ -1070,13 +1364,14 @@
         cashierForm.addEventListener('submit', (e) => {
             e.preventDefault();
             if (!document.getElementById('cashierId').value.trim()) return say(cashierMsg, 'Enter your Cashier ID.', true);
-            if (pinInput.value.length < 4) return say(cashierMsg, 'Enter your 4-digit PIN.', true);
+            if (pinInput.value.length < 8) return say(cashierMsg, 'Enter your PIN (8 to 12 digits).', true);
 
             // Find the cashier by ID (demo: a cashier with no saved PIN accepts any 4 digits)
             const id = document.getElementById('cashierId').value.trim().toUpperCase();
             const who = employees.find((x) => x.id === id);
             if (!who) return say(cashierMsg, 'Cashier ID not found.', true);
             if (who.role !== 'Cashier') return say(cashierMsg, 'This ID is an admin. Use the Admin tab.', true);
+            if (who.paused) return say(cashierMsg, 'This account is paused. Ask an admin to resume it.', true);
             if (who.pin && who.pin !== pinInput.value) return say(cashierMsg, 'Wrong PIN.', true);
 
             say(cashierMsg, 'Shift started on ' + document.getElementById('register').value + '.');
@@ -1086,13 +1381,20 @@
         adminForm.addEventListener('submit', (e) => {
             e.preventDefault();
             if (!document.getElementById('adminUser').value.trim() || !document.getElementById('adminPass').value)
-                return say(adminMsg, 'Enter your email and password.', true);
+                return say(adminMsg, 'Enter your Admin ID and password.', true);
+
+            // Find the admin by ID (e.g. EMP-001)
+            const id = document.getElementById('adminUser').value.trim().toUpperCase();
+            const who = employees.find((x) => x.id === id);
+            if (!who) return say(adminMsg, 'Admin ID not found.', true);
+            if (who.role !== 'Admin') return say(adminMsg, 'This ID is a cashier. Use the Cashier tab.', true);
+            const typedPass = document.getElementById('adminPass').value;
+            if (typedPass.length < 8) return say(adminMsg, 'Password must be at least 8 characters.', true);
+            if (who.paused) return say(adminMsg, 'This account is paused. Ask another admin to resume it.', true);
+            if (who.password && who.password !== typedPass) return say(adminMsg, 'Wrong password.', true);
 
             say(adminMsg, 'Logged in on ' + document.getElementById('adminRegister').value + '.');
-            // Demo: match an admin by ID or name, otherwise sign in as the first admin
-            const typed = document.getElementById('adminUser').value.trim().toLowerCase();
-            loginAs(employees.find((x) => x.role === 'Admin' && (x.id.toLowerCase() === typed || x.name.toLowerCase() === typed))
-                || employees.find((x) => x.role === 'Admin'));
+            loginAs(who);
         });
 
         // "Forgot ..." links do nothing for now
@@ -1102,25 +1404,6 @@
         const dashboard = document.getElementById('dashboard');
         const dq = (s) => dashboard.querySelector(s);
         const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
-
-        // Sample Data for Dashboard
-        const DATA = {
-            stats: [
-                { label: 'Total Number of Products', value: 1482, type: 'int', delta: '+3.4%', note: 'this week' },
-                { label: 'Today’s Income', value: 12418.78, type: 'php', delta: '+12%', note: 'from yesterday' },
-                { label: 'Monthly Income Revenue', value: 345278.90, type: 'php', delta: '+3.4%', note: 'this week' }
-            ],
-            sales: {
-                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-                values: [60000, 165000, 105000, 95000, 170000, 95000, 80000, 170000, 280000, 140000, 100000, 230000]
-            },
-            analytics: { conversion: 64, performance: 78, performanceLabel: 'Strong' },
-            demand: [
-                { name: 'Solar Panel Kits', note: 'Top selling', pct: 95, status: 'high', tag: 'High demand' },
-                { name: 'Inverter Units', note: 'Moderate selling', pct: 75, status: 'good', tag: 'Good turnover' },
-                { name: 'Mounting Hardware', note: 'Least selling', pct: 35, status: 'low', tag: 'Low interest' }
-            ]
-        };
 
         // Cards, Charts
         let dashboardReady = false;
@@ -1134,23 +1417,18 @@
 
             // Analytics rings (--v is the filled percentage)
             const an = DATA.analytics;
-            dq('#ringConv').style.setProperty('--v', an.conversion);
-            dq('#ringConv .ring-label').textContent = an.conversion + '%';
-            dq('#convText').textContent = an.conversion + '%';
+            const avg = an.monthlySales / an.salesCount;   // average sale
+            const compact = new Intl.NumberFormat('en-PH', { notation: 'compact', maximumFractionDigits: 1 });
+            dq('#ringAvg').style.setProperty('--v', Math.min(100, avg / an.goal * 100));   // ring = progress to the goal
+            dq('#ringAvg .ring-label').textContent = '₱' + compact.format(avg);
+            dq('#avgText').textContent = peso.format(avg);
+            dq('#avgNote').textContent = `The average amount a customer spends per sale (${peso.format(an.monthlySales)} ÷ ${an.salesCount} sales this month). Use it to see if customers buy more or less per visit. Goal: ${peso.format(an.goal)}.`;
             dq('#ringPerf').style.setProperty('--v', an.performance);
             dq('#perfText').textContent = an.performanceLabel;
 
-            // Seasonal demand list
-            dq('#demandList').innerHTML = DATA.demand.map((d) => `
-                <li class="${d.status}">
-                    <p class="d-name">${d.name}</p>
-                    <p class="d-note">${d.note}</p>
-                    <div class="d-row">
-                        <span class="d-pct">${d.pct}%</span>
-                        <span class="pill">${d.tag}</span>
-                    </div>
-                    <div class="d-bar" aria-hidden="true"><i style="--w:${d.pct}%"></i></div>
-                </li>`).join('');
+            // Best sellers (dropdowns) + dead stock table
+            renderDemand();
+            renderDeadStock();
 
             // Sales history chart (Chart.js, responsive)
             const ink = '#361929';
@@ -1271,36 +1549,17 @@
         const LOW_STOCK = 10; // at or below this = Low stock
         let USER = 'Mara Tolentino';   // signed-in employee's name (updated from My Profile)
 
-        // Sample items (keep them in Equipment ID order)
-        const item = (name, cat, price, stock, unit, disc = 0, per = '', warranty = 0, start = '', audits = []) =>
-            ({ name, cat, price, stock, unit, disc, per, warranty, start, audits, photo: '' });
-
-        const items = [
-            item('Solar Panel Kit 5kW', 'Retail', 48500, 24, 'pcs', 10, '', 24, '2026-02-10', [
-                { date: '2026-12-03', by: USER, counted: 24, expected: 24 },
-                { date: '2026-11-12', by: USER, counted: 30, expected: 30 },
-                { date: '2026-10-20', by: 'EMP - 04', counted: 17, expected: 18 }
-            ]),
-            item('Hybrid Inverter 5kW', 'Retail', 32900, 6, 'pcs'),
-            item('Mounting Rail 4.2m', 'Wholesale', 1250, 480, 'pcs', 5, 'pc'),
-            item('Solar Cable 6mm', 'Bulk', 62000, 38, 'rolls', 8, 'roll'),
-            item('LiFePO4 Battery 100Ah', 'Regular', 27800, 0, 'pcs'),
-            item('Charge Controller 60A', 'Regular', 6450, 15, 'pcs'),
-            item('Panel Clamp Set', 'Wholesale', 890, 260, 'sets', 0, 'set', 12, '2025-12-20'),
-            item('Copper Wire Spool', 'Bulk', 18500, 9, 'spools', 0, 'spool'),
-            item('MC4 Connector Pair', 'Regular', 180, 320, 'pairs'),
-            item('Solar Panel 550W Mono', 'Regular', 9800, 42, 'pcs')
-        ];
-
-        // IDs: EQM-### for every item, plus a separate counter per tier (REG-### for Regular price)
-        const PREFIX = { Regular: 'REG', Retail: 'RT', Wholesale: 'WLS', Bulk: 'BLK' };
+        // IDs: EQM-### for every item, plus a separate counter per tier (RT-### Retail, WLS-### Wholesale)
+        const PREFIX = { Retail: 'RT', Wholesale: 'WLS' };
         const makeId = (prefix, n) => `${prefix}-${String(n).padStart(3, '0')}`;
 
+        const seq = { eqm: 0, Retail: 0, Wholesale: 0 };   // never reused, so deleting a product keeps the other IDs
+        const deletedItems = [];   // removed products, kept only so old transactions still show their price
+
         function assignIds() {
-            const count = { Regular: 0, Retail: 0, Wholesale: 0, Bulk: 0 };
-            items.forEach((i, index) => {
-                i.eqm = makeId('EQM', index + 1);
-                i.tierId = makeId(PREFIX[i.cat], ++count[i.cat]);
+            items.forEach((i) => {
+                if (!i.eqm) i.eqm = makeId('EQM', ++seq.eqm);
+                if (!i.tierId) i.tierId = makeId(PREFIX[i.cat], ++seq[i.cat]);
             });
         }
         assignIds();
@@ -1318,36 +1577,16 @@
         const status = (i) => i.stock === 0 ? ['Out of stock', 'out'] : i.stock <= LOW_STOCK ? ['Low stock', 'low'] : ['In stock', 'ok'];
         const badges = (i) => `<span class="inv-tag">${i.cat}</span><span class="inv-status ${status(i)[1]}">${status(i)[0]}</span>`;
         const photo = (i) => i.photo ? `<img src="${i.photo}" alt="${esc(i.name)}">` : '<i class="bi bi-image" aria-hidden="true"></i>';
-        const shortDate = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-
-        // Warranty end date and months left
-        function warrantyEnd(i) {
-            const end = new Date(i.start);
-            end.setMonth(end.getMonth() + i.warranty);
-            return end;
-        }
-
-        function warrantyText(i) {
-            if (!i.warranty) return 'None';
-            const end = warrantyEnd(i), now = new Date();
-            let left = (end.getFullYear() - now.getFullYear()) * 12 + end.getMonth() - now.getMonth();
-            if (end.getDate() < now.getDate()) left--;
-            return `${i.warranty} months, ${end < now ? 'expired' : Math.max(left, 0) + ' left'}`;
-        }
+        const longDate = (d) => new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });   // December 3, 2026
+        const unitPrice = (i, qty) => (i.wsMin && qty >= i.wsMin ? i.wsPrice : i.price);   // wholesale price from the minimum qty
+        const warLabel = (m) => (m % 12 === 0 ? `${m / 12} ${m === 12 ? 'year' : 'years'}` : `${m} months`);
 
         // Stat cards + product grid
         function renderInventory() {
-            const ending = items.filter((i) => {
-                if (!i.warranty) return false;
-                const days = (warrantyEnd(i) - new Date()) / 86400000;
-                return days >= 0 && days <= 30;
-            }).length;
-
             $id('invStats').innerHTML = [
                 ['Total products', items.length, ''],
                 ['Low stock', items.filter((i) => status(i)[1] === 'low').length, 'warn'],
-                ['Out of stock', items.filter((i) => i.stock === 0).length, 'bad'],
-                ['Warranty ending in 30 days', ending, '']
+                ['Out of stock', items.filter((i) => i.stock === 0).length, 'bad']
             ].map(([label, n, tone]) => `
                 <div class="col"><div class="inv-stat">
                     <p>${label}</p><strong class="${tone}">${n.toLocaleString('en-PH')}</strong>
@@ -1366,8 +1605,10 @@
                             <div class="d-flex justify-content-between gap-2">${badges(i)}</div>
                             <h2>${esc(i.name)}</h2>
                             <p class="inv-sku">${i.eqm} | ${i.tierId}</p>
+                            <p class="inv-hint inv-model">Model #: ${esc(i.model)}</p>
                             <p class="inv-price">${peso.format(i.price)}${i.per ? ' / ' + i.per : ''}</p>
                             <p class="inv-hint">Stock: ${i.stock} ${i.unit}</p>
+                            ${i.wsMin ? `<p class="inv-hint">Wholesale ${peso.format(i.wsPrice)} each from ${i.wsMin} ${i.unit}</p>` : ''}
                             <button type="button" class="btn inv-btn-line w-100" data-id="${i.eqm}">View details</button>
                         </div>
                     </article>
@@ -1383,16 +1624,18 @@
             $id('invDSku').textContent = `${i.eqm} | ${i.tierId}`;
 
             $id('invDFacts').innerHTML = [
+                ['Model #', esc(i.model)],
                 ['Price', peso.format(i.price)],
                 ['Discount', i.disc ? `${i.disc}% off, ${peso.format(i.price * (1 - i.disc / 100))}` : 'None'],
                 ['Stock now (live)', `${i.stock} ${i.unit}`],
-                ['Warranty', warrantyText(i)]
-            ].map(([k, v]) => `<div class="col"><div class="inv-box h-100"><small>${k}</small><b>${v}</b></div></div>`).join('');
+                ['Warranty', i.warranty ? warLabel(i.warranty) : 'No warranty', i.warranty ? 'Countdown starts when a customer buys it' : ''],
+                ...(i.wsMin ? [['Wholesale price', `${peso.format(i.wsPrice)} each from ${i.wsMin} ${i.unit}`]] : [])
+            ].map(([k, v, note]) => `<div class="col"><div class="inv-box h-100"><small>${k}</small><b>${v}</b>${note ? `<span class="inv-hint d-block">${note}</span>` : ''}</div></div>`).join('');
 
             $id('invDAudits').innerHTML = i.audits.map((a) => {
                 const diff = a.counted - a.expected;
                 const result = diff === 0 ? 'matched' : diff < 0 ? `${-diff} missing` : `${diff} extra`;
-                return `<li><b>${shortDate(a.date)}</b> by ${a.by}<br>Counted ${a.counted} of ${a.expected}, ${result}</li>`;
+                return `<li><b>${longDate(a.date)}</b> by ${esc(a.by)}<br>Counted ${a.counted} of ${a.expected}, ${result}</li>`;
             }).join('') || '<li>No audits yet.</li>';
         }
 
@@ -1417,6 +1660,7 @@
 
         // Audit: save the count and update the stock
         $id('invAuditBtn').addEventListener('click', () => {
+            if (!isAdminUser()) return;   // only the admin can add or correct stock
             $id('invAuditForm').hidden = false;
             $id('invAuditMsg').textContent = '';
             $id('invCount').value = '';
@@ -1425,6 +1669,7 @@
 
         $id('invAuditForm').addEventListener('submit', (e) => {
             e.preventDefault();
+            if (!isAdminUser()) return;
             const raw = $id('invCount').value, n = Number(raw);
             if (raw === '' || !Number.isInteger(n) || n < 0) {
                 $id('invAuditMsg').textContent = 'Enter a whole number, 0 or higher.';
@@ -1435,6 +1680,34 @@
             $id('invAuditForm').hidden = true;
             renderDetails();
             renderInventory();
+        });
+
+        // Delete a product (admin only)
+        const delModal = new bootstrap.Modal($id('invDelModal'));
+
+        $id('invDelBtn').addEventListener('click', () => {
+            if (!isAdminUser() || !current) return;
+            $id('invDelSub').textContent = `${current.name} · ${current.eqm}`;
+            $id('invDelWarn').textContent = `Remove this product from the inventory? ${current.stock ? `${current.stock} ${current.unit} still in stock will no longer be counted. ` : ''}Past transactions stay in the records. This can’t be undone.`;
+            $id('invDetails').addEventListener('hidden.bs.modal', () => delModal.show(), { once: true });
+            detailsModal.hide();
+        });
+
+        $id('invDelConfirm').addEventListener('click', () => {
+            if (!isAdminUser() || !current) return;
+            const gone = current;
+            items.splice(items.indexOf(gone), 1);
+            deletedItems.push(gone);
+            cart = cart.filter((l) => l.it !== gone);                      // take it out of open and held orders
+            held.forEach((o) => (o.cart = o.cart.filter((l) => l.it !== gone)));
+            held = held.filter((o) => o.cart.length);
+            logAudit('Delete', 'Inventory', `Deleted ${gone.name} (${gone.eqm}) from the inventory`, `${gone.stock} ${gone.unit} in stock`, 'Deleted');
+            current = null;
+            delModal.hide();
+            renderInventory();
+            renderCart();
+            renderDeadStock();
+            renderStats();
         });
 
         // Open the Add / Edit form
@@ -1448,10 +1721,13 @@
 
             if (i) {
                 $id('invName').value = i.name;
+                $id('invModel').value = i.model;
                 $id('invPrice').value = i.price;
                 $id('invDisc').value = i.disc;
                 $id('invStock').value = i.stock;
                 $id('invWarranty').value = i.warranty || '';
+                $id('invWsPrice').value = i.wsPrice || '';
+                $id('invWsMin').value = i.wsMin || '';
                 $id('invForm').querySelector(`[name="invCat"][value="${i.cat}"]`).checked = true;
             }
             $id('invCatHint').textContent = i ? i.cat : 'Retail';
@@ -1487,27 +1763,34 @@
         $id('invForm').addEventListener('submit', (e) => {
             e.preventDefault();
             const name = $id('invName').value.trim();
+            const model = $id('invModel').value.trim();
             const price = Number($id('invPrice').value);
             const disc = Number($id('invDisc').value);
             const stock = Number($id('invStock').value);
             const warranty = Number($id('invWarranty').value);
             const cat = $id('invForm').querySelector('[name="invCat"]:checked').value;
+            const wsPrice = Number($id('invWsPrice').value) || 0;
+            const wsMin = Number($id('invWsMin').value) || 0;
 
             let error = '';
             if (!name) error = 'Enter the item name.';
+            else if (!model) error = 'Enter the model number.';
             else if (!(price > 0)) error = 'Enter a price above 0.';
             else if (disc < 0 || disc > 100) error = 'Discount must be 0 to 100.';
             else if ($id('invStock').value === '' || !Number.isInteger(stock) || stock < 0) error = 'Enter a valid stock count.';
             else if (!Number.isInteger(warranty) || warranty < 0) error = 'Enter warranty in whole months.';
+            else if (!!wsPrice !== !!wsMin) error = 'Enter both the wholesale price and the quantity, or leave both blank.';
+            else if (wsMin && (!Number.isInteger(wsMin) || wsMin < 2)) error = 'Wholesale quantity must be a whole number, 2 or more.';
+            else if (wsPrice && wsPrice >= price) error = 'Wholesale price must be lower than the regular price.';
             if (error) {
                 $id('invFormMsg').textContent = error;
                 return;
             }
 
             // New items go last, so they get the next Equipment ID
-            const target = editing || item('', cat, 0, 0, 'pcs');
-            Object.assign(target, { name, price, disc, stock, warranty, cat, photo: newPhoto });
-            if (warranty && !target.start) target.start = new Date().toISOString();
+            const target = editing || item('', '', cat, 0, 0, 'pcs');
+            if (editing && editing.cat !== cat) target.tierId = '';   // new category, new tier ID
+            Object.assign(target, { name, model, price, disc, stock, warranty, wsPrice, wsMin, cat, photo: newPhoto });
             if (!editing) items.push(target);
             assignIds();
 
@@ -1526,26 +1809,12 @@
 
         // ===== Employee =====
         // Every employee is a cashier, so there is no Position field anywhere.
-        const EMP_HISTORY = [ // sample sessions (demo: shown for every employee)
-            ['Dec 1, 2026', '11:48 AM', 'EARLY', 'Active', '00:21:56', '-'],
-            ['Nov 29, 2026', '9:00 AM', 'ON TIME', '4:00 PM', '07:00:00', 'ON TIME'],
-            ['Nov 25, 2026', '11:07 AM', 'LATE', '7:07 PM', '08:00:00', 'O.T'],
-            ['Nov 18, 2026', '12:00 PM', 'ON TIME', '4:00 PM', '04:00:00', 'EARLY'],
-            ['Nov 13, 2026', '9:00 AM', 'ON TIME', '4:00 PM', '07:00:00', 'ON TIME'],
-            ['Nov 12, 2026', '12:01 PM', 'LATE', '7:01 PM', '07:00:00', 'ON TIME']
-        ];
         const ADMIN_LIMIT = 2;   // strictly 2 admins at most
-        const emp = (id, name, role = 'Cashier') => ({ id, name, role, phone: '', pin: '', photo: '', sales: 0, orders: 0 });
-        const employees = [
-            emp('EMP-001', 'Mara Tolentino', 'Admin'), emp('EMP-002', 'Khyle Recana'), emp('EMP-003', 'Christine Pineda'),
-            emp('EMP-004', 'Emmanuel Managa'), emp('EMP-005', 'Marck Mabalot'), emp('EMP-006', 'Liza Cabug')
-        ];
-
         const empFormModal = new bootstrap.Modal($id('empFormModal'));
         const empHistModal = new bootstrap.Modal($id('empHistModal'));
-        const empDelModal = new bootstrap.Modal($id('empDelModal'));
+        const empPauseModal = new bootstrap.Modal($id('empPauseModal'));
         let empEditing = null;  // employee being edited (null = adding)
-        let empTarget = null;   // employee used by History / Delete
+        let empTarget = null;   // employee used by History / Pause
         let empPhoto = '';      // photo chosen in the form
 
         // Small helpers: initials, avatar, next ID (esc() is the escape helper from the Inventory section)
@@ -1570,13 +1839,15 @@
             const list = employees.filter((e) => !q || e.name.toLowerCase().includes(q) || e.id.toLowerCase().includes(q));
             $id('empRows').innerHTML = list.length ? list.map((e) => `
                 <tr data-id="${e.id}">
-                    <td><div class="emp-who">${empAvatar(e)}<div><strong>${esc(e.name)}</strong><small>${e.id}</small><span class="tx-role ${e.role.toLowerCase()}">${e.role}</span></div></div></td>
+                    <td><div class="emp-who">${empAvatar(e)}<div><strong>${esc(e.name)}</strong><small>${e.id}</small><span class="tx-role ${e.role.toLowerCase()}">${e.role}</span>${e.paused ? '<span class="tx-role paused">Paused</span>' : ''}</div></div></td>
                     <td class="emp-sales">${peso.format(e.sales).replace('PHP', '₱')}</td>
                     <td>${e.orders} ${e.orders === 1 ? 'order' : 'orders'}</td>
                     <td><div class="emp-actions">
                         <button type="button" class="btn inv-btn-line" data-act="history">History</button>
                         <button type="button" class="btn inv-btn-line" data-act="edit">Edit</button>
-                        <button type="button" class="btn emp-btn-del" data-act="delete">Delete</button>
+                        ${e.paused
+                    ? '<button type="button" class="btn emp-btn-resume" data-act="resume">Resume</button>'
+                    : `<button type="button" class="btn emp-btn-pause" data-act="pause"${e.name === USER ? ' disabled title="You can’t pause your own account"' : ''}>Pause</button>`}
                     </div></td>
                 </tr>`).join('') : '<tr><td colspan="4" class="emp-empty">No employees found.</td></tr>';
         }
@@ -1590,10 +1861,11 @@
             empTarget = employees.find((e) => e.id === btn.closest('tr').dataset.id);
             if (btn.dataset.act === 'edit') openEmpForm(empTarget);
             if (btn.dataset.act === 'history') openEmpHistory(empTarget);
-            if (btn.dataset.act === 'delete') {
-                $id('empDelSub').textContent = `${empTarget.name} · ${empTarget.id}`;
-                empDelModal.show();
+            if (btn.dataset.act === 'pause') {
+                $id('empPauseSub').textContent = `${empTarget.name} · ${empTarget.id}`;
+                empPauseModal.show();
             }
+            if (btn.dataset.act === 'resume') setPaused(empTarget, false);
         });
 
         // ---- Add / Edit pop up ----
@@ -1606,15 +1878,43 @@
             $id('empFormSub').textContent = e ? `${e.name} · ${e.id}` : 'New employee account';
             $id('empIdLabel').textContent = e ? 'Employee ID (locked)' : 'Employee ID (auto)';
             $id('empIdField').value = e ? e.id : nextEmpId();
-            $id('empPinLabel').textContent = e ? 'New 4-digit PIN (optional)' : '4-digit PIN';
-            $id('empPin').placeholder = e ? 'Leave blank to keep current' : 'Enter PIN';
             $id('empSubmit').textContent = e ? 'Save changes' : 'Add employee';
             if (e) { $id('empName').value = e.name; $id('empPhone').value = e.phone; }
             $id('empPreview').innerHTML = empPhoto ? `<img src="${empPhoto}" alt="">` : (e ? esc(initials(e.name)) : '<i class="bi bi-upload"></i>');
             $id('empRole').value = e ? e.role : 'Cashier';
             syncRoleOptions(e);
+            syncSecretUI();
             empFormModal.show();
         }
+
+        // PIN (cashier) or password (admin): label, length rules and the "previous" box follow the role
+        const secretOf = (e) => (e.role === 'Admin' ? e.password : e.pin) || '';
+        function secretError(role, v) {
+            if (role === 'Admin') return v.length >= 8 ? '' : 'Password must be at least 8 characters.';
+            return /^\d{8,12}$/.test(v) ? '' : 'PIN must be 8 to 12 digits.';
+        }
+        function syncSecretUI() {
+            const admin = $id('empRole').value === 'Admin';
+            const word = admin ? 'password' : 'PIN';
+            const opt = empEditing ? ' (optional)' : '';
+            $id('empPinLabel').textContent = `${empEditing ? 'New ' : ''}${admin ? 'Password' : 'PIN'}${opt}, ${admin ? 'at least 8 characters' : '8 to 12 digits'}`;
+            $id('empPin').placeholder = empEditing ? 'Leave blank to keep current' : `Enter ${word}`;
+            $id('empPin').maxLength = admin ? 64 : 12;
+            $id('empPin').inputMode = admin ? 'text' : 'numeric';
+            // previous PIN/password: only when editing an account (same role) that already has one saved
+            const needOld = !!empEditing && empEditing.role === $id('empRole').value && !!secretOf(empEditing);
+            $id('empOldWrap').hidden = !needOld;
+            $id('empOldLabel').textContent = `Previous ${word}`;
+            $id('empOld').placeholder = `Enter previous ${word}`;
+            $id('empOld').maxLength = admin ? 64 : 12;
+            $id('empOld').inputMode = admin ? 'text' : 'numeric';
+            ['empPin', 'empOld'].forEach((id) => { $id(id).type = 'password'; $id(id).value = ''; });
+            $id('toggleEmpPin').textContent = 'Show';
+            $id('toggleEmpOld').textContent = 'Show';
+        }
+        $id('empRole').addEventListener('change', syncSecretUI);
+        setupToggle($id('toggleEmpPin'), $id('empPin'));
+        setupToggle($id('toggleEmpOld'), $id('empOld'));
 
         $id('empAddBtn').addEventListener('click', () => openEmpForm(null));
 
@@ -1633,8 +1933,9 @@
         });
 
         // Only digits in the phone and PIN boxes
-        ['empPhone', 'empPin'].forEach((id) => $id(id).addEventListener('input', (ev) => {
-            ev.target.value = ev.target.value.replace(/\D/g, '');
+        $id('empPhone').addEventListener('input', (ev) => { ev.target.value = ev.target.value.replace(/\D/g, ''); });
+        ['empPin', 'empOld'].forEach((id) => $id(id).addEventListener('input', (ev) => {   // cashier PINs are digits only
+            if ($id('empRole').value !== 'Admin') ev.target.value = ev.target.value.replace(/\D/g, '');
         }));
 
         $id('empForm').addEventListener('submit', (ev) => {
@@ -1642,20 +1943,23 @@
             const name = $id('empName').value.trim();
             const phone = $id('empPhone').value.trim();
             const pin = $id('empPin').value;
+            const old = $id('empOld').value;
             const role = $id('empRole').value;
 
             let error = '';
             if (!name) error = 'Enter the full name.';
             else if (phone && !/^09\d{9}$/.test(phone)) error = 'Contact number must be 11 digits, starting with 09.';
-            else if ((!empEditing || pin) && !/^\d{4}$/.test(pin)) error = 'Enter a 4-digit PIN.';
+            else if ((!empEditing || pin || role !== empEditing.role) && secretError(role, pin)) error = secretError(role, pin);
+            else if (empEditing && pin && role === empEditing.role && secretOf(empEditing) && old !== secretOf(empEditing))
+                error = `The previous ${role === 'Admin' ? 'password' : 'PIN'} does not match.`;
             else if (role === 'Admin' && adminCount(empEditing) >= ADMIN_LIMIT) error = 'Only 2 admins are allowed.';
             if (error) { $id('empFormMsg').textContent = error; return; }
 
             if (empEditing) {
                 Object.assign(empEditing, { name, phone, photo: empPhoto, role });
-                if (pin) empEditing.pin = pin;      // blank = keep current PIN
+                if (pin) empEditing[role === 'Admin' ? 'password' : 'pin'] = pin;   // blank = keep current
             } else {
-                employees.push({ ...emp(nextEmpId(), name, role), phone, pin, photo: empPhoto });
+                employees.push({ ...emp(nextEmpId(), name, role), phone, photo: empPhoto, [role === 'Admin' ? 'password' : 'pin']: pin });
             }
             renderEmployees();
             empFormModal.hide();
@@ -1683,27 +1987,27 @@
             URL.revokeObjectURL(a.href);
         });
 
-        // ---- Delete pop up ----
-        $id('empDelConfirm').addEventListener('click', () => {
-            employees.splice(employees.indexOf(empTarget), 1);
+        // ---- Pause / resume (the account and its transaction history are never deleted) ----
+        function setPaused(e, paused) {
+            e.paused = paused;
+            logAudit('Update', 'Employee', `${paused ? 'Paused' : 'Resumed'} ${e.name} (${e.id})`, paused ? 'Active' : 'Paused', paused ? 'Paused' : 'Active');
             renderEmployees();
-            empDelModal.hide();
+        }
+        $id('empPauseConfirm').addEventListener('click', () => {
+            setPaused(empTarget, true);
+            empPauseModal.hide();
         });
 
         renderEmployees();
 
         // ===== My Profile page (opens from the user card in the sidebar) =====
-        // Demo contact numbers so the profile is not empty
-        employees[0].phone = employees[0].phone || '09987654321';
-        employees[1].phone = employees[1].phone || '09123456789';
-
         let me = employees.find((e) => e.name === USER);   // signed-in employee
-        const pf = { name: $id('pfName'), secret: $id('pfSecret'), phone: $id('pfPhone'), msg: $id('pfMsg'), save: $id('pfSave') };
+        const pf = { name: $id('pfName'), old: $id('pfOld'), secret: $id('pfSecret'), phone: $id('pfPhone'), msg: $id('pfMsg'), save: $id('pfSave') };
 
         // Solid status chips used in the profile table
         const PF_CHIP = { 'EARLY': 'early', 'ON TIME': 'ontime', 'LATE': 'late', 'O.T': 'late' };
         const pfChip = (s) => (s === '-' ? '-' : `<span class="pf-chip ${PF_CHIP[s]}">${s}</span>`);
-        const pfDate = (d) => d.replace(/^(\w{3}) /, '$1. ');   // "Dec 1, 2026" -> "Dec. 1, 2026"
+        const pfDate = (d) => d;   // full month names are already in the sample data
 
         // The Admin changes a password, a Cashier changes a 4-digit PIN
         const isAdminUser = () => me.role === 'Admin';
@@ -1735,9 +2039,18 @@
             pf.phone.value = me.phone || '';
             pf.secret.value = '';
             pf.secret.type = 'password';
-            pf.secret.maxLength = admin ? 64 : 4;
+            pf.secret.maxLength = admin ? 64 : 12;
             pf.secret.inputMode = admin ? 'text' : 'numeric';
-            pf.secret.placeholder = admin ? 'Enter new password' : 'Enter new 4-digit PIN';
+            pf.secret.placeholder = admin ? 'Enter new password (at least 8 characters)' : 'Enter new PIN (8 to 12 digits)';
+            const saved = admin ? me.password : me.pin;          // previous PIN/password is asked only if one is saved
+            $id('pfOldWrap').hidden = !saved;
+            $id('pfOldLabel').textContent = admin ? 'Previous password' : 'Previous PIN';
+            pf.old.value = '';
+            pf.old.maxLength = admin ? 64 : 12;
+            pf.old.inputMode = admin ? 'text' : 'numeric';
+            pf.old.placeholder = admin ? 'Enter previous password' : 'Enter previous PIN';
+            $id('pfShow').checked = false;
+            pf.old.type = 'password';
             $id('pfSecretLabel').textContent = admin ? 'New password' : 'New PIN';
             $id('pfLogout').hidden = admin;   // admins use the sidebar LOG OUT
             say(pf.msg, '');
@@ -1756,8 +2069,8 @@
             return pf.name.value.trim() !== me.name || pf.phone.value !== (me.phone || '') || pf.secret.value !== '' || pfPhoto !== (me.photo || '');
         }
         function updateSaveButton() { pf.save.hidden = !profileChanged(); }
-        [pf.name, pf.secret, pf.phone].forEach((el) => el.addEventListener('input', () => {
-            if (el === pf.phone || (el === pf.secret && !isAdminUser())) el.value = el.value.replace(/\D/g, '');
+        [pf.name, pf.old, pf.secret, pf.phone].forEach((el) => el.addEventListener('input', () => {
+            if (el === pf.phone || ((el === pf.secret || el === pf.old) && !isAdminUser())) el.value = el.value.replace(/\D/g, '');
             say(pf.msg, '');
             updateSaveButton();
         }));
@@ -1808,8 +2121,10 @@
             if (employees.some((e) => e !== me && e.name.toLowerCase() === name.toLowerCase()))
                 return say(pf.msg, 'Another employee already has that name.', true);
             if (phone && !/^09\d{9}$/.test(phone)) return say(pf.msg, 'Contact number must be 11 digits, starting with 09.', true);
-            if (secret && admin && secret.length < 6) return say(pf.msg, 'Password must be at least 6 characters.', true);
-            if (secret && !admin && !/^\d{4}$/.test(secret)) return say(pf.msg, 'PIN must be exactly 4 digits.', true);
+            if (secret && admin && secret.length < 8) return say(pf.msg, 'Password must be at least 8 characters.', true);
+            if (secret && !admin && !/^\d{8,12}$/.test(secret)) return say(pf.msg, 'PIN must be 8 to 12 digits.', true);
+            const savedSecret = admin ? me.password : me.pin;
+            if (secret && savedSecret && pf.old.value !== savedSecret) return say(pf.msg, `The previous ${admin ? 'password' : 'PIN'} does not match.`, true);
 
             me.name = name;
             me.phone = phone;
@@ -1821,6 +2136,11 @@
             renderEmployees();
             fillProfile();
             say(pf.msg, 'Profile updated.');
+        });
+
+        // Show / hide the PIN or password boxes on this page
+        $id('pfShow').addEventListener('change', (ev) => {
+            pf.old.type = pf.secret.type = ev.target.checked ? 'text' : 'password';
         });
 
         // Cashier LOG OUT on this page: use the normal log out
@@ -1838,37 +2158,52 @@
         });
 
         // ===== Transaction =====
-        // Sample sales. Equipment name, type and price come from the Inventory "items" list,
-        // so totals always match: price x (1 - discount) x quantity.
-        const tx = (equipment, qty, when, register, staff) => ({ equipment, qty, when: new Date(when), register, staff });
-        const transactions = [
-            tx('Solar Panel Kit 5kW', 2, '2026-12-05T10:42', 1, 'Liza Cabug'),
-            tx('Mounting Rail 4.2m', 50, '2026-12-05T09:58', 2, 'Khyle Recana'),
-            tx('Solar Cable 6mm', 3, '2026-12-05T09:15', 1, 'Mara Tolentino'),
-            tx('Hybrid Inverter 5kW', 1, '2026-12-04T16:31', 3, 'Christine Pineda'),
-            tx('Panel Clamp Set', 40, '2026-12-04T14:07', 2, 'Marck Mabalot'),
-            tx('Charge Controller 60A', 2, '2026-12-04T11:20', 1, 'Emmanuel Managa'),
-            tx('Copper Wire Spool', 2, '2026-12-03T15:45', 3, 'Mara Tolentino'),
-            tx('LiFePO4 Battery 100Ah', 1, '2026-12-03T13:12', 2, 'Liza Cabug'),
-            tx('Mounting Rail 4.2m', 120, '2026-12-03T10:03', 1, 'Christine Pineda'),
-            tx('Solar Panel Kit 5kW', 1, '2026-12-02T17:26', 3, 'Khyle Recana')
-        ];
-
+        // (sample sales are in SAMPLE DATA at the top of this script)
         let txCat = 'All';
 
-        // Look up the item, then work out type, unit, line total and who sold it
+        // Look up the item, then work out type, unit, line total and who sold it.
+        // Type is only Retail or Wholesale: a sale is Wholesale when the quantity reached the item's wholesale minimum.
+        const txItem = (name) => items.find((i) => i.name === name) || deletedItems.find((i) => i.name === name)
+            || { name, model: '-', cat: 'Retail', price: 0, disc: 0, unit: 'pcs', warranty: 0, wsMin: 0, wsPrice: 0 };
         const txInfo = (t) => {
-            const it = items.find((i) => i.name === t.equipment) || { cat: 'Retail', price: 0, disc: 0, unit: 'pcs' };
+            const it = txItem(t.equipment);
             return {
-                cat: it.cat,
+                it,
+                cat: it.wsMin && t.qty >= it.wsMin ? 'Wholesale' : 'Retail',
                 unit: t.qty === 1 ? it.unit.replace(/s$/, '') : it.unit,   // "1 pc", "2 pcs"
-                total: it.price * (1 - it.disc / 100) * t.qty,
+                total: unitPrice(it, t.qty) * (1 - it.disc / 100) * t.qty,
+                warranty: it.warranty || 0,                                // months, set in Inventory
                 role: (employees.find((e) => e.name === t.staff) || {}).role || 'Cashier'   // from the Employee list
             };
         };
         const txPeso = (n) => peso.format(n).replace('PHP', '₱').replace(/\s/g, '');
-        const txDate = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const txDate = (d) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
         const txTime = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        function rcNo(n) { return '#' + String(n).padStart(4, '0'); }       // receipt number, e.g. #0901, #1001
+
+        // Warranty: the countdown starts on the purchase date (the sale), not when the item was added to Inventory
+        const TX_DAY = 86400000;
+        function txWarrantyEnd(t, months) { const end = new Date(t.when); end.setMonth(end.getMonth() + months); return end; }
+        function txCountdown(t, months) {
+            const end = txWarrantyEnd(t, months);
+            const now = new Date();
+            if (now >= end) return { expired: true, end, left: '', soon: false, pct: 0 };
+            const start = now < t.when ? t.when : now;                      // time left, counted from now
+            let m = (end.getFullYear() - start.getFullYear()) * 12 + end.getMonth() - start.getMonth();
+            let mid = new Date(start);
+            mid.setMonth(mid.getMonth() + m);
+            if (mid > end) { m--; mid = new Date(start); mid.setMonth(mid.getMonth() + m); }
+            const d = Math.floor((end - mid) / TX_DAY);
+            const left = [m ? `${m} ${m === 1 ? 'month' : 'months'}` : '', d ? `${d} ${d === 1 ? 'day' : 'days'}` : ''].filter(Boolean).join(', ') || 'Less than a day';
+            return { expired: false, end, left, soon: end - start <= 30 * TX_DAY, pct: Math.max(0, Math.min(100, Math.round((end - start) / (end - t.when) * 100))) };
+        }
+        // A return is only accepted while the item is still under warranty
+        function txReturnCheck(t, x) {
+            if (t.returned) return { ok: false, why: 'Already returned' };
+            if (!x.warranty) return { ok: false, why: 'This item has no warranty' };
+            if (txCountdown(t, x.warranty).expired) return { ok: false, why: 'The warranty has expired' };
+            return { ok: true, why: '' };
+        }
 
         function renderTransactions() {
             const q = $id('txSearch').value.trim().toLowerCase();
@@ -1876,12 +2211,14 @@
                 .filter((t) => isAdminUser() || t.staff === me.name)   // cashiers: own sales only
                 .map((t) => ({ t, x: txInfo(t) }))
                 .filter(({ t, x }) => (txCat === 'All' || x.cat === txCat) &&
-                    (!q || `${t.equipment} ${t.staff} register ${t.register} ${x.cat} ${x.role}`.toLowerCase().includes(q)))
+                    (!q || `${t.equipment} ${x.it.model} ${t.staff} register ${t.register} ${x.cat} ${x.role} ${rcNo(t.no)} ${t.returned ? 'returned ' + t.returned.reason : 'completed'}`.toLowerCase().includes(q)))
                 .sort((a, b) => b.t.when - a.t.when);   // newest first
 
-            $id('txRows').innerHTML = list.length ? list.map(({ t, x }) => `
-                <tr>
-                    <td class="tx-eq">${esc(t.equipment)}</td>
+            $id('txRows').innerHTML = list.length ? list.map(({ t, x }) => {
+                const ret = txReturnCheck(t, x);
+                return `
+                <tr data-id="${t.id}">
+                    <td class="tx-eq">${esc(t.equipment)}<small class="tx-mute">Model #: ${esc(x.it.model)}</small><small class="tx-mute">Receipt ${rcNo(t.no)}</small></td>
                     <td><span class="tx-tag ${x.cat.toLowerCase()}">${x.cat}</span></td>
                     <td>${t.qty} ${x.unit}</td>
                     <td>${txDate(t.when)}<small class="tx-mute">${txTime(t.when)}</small></td>
@@ -1889,18 +2226,30 @@
                     <td data-access="admin"><div class="emp-who"><span class="emp-av tx-av">${esc(initials(t.staff))}</span>
                         <div><strong>${esc(t.staff)}</strong><span class="tx-role ${x.role.toLowerCase()}">${x.role}</span></div></div></td>
                     <td class="tx-r tx-total">${txPeso(x.total)}</td>
-                </tr>`).join('') : '<tr><td colspan="7" class="emp-empty">No transactions found.</td></tr>';
+                    <td>${t.returned
+                        ? `<span class="tx-status returned">Returned</span><small class="tx-mute tx-reason">Reason: ${esc(t.returned.reason)}</small>`
+                        : '<span class="tx-status done">Completed</span>'}</td>
+                    <td><div class="emp-actions">
+                        <button type="button" class="btn inv-btn-line" data-act="view">View details</button>
+                        <button type="button" class="btn inv-btn-line" data-act="return"${ret.ok ? '' : ` disabled title="${ret.why}"`}>Return</button>
+                    </div></td>
+                </tr>`;
+            }).join('') : '<tr><td colspan="9" class="emp-empty">No transactions found.</td></tr>';
 
-            const sum = list.reduce((s, { x }) => s + x.total, 0);
+            const kept = list.filter(({ t }) => !t.returned);                  // returned sales are not counted as sales
+            const sum = kept.reduce((s, { x }) => s + x.total, 0);
+            const returnedCount = list.length - kept.length;
             const total = isAdminUser() ? transactions.length : transactions.filter((t) => t.staff === me.name).length;
-            $id('txFoot').textContent = isAdminUser()
+            $id('txFoot').textContent = (isAdminUser()
                 ? `Showing ${list.length} of ${total} transactions · Total sales ${txPeso(sum)}`
-                : `Showing ${list.length} of ${total} of your transactions · Your total sales ${txPeso(sum)}`;
+                : `Showing ${list.length} of ${total} of your transactions · Your total sales ${txPeso(sum)}`)
+                + (returnedCount ? ` (${returnedCount} returned, not counted)` : '');
+            renderDeadStock();   // a new sale can take an item off the dead stock list
         }
 
         $id('txSearch').addEventListener('input', renderTransactions);
 
-        // Type pills: All / Retail / Wholesale / Bulk
+        // Type pills: All / Retail / Wholesale
         $id('txPills').addEventListener('click', (e) => {
             const b = e.target.closest('button');
             if (!b) return;
@@ -1912,24 +2261,6 @@
         renderTransactions();
 
         // ===== Audit =====
-
-        const au = (n, when, action, module, details, before, after, ok, by, plain = false) =>
-            ({ id: 'ADT-' + String(n).padStart(3, '0'), when: new Date(when), action, module, details, before, after, ok, by, plain });
-
-        // Sample audit log entries
-        const audits = [
-            au(1, '2026-12-02T09:00', 'Create', 'Inventory', 'Added new equipment', '', 'MC4 Connector Pair (REG-003)', true, 'Mara Tolentino'),
-            au(2, '2026-12-02T17:26', 'Update', 'Inventory', 'Counted the stock of Panel Clamp Set (audit)', '260 sets expected', '258 sets counted', true, 'Mara Tolentino'),
-            au(3, '2026-12-03T10:03', 'Update', 'Employee', 'Changed the contact number of Liza Cabug', '09XX XXX 4521', '09XX XXX 9087', true, 'Mara Tolentino'),
-            au(4, '2026-12-03T13:12', 'Create', 'Transaction', 'Recorded a sale of Mounting Rail 4.2m × 50', '', '₱59,375.00', true, 'Khyle Recana'),
-            au(5, '2026-12-03T15:45', 'Delete', 'Employee', 'Removed an employee', 'Tess Ramos (EMP-007)', '', true, 'Mara Tolentino'),
-            au(6, '2026-12-04T11:20', 'Update', 'Inventory', 'Changed the photo of LiFePO4 Battery 100Ah (file over 5 MB)', 'No photo', 'Not saved', false, 'Emmanuel Managa', true),
-            au(7, '2026-12-04T14:15', 'Create', 'Employee', 'Added a new employee', '', 'Marck Mabalot (EMP-005)', true, 'Mara Tolentino'),
-            au(8, '2026-12-04T16:31', 'Update', 'Inventory', 'Changed the price of Charge Controller 60A', '₱6,450.00', '₱6,800.00', true, 'Mara Tolentino'),
-            au(9, '2026-12-05T10:42', 'Update', 'Inventory', 'Changed the stock of Hybrid Inverter 5kW (sale)', '8 pcs', '6 pcs', true, 'Liza Cabug'),
-            au(10, '2026-12-05T11:05', 'Update', 'Inventory', 'Changed the name of the equipment', 'Solar Panel Kit 5kW', 'Solar Panel Kit 10kW', true, 'Mara Tolentino')
-        ];
-
         // Call this from anywhere to add a new entry, e.g.
         function logAudit(action, module, details, before, after, ok = true, by = USER) {
             audits.push(au(audits.length + 1, new Date(), action, module, details, before, after, ok, by));
@@ -1938,7 +2269,7 @@
 
         let auCat = 'All';
 
-        const auDate = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const auDate = (d) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
         const auTime = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
         const auRole = (name) => (employees.find((e) => e.name === name) || {}).role || 'Cashier';
 
@@ -1990,7 +2321,6 @@
         let nextOrderNo = 1002;
         let posCat = 'All';
         let payMethod = 'Cash';
-        let walletProvider = 'GCash';
 
         const posConfirmModal = new bootstrap.Modal($id('posConfirm'));
         const posReceiptModal = new bootstrap.Modal($id('posReceipt'));
@@ -1998,14 +2328,14 @@
         const posVoidModal = new bootstrap.Modal($id('posVoidModal'));
 
         const posRegister = () => $id(isAdminUser() ? 'adminRegister' : 'register').value;   // register picked at login
-        const posNow = () => new Date().toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+        const posNow = () => new Date().toLocaleString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
         const rows = (list) => list.map(([k, v, cls = '']) => `<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
-        const lineNet = (l) => Math.round(l.it.price * l.qty * (100 - l.it.disc)) / 100;
+        const lineNet = (l) => Math.round(unitPrice(l.it, l.qty) * l.qty * (100 - l.it.disc)) / 100;
         const inCart = (it) => (cart.find((l) => l.it === it) || {}).qty || 0;
 
         // Money: prices already include 12% VAT
         function posSum() {
-            const subtotal = cart.reduce((s, l) => s + l.it.price * l.qty, 0);
+            const subtotal = cart.reduce((s, l) => s + unitPrice(l.it, l.qty) * l.qty, 0);
             const total = Math.round(cart.reduce((s, l) => s + lineNet(l), 0) * 100) / 100;
             return { subtotal, total, discount: subtotal - total, vat: total - total / 1.12 };
         }
@@ -2029,7 +2359,7 @@
         function renderPosProducts() {
             const q = $id('posSearch').value.trim().toLowerCase();
             const list = items.filter((i) => (posCat === 'All' || i.cat === posCat) &&
-                (!q || `${i.name} ${i.eqm} ${i.tierId}`.toLowerCase().includes(q)));
+                (!q || `${i.name} ${i.model} ${i.eqm} ${i.tierId}`.toLowerCase().includes(q)));
 
             $id('posGrid').innerHTML = list.map((i) => `
                 <button type="button" class="pos-card" data-id="${i.eqm}" ${i.stock ? '' : 'disabled'}>
@@ -2039,9 +2369,15 @@
                         ${inCart(i) ? `<span class="pos-in">${inCart(i)} in order</span>` : ''}
                     </span>
                     <span class="pos-info">
-                        <span class="pos-tag ${i.cat.toLowerCase()}">${i.cat}</span>
+                        <span class="pos-badges">
+                            <span class="pos-tag ${i.cat.toLowerCase()}">${i.cat}</span>
+                            ${status(i)[1] === 'low' ? '<span class="inv-status low">Low stock</span>' : ''}
+                        </span>
                         <span class="pos-name">${esc(i.name)}</span>
+                        <span class="pos-meta">Model #: ${esc(i.model)}</span>
                         <span class="pos-price">${txPeso(i.price)}</span>
+                        ${i.wsMin ? `<span class="pos-meta">Wholesale ${txPeso(i.wsPrice)} each from ${i.wsMin} ${i.unit}</span>` : ''}
+                        ${i.warranty ? `<span class="pos-meta pos-war"><i class="bi bi-shield-check" aria-hidden="true"></i> ${warLabel(i.warranty)} warranty</span>` : ''}
                         <span class="pos-stock ${status(i)[1]}">${i.stock ? `Stock: ${i.stock} ${i.unit}` : 'Out of stock'}</span>
                     </span>
                 </button>`).join('') || '<p>No products found.</p>';
@@ -2058,7 +2394,10 @@
 
             $id('posLines').innerHTML = cart.map((l) => `
                 <li data-id="${l.it.eqm}">
-                    <div class="pos-line-name"><b>${esc(l.it.name)}</b><small>${l.it.eqm}${l.it.disc ? ` · ${l.it.disc}% off` : ''}</small></div>
+                    <div class="pos-line-name"><b>${esc(l.it.name)}</b><small>Model #: ${esc(l.it.model)} · ${l.it.eqm}${l.it.disc ? ` · ${l.it.disc}% off` : ''}</small>
+                        ${l.it.warranty ? `<small class="pos-war"><i class="bi bi-shield-check" aria-hidden="true"></i> ${warLabel(l.it.warranty)} warranty</small>` : ''}
+                        ${l.it.wsMin ? `<small>${l.qty >= l.it.wsMin ? `Wholesale price applied: ${txPeso(l.it.wsPrice)} each` : `Wholesale ${txPeso(l.it.wsPrice)} each from ${l.it.wsMin}`}</small>` : ''}
+                        ${status(l.it)[1] === 'low' ? `<span class="inv-status low">Low stock: ${l.it.stock} left</span>` : ''}</div>
                     <div class="pos-qty">
                         <button type="button" data-act="minus" aria-label="Less">−</button>
                         <span>${l.qty}</span>
@@ -2077,11 +2416,9 @@
             const change = Number($id('posReceived').value) - total;
             $id('posChange').textContent = txPeso(Math.max(change, 0));
             $id('posQrAmount').textContent = txPeso(total);
-            $id('posPayQr').innerHTML = qrSvg(`SAMPLE ONLY, not a payment code. ${walletProvider} PHP ${total.toFixed(2)}`);
             const paid = $id('posWalletRef').value.trim() !== '';   // cashier typed the reference number
             $id('posWalletNote').textContent = paid ? 'Payment received, no change due' : `Check that ${txPeso(total)} arrived before you finalize. No change due.`;
             $id('posWalletNote').classList.toggle('paid', paid);
-            $id('posBankNote').textContent = `Check the bank confirmation for ${txPeso(total)} before you finalize. No change due.`;
         }
 
         function addToCart(it) {
@@ -2095,7 +2432,7 @@
         }
 
         function resetPayment() {
-            ['posReceived', 'posWalletRef', 'posBankRef'].forEach((id) => ($id(id).value = ''));
+            ['posReceived', 'posWalletRef'].forEach((id) => ($id(id).value = ''));
             say($id('posMsg'), '');
         }
 
@@ -2142,24 +2479,15 @@
             renderCart();
         });
 
-        // Payment method + e-wallet provider
+        // Payment method: Cash or GCash
         $id('posMethods').addEventListener('click', (e) => {
             const b = e.target.closest('button');
             if (!b) return;
             payMethod = b.dataset.method;
             $id('posMethods').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
             $id('payCash').hidden = payMethod !== 'Cash';
-            $id('payWallet').hidden = payMethod !== 'E-wallet';
-            $id('payBank').hidden = payMethod !== 'Bank';
+            $id('payWallet').hidden = payMethod !== 'GCash';
             say($id('posMsg'), '');
-        });
-
-        $id('posProviders').addEventListener('click', (e) => {
-            const b = e.target.closest('button');
-            if (!b) return;
-            walletProvider = b.dataset.provider;
-            $id('posProviders').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
-            renderPayment();
         });
 
         $id('posReceived').addEventListener('input', renderPayment);
@@ -2172,9 +2500,9 @@
                 if (received < total) return { error: 'Amount received is less than the total.' };
                 return { received, change: received - total };
             }
-            const ref = $id(payMethod === 'Bank' ? 'posBankRef' : 'posWalletRef').value.trim();
-            if (!ref) return { error: 'Enter the reference number.' };
-            return { ref, via: payMethod === 'Bank' ? $id('posBank').value : walletProvider };
+            const ref = $id('posWalletRef').value.trim();
+            if (!ref) return { error: 'Enter the GCash reference number.' };
+            return { ref };
         }
 
         $id('posFinalize').addEventListener('click', () => {
@@ -2186,11 +2514,11 @@
 
             $id('posConfirmSub').textContent = `Order #${orderNo}, ${posRegister()}, Cashier ${USER}`;
             $id('posConfirmLines').innerHTML = cart.map((l) => `
-                <li><span>${esc(l.it.name)} <small>× ${l.qty}${l.it.disc ? `, ${l.it.disc}% off` : ''}</small></span><b>${txPeso(lineNet(l))}</b></li>`).join('');
+                <li><span>${esc(l.it.name)} <small>× ${l.qty}${l.it.disc ? `, ${l.it.disc}% off` : ''}</small><small class="d-block">Model #: ${esc(l.it.model)}</small></span><b>${txPeso(lineNet(l))}</b></li>`).join('');
             $id('posConfirmTotals').innerHTML = totalRows(s);
             $id('posConfirmPay').innerHTML = rows(payMethod === 'Cash'
                 ? [['Payment method', 'Cash'], ['Amount received', txPeso(p.received)], ['Change', txPeso(p.change)]]
-                : [['Payment method', `${payMethod} (${p.via})`], ['Reference no.', esc(p.ref)], ['Amount paid', txPeso(s.total)]]);
+                : [['Payment method', 'GCash'], ['Reference no.', esc(p.ref)], ['Amount paid', txPeso(s.total)]]);
             posConfirmModal.show();
         });
 
@@ -2200,20 +2528,36 @@
                 if (!it.warranty) return 'No warranty';
                 const end = new Date();
                 end.setMonth(end.getMonth() + it.warranty);
-                return `${it.warranty} months, valid until ${txDate(end)}`;
+                return `${warLabel(it.warranty)}, valid until ${longDate(end)}`;
             };
 
             $id('rcInfo').innerHTML = rows([['Order', '#' + orderNo], ['Date', date], ['Register', posRegister()], ['Cashier', USER]]);
             $id('rcLines').innerHTML = cart.map((l) => `
-                <li><span>${esc(l.it.name)}<small class="d-block">${l.qty} × ${txPeso(l.it.price)}${l.it.disc ? `, ${l.it.disc}% off` : ''}</small></span><b>${txPeso(lineNet(l))}</b></li>`).join('');
+                <li><span>${esc(l.it.name)}<small class="d-block">Model #: ${esc(l.it.model)}</small><small class="d-block">${l.qty} × ${txPeso(unitPrice(l.it, l.qty))}${l.it.disc ? `, ${l.it.disc}% off` : ''}</small></span><b>${txPeso(lineNet(l))}</b></li>`).join('');
             $id('rcTotals').innerHTML = totalRows(s);
             $id('rcPay').innerHTML = rows(payMethod === 'Cash'
                 ? [['Cash', txPeso(p.received)], ['Change', txPeso(p.change)]]
-                : [['Payment', `${payMethod} (${p.via})`], ['Reference no.', esc(p.ref)], ['Amount paid', txPeso(s.total)]]);
+                : [['Payment', 'GCash'], ['Reference no.', esc(p.ref)], ['Amount paid', txPeso(s.total)]]);
             $id('rcWarranty').innerHTML = cart.map((l) => `<p><b>${esc(l.it.name)}</b><br>${warranty(l.it)}</p>`).join('');
 
-            // The QR holds the receipt as plain text, so it works without a server
-            $id('rcQr').innerHTML = qrSvg([`BNE TrackPOS #${orderNo}`, date, ...cart.map((l) => `${l.qty} x ${l.it.name}: ${warranty(l.it)}`), `Total PHP ${s.total.toFixed(2)}`].join('\n'));
+            $id('rcStoreName').textContent = STORE.name;
+            $id('rcStoreAddr').textContent = STORE.address;
+            $id('rcStoreContact').textContent = STORE.contact;
+
+            // The QR opens a link to this page's receipt view (see the script at the top of <body>),
+            // so a phone camera shows the receipt. Scanning only works from a phone when the app is online.
+            const data = {
+                n: orderNo, d: date, r: posRegister(), c: USER, t: s.total,
+                p: payMethod === 'Cash' ? 'Cash' : `GCash, ref ${p.ref}`,
+                s: { name: STORE.name, addr: STORE.address, contact: STORE.contact },
+                l: cart.map((l) => [l.it.name, l.qty, unitPrice(l.it, l.qty), lineNet(l), warranty(l.it)])
+            };
+            const code = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            try {
+                $id('rcQr').innerHTML = qrSvg(`${STORE.receiptBase || location.href.split(/[?#]/)[0]}?r=${code}`);
+            } catch (err) {   // very long orders may not fit in one QR
+                $id('rcQr').innerHTML = '';
+            }
         }
 
         // Confirm: save the sale and update the other tabs
@@ -2225,9 +2569,10 @@
             fillReceipt(s, p);
 
             const register = Number(posRegister().replace(/\D/g, ''));
+            ORDERS[orderNo] = { method: payMethod, ref: p.ref, received: p.received, change: p.change };   // for the receipt in Transaction
             cart.forEach((l) => {
                 l.it.stock -= l.qty;
-                transactions.push(tx(l.it.name, l.qty, new Date(), register, USER));
+                transactions.push(tx(l.it.name, l.qty, new Date(), register, USER, orderNo));
             });
             const seller = employees.find((e) => e.name === USER);
             if (seller) { seller.sales += s.total; seller.orders++; }
@@ -2303,7 +2648,7 @@
             let stats = DATA.stats;
             if (!isAdminUser()) {
                 const now = new Date();
-                const mine = transactions.filter((t) => t.staff === me.name);
+                const mine = transactions.filter((t) => t.staff === me.name && !t.returned);
                 const today = mine.filter((t) => t.when.toDateString() === now.toDateString());
                 const month = mine.filter((t) => t.when.getMonth() === now.getMonth() && t.when.getFullYear() === now.getFullYear());
                 const sum = (list) => list.reduce((s, t) => s + txInfo(t).total, 0);
@@ -2339,6 +2684,7 @@
             renderStats();
             renderInventory();
             renderTransactions();
+            renderEmployees();                                        // pause button state follows who is signed in
             dq('.nav-item[data-view="dashboard"]').click();           // always start on the Dashboard
             openDashboard();
         }
@@ -2354,8 +2700,232 @@
             pinInput.value = '';
         });
 
+        // ===== Dashboard: Seasonal demand + Dead stock =====
+
+        // Seasonal demand: Top / Moderate / Least selling, each with a % bar
+        const DEMAND_LEVEL = {
+            top: { label: 'Top selling', chip: 'High demand' },
+            moderate: { label: 'Moderate selling', chip: 'Good turnover' },
+            least: { label: 'Least selling', chip: 'Low interest' }
+        };
+
+        function renderDemand() {
+            dq('#demandList').innerHTML = DATA.seasonal.map((d) => `
+                <div class="demand-row ${d.level}">
+                    <h3>${esc(d.name)}</h3>
+                    <p>${DEMAND_LEVEL[d.level].label}</p>
+                    <div class="demand-pct"><strong>${d.pct}%</strong><span class="demand-chip">${DEMAND_LEVEL[d.level].chip}</span></div>
+                    <div class="demand-bar" role="img" aria-label="${d.pct}% of the best seller"><i style="--w:${d.pct}%"></i></div>
+                </div>`).join('');
+        }
+
+        // Dead stock = in stock, but no sale in the last 30 days (from the Transaction list)
+        function renderDeadStock() {
+            const since = Date.now() - 30 * 86400000;
+            const sold = new Set(transactions.filter((t) => t.when >= since).map((t) => t.equipment));
+            const dead = items.filter((i) => i.stock > 0 && !sold.has(i.name));
+
+            $id('deadCount').textContent = dead.length ? `${dead.length} ${dead.length === 1 ? 'item' : 'items'}` : 'None';
+            $id('deadRows').innerHTML = dead.map((i) => `
+                <tr>
+                    <td><strong>${esc(i.name)}</strong><small>Model #: ${esc(i.model)}</small><small>${i.eqm}</small></td>
+                    <td><span class="inv-tag">${i.cat}</span></td>
+                    <td>${i.stock} ${i.unit}</td>
+                    <td>${i.disc ? `<s>${txPeso(i.price)}</s>` : txPeso(i.price)}</td>
+                    <td>${i.disc ? `<strong>${txPeso(i.price * (1 - i.disc / 100))}</strong> <span class="inv-status ok">${i.disc}% off</span>` : '<span class="dead-none">Not set</span>'}</td>
+                    <td class="text-end"><button type="button" class="btn inv-btn-line btn-sm" data-dead="${i.eqm}">${i.disc ? 'Change' : 'Set'} clearance price</button></td>
+                </tr>`).join('') || '<tr><td colspan="6" class="dead-empty">No dead stock. Every item in stock sold in the last 30 days.</td></tr>';
+        }
+
+        // Clearance price pop up: pick a discount, see the new price, save it on the item
+        const deadModal = new bootstrap.Modal($id('deadModal'));
+        let deadItem = null;
+
+        function deadPreview() {
+            const pct = Number($id('deadPct').value || 0);
+            $id('deadResult').innerHTML = `New price: <strong>${txPeso(deadItem.price * (1 - pct / 100))}</strong>${pct ? ` (saves ${txPeso(deadItem.price * pct / 100)})` : ''}`;
+        }
+
+        $id('deadRows').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-dead]');
+            if (!b) return;
+            deadItem = items.find((i) => i.eqm === b.dataset.dead);
+            $id('deadItemInfo').textContent = `${deadItem.name}, ${txPeso(deadItem.price)}, ${deadItem.stock} ${deadItem.unit} in stock`;
+            $id('deadPct').value = deadItem.disc;
+            say($id('deadMsg'), '');
+            deadPreview();
+            deadModal.show();
+        });
+
+        $id('deadQuick').addEventListener('click', (e) => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            $id('deadPct').value = b.dataset.pct;
+            deadPreview();
+        });
+        $id('deadPct').addEventListener('input', deadPreview);
+
+        $id('deadForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const raw = $id('deadPct').value, pct = Number(raw);
+            if (raw === '' || !Number.isInteger(pct) || pct < 0 || pct > 90) return say($id('deadMsg'), 'Enter a whole number from 0 to 90.', true);
+
+            const before = deadItem.disc;
+            deadItem.disc = pct;   // the discount is used by Inventory, POS and Transaction totals
+            logAudit('Update', 'Inventory', `Changed the discount of ${deadItem.name} (dead stock clearance)`,
+                before ? `${before}% off` : 'No discount', pct ? `${pct}% off, ${txPeso(deadItem.price * (1 - pct / 100))}` : 'No discount');
+            renderInventory();
+            renderPosProducts();
+            renderDeadStock();
+            deadModal.hide();
+        });
+
         // Start in admin mode so the screens look right before anyone signs in
         document.body.classList.add('role-admin');
+
+        // ===== Transaction: details, receipt and returns =====
+        const ORDERS = {};                 // receipt # -> payment details saved at checkout (sample sales default to cash)
+        const txDetailsModal = new bootstrap.Modal($id('txDetails'));
+        let txCurrent = null;              // transaction shown in the details pop up
+        let rcFromHistory = false;         // receipt opened from the Transaction page (not from POS)
+
+        function fillTxDetails() {
+            const t = txCurrent, x = txInfo(t), it = x.it;
+            $id('txdName').textContent = t.equipment;
+            $id('txdSub').innerHTML = `<span class="tx-tag ${x.cat.toLowerCase()}">${x.cat}</span> ${t.returned ? '<span class="tx-status returned">Returned</span>' : '<span class="tx-status done">Completed</span>'}`;
+
+            const pay = ORDERS[t.no] ? (ORDERS[t.no].method === 'Cash' ? 'Cash' : `GCash, ref ${esc(ORDERS[t.no].ref)}`) : 'Cash';
+            $id('txdFacts').innerHTML = [
+                ['Model #', esc(it.model)],
+                ['Items', `${t.qty} ${x.unit}`],
+                ['Unit price', `${txPeso(unitPrice(it, t.qty))}${it.disc ? `, ${it.disc}% off` : ''}`],
+                ['Total', txPeso(x.total)],
+                ['Payment', pay],
+                ['Date and time', `${txDate(t.when)}, ${txTime(t.when)}`],
+                ['Register', `Register ${t.register}`],
+                ['Cashier / Admin', `${esc(t.staff)} (${x.role})`]
+            ].map(([k, v]) => `<div class="col"><div class="inv-box h-100"><small>${k}</small><b>${v}</b></div></div>`).join('');
+
+            $id('txdReceiptLabel').textContent = `View receipt ${rcNo(t.no)}`;
+
+            // Warranty countdown (starts on the purchase date)
+            if (!x.warranty) {
+                $id('txdWarranty').innerHTML = '<p class="mb-0">No warranty on this item.</p>';
+            } else if (t.returned) {
+                $id('txdWarranty').innerHTML = `<p class="mb-0">${warLabel(x.warranty)} warranty, ended when the item was returned.</p>`;
+            } else {
+                const w = txCountdown(t, x.warranty);
+                $id('txdWarranty').innerHTML = `
+                    <span class="tx-war ${w.expired ? 'exp' : w.soon ? 'soon' : 'ok'}">${w.expired ? 'Expired' : w.left + ' left'}</span>
+                    <div class="progress tx-progress my-2" role="progressbar" aria-label="Warranty time left" aria-valuenow="${w.pct}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width:${w.pct}%"></div>
+                    </div>
+                    <small class="tx-mute">${warLabel(x.warranty)} warranty · bought ${txDate(t.when)} · ${w.expired ? 'ended' : 'ends'} ${txDate(w.end)}</small>`;
+            }
+
+            // Return section
+            const ret = txReturnCheck(t, x);
+            $id('txReturnForm').hidden = true;
+            $id('txReturnBtn').hidden = !!t.returned;
+            $id('txReturnBtn').disabled = !ret.ok;
+            $id('txdReturnInfo').innerHTML = t.returned
+                ? `<p class="mb-0"><b>Returned on ${txDate(t.returned.when)}, ${txTime(t.returned.when)}</b> (by ${esc(t.returned.by)})<br>Reason: ${esc(t.returned.reason)}</p>`
+                : ret.ok ? '<p class="inv-hint mb-0">Returns are accepted while the item is under warranty.</p>'
+                    : `<p class="inv-hint mb-0">Can’t be returned: ${ret.why.toLowerCase()}. Returns are only accepted under warranty.</p>`;
+        }
+
+        function openTxDetails(t, askReturn) {
+            txCurrent = t;
+            fillTxDetails();
+            if (askReturn && txReturnCheck(t, txInfo(t)).ok) openReturnForm();
+            txDetailsModal.show();
+        }
+        function openReturnForm() {
+            $id('txReason').value = '';
+            $id('txReturnMsg').textContent = '';
+            $id('txReturnForm').hidden = false;
+            $id('txReturnBtn').hidden = true;
+        }
+
+        $id('txRows').addEventListener('click', (ev) => {
+            const btn = ev.target.closest('[data-act]');
+            if (!btn) return;
+            const t = transactions.find((r) => r.id === Number(btn.closest('tr').dataset.id));
+            openTxDetails(t, btn.dataset.act === 'return');
+        });
+        $id('txReturnBtn').addEventListener('click', openReturnForm);
+        $id('txReturnCancel').addEventListener('click', fillTxDetails);
+
+        // Confirm the return: the reason is required and shows on the Transaction page
+        $id('txReturnForm').addEventListener('submit', (ev) => {
+            ev.preventDefault();
+            const reason = $id('txReason').value.trim().replace(/\s+/g, ' ');
+            const t = txCurrent, x = txInfo(t);
+            if (!txReturnCheck(t, x).ok) return;                       // warranty ran out while the form was open
+            if (reason.length < 5) return say($id('txReturnMsg'), 'Enter the reason for the return (at least 5 characters).', true);
+
+            t.returned = { when: new Date(), reason, by: USER };
+            const seller = employees.find((e) => e.name === t.staff);
+            if (seller) seller.sales = Math.max(0, seller.sales - x.total);   // a returned sale is not counted
+            logAudit('Update', 'Transaction', `Returned ${t.equipment} from receipt ${rcNo(t.no)}`, 'Completed', `Returned: ${reason}`);
+
+            renderTransactions();
+            renderStats();
+            renderEmployees();
+            fillTxDetails();
+        });
+
+        // ---- Receipt of a past sale (same receipt pop up as POS) ----
+        function showReceiptFor(no) {
+            const orderTx = transactions.filter((l) => l.no === no);
+            const lines = orderTx.map((l) => ({ it: txItem(l.equipment), qty: l.qty }));
+            const first = orderTx[0];
+            const subtotal = lines.reduce((s, l) => s + unitPrice(l.it, l.qty) * l.qty, 0);
+            const total = Math.round(lines.reduce((s, l) => s + lineNet(l), 0) * 100) / 100;
+            const s = { subtotal, total, discount: subtotal - total, vat: total - total / 1.12 };
+            const o = ORDERS[no] || { method: 'Cash', received: Math.ceil(total / 100) * 100 };   // sample sales: paid in cash
+            const change = o.method === 'Cash' ? (o.change != null ? o.change : o.received - total) : 0;
+            const date = first.when.toLocaleString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+            const warranty = (it) => it.warranty ? `${warLabel(it.warranty)}, valid until ${longDate(txWarrantyEnd(first, it.warranty))}` : 'No warranty';
+
+            $id('rcInfo').innerHTML = rows([['Order', rcNo(no)], ['Date', date], ['Register', 'Register ' + first.register], ['Cashier', first.staff]]);
+            $id('rcLines').innerHTML = lines.map((l) => `
+                <li><span>${esc(l.it.name)}<small class="d-block">Model #: ${esc(l.it.model)}</small><small class="d-block">${l.qty} × ${txPeso(unitPrice(l.it, l.qty))}${l.it.disc ? `, ${l.it.disc}% off` : ''}</small></span><b>${txPeso(lineNet(l))}</b></li>`).join('');
+            $id('rcTotals').innerHTML = totalRows(s);
+            $id('rcPay').innerHTML = rows(o.method === 'Cash'
+                ? [['Cash', txPeso(o.received)], ['Change', txPeso(change)]]
+                : [['Payment', 'GCash'], ['Reference no.', esc(o.ref)], ['Amount paid', txPeso(total)]]);
+            $id('rcWarranty').innerHTML = lines.map((l) => `<p><b>${esc(l.it.name)}</b><br>${warranty(l.it)}</p>`).join('');
+            $id('rcStoreName').textContent = STORE.name;
+            $id('rcStoreAddr').textContent = STORE.address;
+            $id('rcStoreContact').textContent = STORE.contact;
+
+            const data = {
+                n: no, d: date, r: 'Register ' + first.register, c: first.staff, t: total,
+                p: o.method === 'Cash' ? 'Cash' : `GCash, ref ${o.ref}`, s: { name: STORE.name, addr: STORE.address, contact: STORE.contact },
+                l: lines.map((l) => [l.it.name, l.qty, unitPrice(l.it, l.qty), lineNet(l), warranty(l.it)])
+            };
+            const code = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            try { $id('rcQr').innerHTML = qrSvg(`${STORE.receiptBase || location.href.split(/[?#]/)[0]}?r=${code}`); }
+            catch (err) { $id('rcQr').innerHTML = ''; }
+
+            rcFromHistory = true;
+            $id('posReceiptDone').textContent = 'Close';
+            posReceiptModal.show();
+        }
+
+        // Click the receipt: close the details first (one pop up at a time), then show the receipt
+        $id('txdReceiptBtn').addEventListener('click', () => {
+            $id('txDetails').addEventListener('hidden.bs.modal', () => showReceiptFor(txCurrent.no), { once: true });
+            txDetailsModal.hide();
+        });
+        // Closing a history receipt returns to the transaction details
+        $id('posReceipt').addEventListener('hidden.bs.modal', () => {
+            if (!rcFromHistory) return;
+            rcFromHistory = false;
+            $id('posReceiptDone').textContent = 'New sale';
+            if (txCurrent) { fillTxDetails(); txDetailsModal.show(); }
+        });
     </script>
 </body>
 
