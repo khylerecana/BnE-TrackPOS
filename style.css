@@ -1,6 +1,6 @@
-/* =====================================================
-   BRAND COLORS
-   ===================================================== */
+/* ==== GLOBAL ==== */
+
+/* Brand colors */
 :root {
     --plum: #361929;
     --orange: #D57600;
@@ -10,7 +10,7 @@
     --line: #E2D9D4;
     /* input borders */
     --soft: #EBE5E1;
-    /* tab track + function keys */
+    /* tab track + soft backgrounds */
     --error: #A5281B;
     /* error text */
 }
@@ -27,15 +27,12 @@ body {
 h1,
 h2,
 .btn-bne,
-.role-tab,
-.key {
+.role-tab {
     font-family: 'Cal Sans', 'Inter', sans-serif;
     font-weight: 400;
 }
 
-/* =====================================================
-   SCREENS (landing / loading / login)
-   ===================================================== */
+/* Screens (landing / loading / login) */
 .screen {
     position: fixed;
     inset: 0;
@@ -65,9 +62,7 @@ h2,
     color: var(--plum);
 }
 
-/* =====================================================
-   LOGOS (landing + loading)
-   ===================================================== */
+/* Logos (landing + loading) */
 .logo-landing {
     width: 336px;
 }
@@ -93,9 +88,7 @@ h2,
     clip-path: inset(100% 0 0 0);
 }
 
-/* =====================================================
-   BUTTONS (shared)
-   ===================================================== */
+/* Buttons (shared) */
 .btn-bne {
     border: 2px solid transparent;
     border-radius: 10px;
@@ -125,11 +118,40 @@ h2,
     box-shadow: 0 0 0 4px rgba(213, 118, 0, 0.45);
 }
 
-/* =====================================================
-   LOGIN SCREEN
-   ===================================================== */
+/* Form fields (login + pop ups) */
+.field-label {
+    display: block;
+    margin: 12px 0 6px;
+    font-size: 14px;
+    font-weight: 500;
+}
 
-/* ---- Card: two equal columns (brand panel | form panel) ---- */
+.field-input {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--plum);
+    font: inherit;
+    font-size: 16px;
+}
+
+.field-input::placeholder {
+    color: #8a7d84;
+}
+
+.field-input:focus {
+    outline: none;
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px rgba(213, 118, 0, 0.25);
+}
+
+
+/* ==== LOGIN PAGE ==== */
+
+/* Card: two equal columns (brand panel | form panel) */
 /* .login-card is a Bootstrap .row (flex); the two panels are .col-lg-6 columns */
 .login-shell {
     max-width: 940px;
@@ -148,7 +170,7 @@ h2,
     border: 1px solid rgba(247, 244, 242, 0.4);
 }
 
-/* ---- LEFT PANEL: brand ---- */
+/* LEFT PANEL: brand */
 .login-left {
     position: relative;
     display: flex;
@@ -190,13 +212,12 @@ h2,
     height: 28px;
     z-index: 2;
     opacity: 0.6;
-    background: repeating-linear-gradient(90deg,
-            var(--orange) 0 2px, transparent 2px 5px,
-            var(--orange) 5px 6px, transparent 6px 11px,
-            var(--orange) 11px 14px, transparent 14px 17px);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='28'%3E%3Cg fill='%23D57600'%3E%3Crect x='0' width='2' height='28'/%3E%3Crect x='5' width='1' height='28'/%3E%3Crect x='11' width='3' height='28'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 17px 100%;
+    background-repeat: round no-repeat;
 }
 
-/* ---- RIGHT PANEL: form ---- */
+/* RIGHT PANEL: form */
 .login-right {
     display: flex;
     align-items: center;
@@ -248,36 +269,6 @@ h2,
     font-size: 14.5px;
 }
 
-/* Fields */
-.field-label {
-    display: block;
-    margin: 12px 0 6px;
-    font-size: 14px;
-    font-weight: 500;
-}
-
-.field-input {
-    width: 100%;
-    height: 46px;
-    padding: 0 14px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: #fff;
-    color: var(--plum);
-    font: inherit;
-    font-size: 16px;
-}
-
-.field-input::placeholder {
-    color: #8a7d84;
-}
-
-.field-input:focus {
-    outline: none;
-    border-color: var(--orange);
-    box-shadow: 0 0 0 3px rgba(213, 118, 0, 0.25);
-}
-
 /* Input + Show/Hide button side by side */
 .pin-row {
     display: flex;
@@ -295,58 +286,7 @@ h2,
     cursor: pointer;
 }
 
-/* PIN dots: wider letter spacing, hide the blinking caret (readonly field) */
-#pin {
-    letter-spacing: 0.35em;
-    font-size: 20px;
-    caret-color: transparent;
-}
-
-/* ---- Numeric keypad (collapsed by default, slides open with .open) ---- */
-.keypad {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    max-height: 0;
-    opacity: 0;
-    overflow: hidden;
-    transition: max-height 0.3s ease, opacity 0.25s, margin 0.3s;
-}
-
-.keypad.open {
-    max-height: 300px;
-    opacity: 1;
-    margin-top: 10px;
-}
-
-.key {
-    height: 48px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: #fff;
-    color: var(--plum);
-    font-size: 20px;
-    cursor: pointer;
-    transition: transform 0.08s, background 0.15s;
-}
-
-.key:hover {
-    background: #FBEEDE;
-}
-
-.key:active {
-    transform: scale(0.94);
-    background: var(--orange);
-    color: var(--cream);
-}
-
-.key-fn {
-    background: var(--soft);
-    font-size: 15px;
-}
-
 .role-tab:focus-visible,
-.key:focus-visible,
 .btn-show:focus-visible {
     outline: 3px solid rgba(213, 118, 0, 0.55);
     outline-offset: 2px;
@@ -371,28 +311,31 @@ h2,
     color: var(--error);
 }
 
-/* ---- Mobile: stack the panels, brand panel becomes a short band ---- */
+/* Mobile: stack the panels, brand panel becomes a short band */
 @media (max-width: 991.98px) {
     .login-left {
-        min-height: 160px;
-        padding: 22px;
+        flex-direction: column;
+        gap: 20px;
+        /* space between the logo and the barcode */
+        padding: 28px 22px 22px;
     }
 
     .login-logo {
         width: 120px;
+        max-width: 60%;
     }
 
+    /* The barcode now sits below the logo in the normal flow, so it can never overlap it */
     .login-barcode {
-        left: 22px;
-        right: 22px;
-        bottom: 14px;
+        position: static;
+        align-self: stretch;
         height: 14px;
     }
 }
 
-/* =====================================================
-   DASHBOARD SCREEN
-   ===================================================== */
+
+/* ==== DASHBOARD SHELL (sidebar, top bar, main area) ==== */
+
 #dashboard {
     --ok: #1E6B3A;
     --muted: #6B5262;
@@ -407,9 +350,7 @@ h2,
     /* keeps title clear of the curved brand block */
 }
 
-/* =====================================================
-   FONTS + KEYBOARD FOCUS
-   ===================================================== */
+/* Fonts + keyboard focus */
 #dashboard h1,
 #dashboard h2,
 #dashboard h3,
@@ -428,9 +369,7 @@ h2,
     outline-offset: 2px;
 }
 
-/* =====================================================
-   SIDEBAR
-   ===================================================== */
+/* Sidebar */
 #dashboard .sidebar {
     position: fixed;
     inset: 0 auto 0 0;
@@ -517,6 +456,25 @@ h2,
     background: var(--active);
 }
 
+/* The user card is a button (opens My Profile): reset browser button styles */
+#dashboard button.user-row {
+    width: 100%;
+    border: 0;
+    color: var(--cream);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: filter 0.15s;
+}
+
+#dashboard button.user-row:hover {
+    filter: brightness(1.15);
+}
+
+#dashboard button.user-row[aria-current] {
+    box-shadow: inset 0 0 0 2px var(--orange);
+}
+
 #dashboard .avatar {
     flex: none;
     display: grid;
@@ -528,6 +486,24 @@ h2,
     color: var(--plum);
     font-size: 0.8rem;
     font-weight: 600;
+    overflow: hidden;
+    /* sidebar avatar can show a photo */
+}
+
+#dashboard .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#dashboard .user-text {
+    display: block;
+    min-width: 0;
+}
+
+#dashboard .user-text .user-name,
+#dashboard .user-text .user-meta {
+    display: block;
 }
 
 #dashboard .user-name {
@@ -563,9 +539,7 @@ h2,
     filter: brightness(1.15);
 }
 
-/* =====================================================
-   TOP BAR + SCRIM (phones and tablets only)
-   ===================================================== */
+/* Top bar + scrim (phones and tablets only) */
 #dashboard .topbar {
     display: none;
 }
@@ -574,9 +548,36 @@ h2,
     display: none;
 }
 
-/* =====================================================
-   MAIN AREA
-   ===================================================== */
+/* Menu (hamburger) button: three rounded bars, the short middle bar in the brand orange */
+#dashboard .topbar #menuBtn {
+    width: 46px;
+    height: 46px;
+    border: 1px solid rgba(247, 244, 242, 0.28);
+    border-radius: 12px;
+    background: transparent;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+#dashboard .topbar #menuBtn:hover,
+#dashboard .topbar #menuBtn:active {
+    border-color: var(--orange);
+    background: rgba(247, 244, 242, 0.1);
+}
+
+#dashboard .menu-icon {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+}
+
+#dashboard .menu-icon path:nth-child(2) {
+    stroke: var(--orange);
+}
+
+/* Main area */
 #dashboard .dash-main {
     margin-left: var(--side-w);
     min-height: 100vh;
@@ -595,9 +596,98 @@ h2,
     text-transform: uppercase;
 }
 
-/* =====================================================
-   STAT CARDS
-   ===================================================== */
+/* Responsive fix: smaller page titles on phones so the title and the bell always fit on one line */
+@media (max-width: 575.98px) {
+    #dashboard .page-title {
+        min-width: 0;
+        font-size: clamp(1.7rem, 8.5vw, 2.4rem);
+    }
+}
+
+/* Responsive fix: tables scroll inside their own box.
+   Hidden helper text (.visually-hidden is position:absolute) escaped the scroll box and made the whole page scroll sideways. */
+#dashboard .dead-wrap,
+#dashboard .emp-wrap,
+#dashboard .emp-hist-wrap,
+#dashboard .pf-table-wrap {
+    position: relative;
+}
+
+/* Responsive: below 992px the sidebar becomes a slide-in drawer */
+@media (max-width: 991.98px) {
+    #dashboard {
+        --head-off: 0px;
+    }
+
+    #dashboard .sidebar {
+        transform: translateX(-100%);
+    }
+
+    #dashboard.nav-open .sidebar {
+        transform: none;
+    }
+
+    #dashboard .brand {
+        width: 100%;
+        height: 84px;
+        border-radius: 0;
+    }
+
+    #dashboard .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 1030;
+        background: rgba(54, 25, 41, 0.55);
+    }
+
+    #dashboard.nav-open .scrim {
+        display: block;
+    }
+
+    #dashboard.nav-open {
+        overflow: hidden;
+    }
+
+    #dashboard .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 1020;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px;
+        background: var(--plum);
+        color: var(--cream);
+    }
+
+    #dashboard .topbar button {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        border: 0;
+        border-radius: 8px;
+        background: rgba(247, 244, 242, 0.12);
+        color: var(--cream);
+        font-size: 1.5rem;
+    }
+
+    #dashboard .dash-main {
+        margin-left: 0;
+        padding-top: 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #dashboard .sidebar {
+        transition: none;
+    }
+}
+
+
+/* ==== DASHBOARD ==== */
+
+/* Stat cards */
 #dashboard .stat {
     height: 100%;
     padding: 18px 20px;
@@ -632,9 +722,7 @@ h2,
     font-weight: 600;
 }
 
-/* =====================================================
-   PANELS (Sales History / Seasonal Demand)
-   ===================================================== */
+/* Panels (Sales History / Seasonal Demand / Dead Stock; also used by Profile history) */
 #dashboard .panel {
     display: flex;
     flex-direction: column;
@@ -665,7 +753,8 @@ h2,
     font-size: 1.05rem;
 }
 
-/* Sales: chart on the left, analytics on the right (stacks when the card is narrow) */
+/* Sales History & Analytics Report */
+/* Chart on the left, analytics on the right (stacks when the card is narrow) */
 #dashboard .sales-grid {
     display: grid;
     gap: 0;
@@ -678,9 +767,19 @@ h2,
     border-top: 1px solid var(--line);
 }
 
+/* Responsive fix: the Sales History chart must be allowed to shrink on small phones */
+#dashboard .sales-grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+#dashboard .sales-grid>section {
+    min-width: 0;
+}
+
+/* Sales History and Analytics Report side by side (stacks when the card is narrow) */
 @container (min-width: 560px) {
     #dashboard .sales-grid {
-        grid-template-columns: minmax(0, 1fr) 210px;
+        grid-template-columns: minmax(0, 1fr) clamp(240px, 32%, 340px);
     }
 
     #dashboard .sales-grid>section+section {
@@ -689,7 +788,6 @@ h2,
         border-top: 0;
         border-left: 1px solid var(--line);
     }
-
 }
 
 #dashboard .chart-box {
@@ -785,84 +883,414 @@ h2,
     font-size: 1rem;
 }
 
-/* =====================================================
-   RESPONSIVE: below 992px the sidebar becomes a slide-in drawer
-   ===================================================== */
-@media (max-width: 991.98px) {
-    #dashboard {
-        --head-off: 0px;
-    }
-
-    #dashboard .sidebar {
-        transform: translateX(-100%);
-    }
-
-    #dashboard.nav-open .sidebar {
-        transform: none;
-    }
-
-    #dashboard .brand {
-        width: 100%;
-        height: 84px;
-        border-radius: 0;
-    }
-
-    #dashboard .scrim {
-        position: fixed;
-        inset: 0;
-        z-index: 1030;
-        background: rgba(54, 25, 41, 0.55);
-    }
-
-    #dashboard.nav-open .scrim {
-        display: block;
-    }
-
-    #dashboard.nav-open {
-        overflow: hidden;
-    }
-
-    #dashboard .topbar {
-        position: sticky;
-        top: 0;
-        z-index: 1020;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 10px 16px;
-        background: var(--plum);
-        color: var(--cream);
-    }
-
-    #dashboard .topbar button {
-        display: grid;
-        place-items: center;
-        width: 42px;
-        height: 42px;
-        border: 0;
-        border-radius: 8px;
-        background: rgba(247, 244, 242, 0.12);
-        color: var(--cream);
-        font-size: 1.5rem;
-    }
-
-    #dashboard .dash-main {
-        margin-left: 0;
-        padding-top: 24px;
-    }
-
+/* "What is this" line under Average sale */
+#dashboard .metric-note .metric-help {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.75rem;
+    line-height: 1.4;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    #dashboard .sidebar {
-        transition: none;
-    }
-
+/* Seasonal demand: Top / Moderate / Least selling (one product each) */
+#dashboard .demand-row {
+    padding: 16px 20px;
+    border-top: 1px solid var(--line);
 }
 
-/* =====================================================
-   INVENTORY SCREEN + POP UPS
-   ===================================================== */
+#dashboard .demand-row:first-child {
+    border-top: 0;
+}
+
+#dashboard .demand-row h3 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+#dashboard .demand-row p {
+    margin: 2px 0 6px;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+#dashboard .demand-pct {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+#dashboard .demand-chip {
+    padding: 5px 14px;
+    border-radius: 99px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+#dashboard .demand-bar {
+    height: 8px;
+    margin-top: 10px;
+    border-radius: 99px;
+    background: var(--soft);
+    overflow: hidden;
+}
+
+#dashboard .demand-bar i {
+    display: block;
+    width: var(--w);
+    height: 100%;
+    border-radius: inherit;
+}
+
+/* Colors: top = red, moderate = green, least = grey (text and bars pass contrast) */
+#dashboard .demand-row.top .demand-chip {
+    background: #F6D9D5;
+    color: #8F2318;
+}
+
+#dashboard .demand-row.top .demand-bar i {
+    background: #A5281B;
+}
+
+#dashboard .demand-row.moderate .demand-chip {
+    background: #D6EADB;
+    color: #1E6B3A;
+}
+
+#dashboard .demand-row.moderate .demand-bar i {
+    background: #1E6B3A;
+}
+
+#dashboard .demand-row.least .demand-chip {
+    background: var(--soft);
+    color: var(--plum);
+}
+
+#dashboard .demand-row.least .demand-bar i {
+    background: #8A7D84;
+}
+
+/* Seasonal demand: expandable product (click it to open its details) */
+#dashboard .demand-note {
+    padding-bottom: 10px;
+}
+
+#dashboard .demand-item {
+    margin-top: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+}
+
+#dashboard .demand-item summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 10px 12px;
+    list-style: none;
+    cursor: pointer;
+}
+
+#dashboard .demand-item summary::-webkit-details-marker {
+    display: none;
+}
+
+#dashboard .demand-item summary:focus-visible {
+    outline: 3px solid rgba(213, 118, 0, 0.55);
+    outline-offset: 2px;
+}
+
+#dashboard .demand-name {
+    flex: 1;
+    min-width: 0;
+}
+
+#dashboard .demand-name strong,
+#dashboard .demand-name small,
+#dashboard .demand-units b,
+#dashboard .demand-units small {
+    display: block;
+}
+
+#dashboard .demand-name small,
+#dashboard .demand-units small {
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+#dashboard .demand-units {
+    text-align: right;
+}
+
+#dashboard .demand-ret.has {
+    color: var(--error);
+    font-weight: 600;
+}
+
+#dashboard .demand-caret {
+    transition: transform 0.2s;
+}
+
+#dashboard .demand-item[open] .demand-caret {
+    transform: rotate(180deg);
+}
+
+#dashboard .demand-item .demand-bar {
+    display: block;
+    flex: 0 0 100%;
+    margin-top: 2px;
+}
+
+#dashboard .demand-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    margin: 0;
+    padding: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 0.82rem;
+}
+
+#dashboard .demand-facts dt {
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 500;
+}
+
+#dashboard .demand-facts dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* 3 column: Top | Moderate | Least selling in one line */
+#dashboard #demandList {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#dashboard #demandList .demand-note {
+    grid-column: 1 / -1;
+    /* the "December 2026: 222 units sold..." line spans the full width */
+}
+
+#dashboard #demandList .demand-row {
+    min-width: 0;
+}
+
+#dashboard #demandList .demand-row+.demand-row {
+    border-left: 1px solid var(--line);
+    /* divider between the columns */
+}
+
+#dashboard #demandList .demand-pct {
+    flex-wrap: wrap;
+    /* label and chip wrap instead of squeezing on narrow columns */
+}
+
+/* Narrow screens: stack the three again */
+@media (max-width: 1199.98px) {
+    #dashboard #demandList {
+        grid-template-columns: 1fr;
+    }
+
+    #dashboard #demandList .demand-row+.demand-row {
+        border-left: 0;
+    }
+}
+
+/* Dead stock table */
+#dashboard .dead-count {
+    padding: 2px 12px;
+    border-radius: 99px;
+    background: rgba(247, 244, 242, 0.18);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+#dashboard .dead-sub {
+    margin: 0;
+    padding: 14px 20px 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+#dashboard .dead-wrap {
+    padding: 8px 20px 14px;
+    overflow-x: auto;
+}
+
+#dashboard .dead-table {
+    width: 100%;
+    min-width: 900px;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+#dashboard .dead-table th {
+    padding: 10px 12px 10px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+#dashboard .dead-table td {
+    padding: 12px 12px 12px 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+}
+
+#dashboard .dead-table tr:last-child td {
+    border-bottom: 0;
+}
+
+#dashboard .dead-table small {
+    display: block;
+    color: var(--muted);
+    font-family: monospace;
+    font-size: 0.75rem;
+}
+
+#dashboard .dead-none,
+#dashboard .dead-empty {
+    color: var(--muted);
+}
+
+#dashboard .dead-empty {
+    padding: 24px 0;
+    text-align: center;
+}
+
+#dashboard .dead-ago {
+    display: block;
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+/* Clearance price pop up */
+.dead-item {
+    margin: 2px 0 12px;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.dead-result {
+    margin: 10px 0 0;
+}
+
+/* Low stock bell (click an alert to dismiss it) */
+#dashboard .alert-bell {
+    position: relative;
+    width: 46px;
+    height: 46px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--plum);
+    font-size: 1.2rem;
+}
+
+#dashboard .alert-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    padding: 0 5px;
+    border-radius: 99px;
+    background: var(--error);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+}
+
+#dashboard .alert-menu {
+    width: min(360px, 92vw);
+    max-height: 60vh;
+    padding: 0;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+#dashboard .alert-menu .dropdown-header {
+    padding: 12px 16px;
+    background: var(--plum);
+    color: var(--cream);
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-size: 0.95rem;
+}
+
+#dashboard .alert-hint {
+    margin: 0;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+#dashboard .alert-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    color: var(--plum);
+    text-align: left;
+    white-space: normal;
+    cursor: pointer;
+}
+
+#dashboard .alert-row:hover,
+#dashboard .alert-row:focus {
+    background: var(--soft);
+    color: var(--plum);
+}
+
+#dashboard .alert-row strong,
+#dashboard .alert-row small {
+    display: block;
+}
+
+#dashboard .alert-row small {
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+#dashboard .alert-none {
+    margin: 0;
+    padding: 16px;
+    color: var(--muted);
+}
+
+/* Responsive fix: keep the bell's red count badge inside the screen on small phones */
+@media (max-width: 575.98px) {
+    #dashboard .alert-wrap {
+        margin-right: 6px;
+    }
+}
+
+/* Cashier dashboard: Seasonal Demand Summary takes the full width (no sales chart beside it) */
+.role-cashier #viewDashboard .col-xl-4 {
+    flex: 0 0 100%;
+    width: 100%;
+    max-width: 100%;
+}
+
+
+/* ==== INVENTORY PAGE ==== */
+/* (.inv-* classes are also reused by POS, Transaction and Audit) */
+
 #viewInventory,
 .inv-modal {
     --ok: #1E6B3A;
@@ -1063,7 +1491,7 @@ h2,
     color: var(--plum);
 }
 
-/* ---- Pop ups ---- */
+/* Pop ups */
 .inv-modal .modal-content {
     border: 0;
     border-radius: 14px;
@@ -1142,6 +1570,23 @@ h2,
     border-bottom: 0;
 }
 
+/* Details pop up: Edit / Audit on one row, Delete below */
+.inv-foot .btn {
+    flex: 1 1 calc(50% - 0.5rem);
+}
+
+.inv-foot .inv-btn-del {
+    flex-basis: 100%;
+    border: 2px solid var(--error);
+    background: transparent;
+    color: var(--error);
+}
+
+.inv-foot .inv-btn-del:hover {
+    background: var(--error);
+    color: var(--cream);
+}
+
 /* Upload box */
 .inv-drop {
     display: grid;
@@ -1192,9 +1637,16 @@ h2,
     outline: 2px solid var(--orange);
 }
 
-/* =====================================================
-   EMPLOYEE SCREEN + POP UPS
-===================================================== */
+@media (max-width: 420px) {
+    .inv-seg {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+
+/* ==== EMPLOYEE PAGE ==== */
+/* (.emp-table / .emp-wrap / .emp-who are also reused by Transaction and Audit) */
+
 #viewEmployee,
 .emp-modal {
     --ok: #1E6B3A;
@@ -1291,6 +1743,13 @@ h2,
     white-space: nowrap;
 }
 
+.emp-empty {
+    padding: 28px;
+    text-align: center;
+    color: var(--muted);
+}
+
+/* Row buttons */
 .emp-actions {
     display: flex;
     gap: 8px;
@@ -1322,13 +1781,26 @@ h2,
     color: var(--cream);
 }
 
-.emp-empty {
-    padding: 28px;
-    text-align: center;
-    color: var(--muted);
+/* Paused chip + pause / resume buttons */
+.emp-btn-pause,
+.emp-btn-pause:hover {
+    background: #F3E3C8;
+    border: 1px solid #F3E3C8;
+    color: #7A4E00;
 }
 
-/* ---- Pop ups ---- */
+.emp-btn-resume,
+.emp-btn-resume:hover {
+    background: #D6EADB;
+    border: 1px solid #D6EADB;
+    color: #1E6B3A;
+}
+
+.emp-btn-pause:disabled {
+    opacity: 0.5;
+}
+
+/* Pop ups */
 .emp-modal h2 {
     font-family: 'Cal Sans', 'Inter', sans-serif;
     font-weight: 400;
@@ -1402,9 +1874,9 @@ h2,
     color: var(--error);
 }
 
-/* =====================================================
-   TRANSACTION SCREEN
-   ===================================================== */
+
+/* ==== TRANSACTION PAGE ==== */
+
 #viewTransaction {
     --ok: #1E6B3A;
     --muted: #6B5262;
@@ -1426,8 +1898,9 @@ h2,
     margin: 0;
 }
 
+/* Wide table (scrolls sideways inside its card) */
 .emp-table.tx-table {
-    min-width: 1200px;
+    min-width: 1440px;
 }
 
 .tx-eq {
@@ -1450,29 +1923,18 @@ h2,
     white-space: nowrap;
 }
 
-.tx-tag {
-    display: inline-block;
-    padding: 3px 12px;
-    border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 600;
+.tx-reason {
+    max-width: 220px;
+    white-space: normal;
 }
 
-.tx-tag.regular {
-    background: #D6EADB;
-    color: #1E6B3A;
+.tx-foot {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
 }
 
-.tx-tag.retail {
-    background: #DCE8F7;
-    color: #24497A;
-}
-
-.tx-tag.wholesale {
-    background: #F3E3C8;
-    color: #7A4E00;
-}
-
+/* Cashier avatar + role chip */
 .tx-av {
     width: 40px;
     height: 40px;
@@ -1497,25 +1959,171 @@ h2,
     border: 1px solid #CDBFC6;
 }
 
-.tx-foot {
-    margin: 14px 0 0;
-    color: var(--muted);
-    font-size: 0.9rem;
+.tx-role.unknown {
+    border: 1px dashed #CDBFC6;
 }
 
-@media (max-width: 420px) {
-    .inv-seg {
-        grid-template-columns: repeat(2, 1fr);
-    }
+.tx-role.paused {
+    background: #F3E3C8;
+    color: #7A4E00;
 }
 
 .emp-who .tx-role {
     margin: 0 0 0 8px;
 }
 
-/* =====================================================
-   AUDIT SCREEN
-   ===================================================== */
+/* Customer type tags */
+.tx-tag {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.tx-tag.regular {
+    background: #D6EADB;
+    color: #1E6B3A;
+}
+
+.tx-tag.retail {
+    background: #DCE8F7;
+    color: #24497A;
+}
+
+.tx-tag.wholesale {
+    background: #F3E3C8;
+    color: #7A4E00;
+}
+
+/* Warranty countdown (starts on the purchase date) */
+.tx-war {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.tx-war.ok {
+    background: #D6EADB;
+    color: #1E6B3A;
+}
+
+.tx-war.soon {
+    background: #F3E3C8;
+    color: #7A4E00;
+}
+
+.tx-war.exp {
+    background: #F6D6D0;
+    color: #8E2217;
+}
+
+/* Status chips + details pop up */
+.tx-status {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.tx-status.done {
+    background: #D6EADB;
+    color: #1E6B3A;
+}
+
+.tx-status.returned {
+    background: #F6D6D0;
+    color: #8E2217;
+}
+
+.tx-status.refused {
+    margin-left: 4px;
+    background: #F8E0BC;
+    color: #5C3B00;
+}
+
+/* In the table the chip sits under "Completed" */
+td .tx-status.refused {
+    display: table;
+    margin: 4px 0 0;
+}
+
+.tx-modal textarea.field-input {
+    height: auto;
+    padding: 10px 14px;
+    resize: vertical;
+}
+
+.tx-progress {
+    height: 8px;
+    background: var(--soft);
+}
+
+.tx-progress .progress-bar {
+    background: var(--orange);
+}
+
+/* Return: staff check + restock choice */
+.tx-checked {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    color: #1E6B3A;
+    font-weight: 600;
+}
+
+#txReturnForm .inv-seg {
+    margin-top: 4px;
+}
+
+/* Return: pick Fails / Passes, then the decision pop up */
+.tx-pick[aria-pressed="true"] {
+    border-width: 2px;
+}
+
+#txCheckFail[aria-pressed="true"] {
+    border-color: var(--error);
+    background: #F6D6D0;
+    color: #8E2217;
+}
+
+#txCheckPass[aria-pressed="true"] {
+    border-color: var(--plum);
+    background: var(--plum);
+    color: var(--cream);
+}
+
+.tx-dec-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 4px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.tx-dec-badge.fail {
+    background: #F6D6D0;
+    color: #8E2217;
+}
+
+.tx-dec-badge.pass {
+    background: #D6EADB;
+    color: #1E6B3A;
+}
+
+#txDecision select.field-input {
+    background: #fff;
+}
+
+
+/* ==== AUDIT PAGE ==== */
+
 #viewAudit {
     --ok: #1E6B3A;
     --muted: #6B5262;
@@ -1537,6 +2145,7 @@ h2,
 /* Module pills sit inside a soft track */
 .au-pills {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
     padding: 4px;
     background: var(--soft);
@@ -1564,84 +2173,16 @@ h2,
 }
 
 /* Wide table: scrolls sideways inside its card on narrow screens */
-.au-table td {
-    font-size: 0.85rem;
-}
-
-.au-id {
-    font-family: 'Cal Sans', 'Inter', sans-serif;
-    font-size: 0.95rem !important;
-    white-space: nowrap;
-}
-
-.au-details {
-    min-width: 200px;
-}
-
-/* Before -> After: old value muted + struck through, orange arrow, new value bold */
-.au-change {
-    min-width: 230px;
-}
-
-.au-old {
-    color: var(--muted);
-    text-decoration: line-through;
-}
-
-.au-old.plain {
-    text-decoration: none;
-}
-
-.au-arrow {
-    margin: 0 4px;
-    color: var(--orange);
-    font-weight: 700;
-}
-
-.au-change strong {
-    font-weight: 600;
-}
-
-/* Action chip: Create / Update / Delete */
-.au-act,
-.au-stat {
-    display: inline-block;
-    padding: 3px 12px;
-    border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 600;
-}
-
-.au-act.create {
-    background: #D6EADB;
-    color: #1E6B3A;
-}
-
-.au-act.update {
-    background: #DCE8F7;
-    color: #24497A;
-}
-
-.au-act.delete {
-    background: #F6D6D0;
-    color: var(--error);
-}
-
-/* Status chip: Success / Failed */
-.au-stat.ok {
-    background: #D6EADB;
-    color: #1E6B3A;
-}
-
-.au-stat.fail {
-    background: #F6D6D0;
-    color: var(--error);
-}
-
 #viewAudit .au-table {
     min-width: 0;
     table-layout: fixed;
     width: 100%;
+}
+
+@media (max-width: 1199.98px) {
+    #viewAudit .au-table {
+        min-width: 1060px;
+    }
 }
 
 /* Column widths (add up to 100%) */
@@ -1709,6 +2250,11 @@ h2,
     padding-left: 16px;
 }
 
+.au-id {
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    white-space: nowrap;
+}
+
 #viewAudit .au-id {
     font-size: 0.82rem !important;
 }
@@ -1718,10 +2264,79 @@ h2,
     min-width: 0;
 }
 
+/* Before -> After: old value muted + struck through, orange arrow, new value bold */
+.au-old {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.au-old.plain {
+    text-decoration: none;
+}
+
+.au-arrow {
+    color: var(--orange);
+    font-weight: 700;
+}
+
 #viewAudit .au-arrow {
     margin: 0 2px;
 }
 
+.au-change strong {
+    font-weight: 600;
+}
+
+#viewAudit .au-before .au-old {
+    color: var(--muted);
+}
+
+#viewAudit .au-after {
+    font-weight: 600;
+}
+
+/* Action chip: Create / Update / Delete / Login */
+.au-act,
+.au-stat {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.au-act.create {
+    background: #D6EADB;
+    color: #1E6B3A;
+}
+
+.au-act.update {
+    background: #DCE8F7;
+    color: #24497A;
+}
+
+.au-act.delete {
+    background: #F6D6D0;
+    color: var(--error);
+}
+
+.au-act.login {
+    background: #F3E3C8;
+    color: #7A4E00;
+}
+
+/* Status chip: Success / Failed */
+.au-stat.ok {
+    background: #D6EADB;
+    color: #1E6B3A;
+}
+
+.au-stat.fail {
+    background: #F6D6D0;
+    color: var(--error);
+}
+
+/* Smaller chips + avatars inside the audit table */
 #viewAudit .au-act,
 #viewAudit .au-stat,
 #viewAudit .au-table .inv-tag,
@@ -1750,29 +2365,9 @@ h2,
     font-size: 0.7rem;
 }
 
-@media (max-width: 1199.98px) {
-    #viewAudit .au-table {
-        min-width: 980px;
-    }
-}
 
-#viewAudit .au-before .au-old {
-    color: var(--muted);
-}
+/* ==== POS PAGE ==== */
 
-#viewAudit .au-after {
-    font-weight: 600;
-}
-
-@media (max-width: 1199.98px) {
-    #viewAudit .au-table {
-        min-width: 1060px;
-    }
-}
-
-/* =====================================================
-   POS SCREEN + POP UPS
-   ===================================================== */
 #viewPos,
 .pos-modal {
     --ok: #1E6B3A;
@@ -1960,6 +2555,27 @@ h2,
     color: var(--error);
 }
 
+/* Low stock pill, wholesale and warranty lines */
+.pos-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.pos-meta {
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.pos-war {
+    color: var(--ok);
+}
+
+.pos-war i {
+    margin-right: 2px;
+}
+
 /* Order panel */
 .pos-order {
     background: #fff;
@@ -2025,6 +2641,11 @@ h2,
 
 .pos-line-name small {
     color: var(--muted);
+}
+
+.pos-line-name .inv-status {
+    display: inline-block;
+    margin-top: 4px;
 }
 
 .pos-qty {
@@ -2125,7 +2746,6 @@ h2,
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
-    /* any number of buttons share the width equally */
     gap: 4px;
     padding: 4px;
     border-radius: 10px;
@@ -2203,8 +2823,31 @@ h2,
     height: auto;
 }
 
+/* GCash instructions (replaces the QR) */
+.pos-verify {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--cream);
+}
+
+.pos-verify>i {
+    flex: none;
+    color: #D57600;
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.pos-verify p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
 /* Buttons */
-/* .pos-actions is a Bootstrap .row (g-2) with three col-4 buttons */
 .pos-actions {
     margin: 12px 0;
 }
@@ -2242,7 +2885,7 @@ h2,
     font-size: 1.2rem;
 }
 
-/* ---- Pop ups ---- */
+/* Pop ups */
 .pos-modal .modal-content {
     background: #fff;
 }
@@ -2268,7 +2911,85 @@ h2,
     color: var(--muted);
 }
 
-/* ---- Receipt (black and white, like a printout) ---- */
+/* Payment successful pop up */
+.pos-success-icon {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: #D6EADB;
+    color: #1E6B3A;
+    font-size: 2.2rem;
+}
+
+#posSuccess .inv-title,
+#posSuccess .pos-sub {
+    text-align: center;
+}
+
+#posSuccess .pos-qr {
+    margin-top: 4px;
+}
+
+/* Enlarged receipt QR */
+.pos-qr-img[role="button"] {
+    cursor: zoom-in;
+}
+
+.pos-qr-img[role="button"]:hover,
+.pos-qr-img[role="button"]:focus-visible {
+    outline: 3px solid var(--orange);
+    outline-offset: 2px;
+}
+
+.qr-zoom {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(54, 25, 41, 0.85);
+    cursor: zoom-out;
+}
+
+.qr-zoom[hidden] {
+    display: none;
+}
+
+.qr-zoom-card {
+    width: min(92vw, 520px);
+    padding: 20px;
+    border-radius: 16px;
+    background: var(--cream);
+    color: var(--plum);
+    text-align: center;
+}
+
+.qr-zoom-img {
+    width: min(100%, 70vh);
+    margin: 0 auto 12px;
+    padding: 8px;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.qr-zoom-img svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    shape-rendering: crispEdges;
+}
+
+.qr-zoom-card p {
+    margin: 4px 0 14px;
+    color: #6B5262;
+    font-size: 0.9rem;
+}
+
+/* Receipt (black and white, like a printout) */
 .pos-paper,
 .pos-paper small,
 .pos-paper .pos-qr p {
@@ -2320,46 +3041,20 @@ h2,
     background: none;
 }
 
-/* Print only the receipt */
-@media print {
-    body:has(#posReceipt.show) {
-        overflow: visible;
-        background: #fff;
-    }
-
-    body:has(#posReceipt.show)> :not(#posReceipt) {
-        display: none !important;
-    }
-
-    #posReceipt,
-    #posReceipt .modal-dialog,
-    #posReceipt .modal-content,
-    #posReceipt .modal-body {
-        position: static !important;
-        display: block !important;
-        height: auto !important;
-        max-height: none !important;
-        margin: 0 auto;
-        padding: 0;
-        overflow: visible !important;
-        transform: none !important;
-        box-shadow: none;
-    }
-
-    #posReceipt .modal-dialog {
-        max-width: 80mm;
-    }
-
-    #posReceipt .pos-paper {
-        zoom: 0.85;
-    }
-
-    #posReceipt .modal-footer {
-        display: none;
-    }
+/* Receipt: store details */
+.pos-store {
+    display: flex;
+    flex-direction: column;
+    margin-top: 6px;
+    text-align: center;
+    font-size: 0.8rem;
 }
 
-/* ---- Tablet and phone: order panel goes below the products ---- */
+.pos-store b {
+    font-size: 0.95rem;
+}
+
+/* Tablet and phone: order panel goes below the products */
 @media (max-width: 991.98px) {
     .pos {
         grid-template-columns: minmax(0, 1fr);
@@ -2386,46 +3081,15 @@ h2,
     }
 }
 
-/* =====================================================
-   MY PROFILE PAGE (opens from the user card in the sidebar)
-   ===================================================== */
 
-/* The user card is a button: reset browser button styles */
-#dashboard button.user-row {
-    width: 100%;
-    border: 0;
-    color: var(--cream);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: filter 0.15s;
-}
-
-#dashboard button.user-row:hover {
-    filter: brightness(1.15);
-}
-
-#dashboard button.user-row[aria-current] {
-    box-shadow: inset 0 0 0 2px var(--orange);
-}
-
-#dashboard .user-text {
-    display: block;
-    min-width: 0;
-}
-
-#dashboard .user-text .user-name,
-#dashboard .user-text .user-meta {
-    display: block;
-}
-
+/* ==== MY PROFILE PAGE ==== */
 #viewProfile {
     --muted: #6B5262;
     --ok: #2B7A4B;
     color: var(--plum);
 }
 
-/* ---- Details box ---- */
+/* Details box */
 .pf-box {
     margin-bottom: 24px;
     padding: 28px;
@@ -2435,7 +3099,6 @@ h2,
     box-shadow: 0 1px 2px rgba(54, 25, 41, 0.06);
 }
 
-/* .pf-top is a Bootstrap .row: avatar card = column, form = column */
 .pf-top {
     align-items: start;
 }
@@ -2481,6 +3144,58 @@ h2,
     font-size: 0.8rem;
 }
 
+/* Photo controls under the avatar */
+.pf-photo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.pf-photo-btn,
+.pf-photo-remove {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border: 1px solid var(--plum);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--plum);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pf-photo-btn:hover,
+.pf-photo-remove:hover {
+    background: #FBEEDE;
+}
+
+.pf-photo-remove {
+    border-color: transparent;
+    background: transparent;
+    color: var(--error);
+    text-decoration: underline;
+}
+
+#pfFile:focus-visible+.pf-photo-btn,
+.pf-photo-remove:focus-visible {
+    outline: 3px solid rgba(213, 118, 0, 0.55);
+    outline-offset: 2px;
+}
+
+.pf-photo-hint {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.72rem;
+}
+
+/* Form */
 .pf-form {
     max-width: 760px;
 }
@@ -2525,6 +3240,11 @@ h2,
     box-shadow: 0 0 0 3px rgba(213, 118, 0, 0.25);
 }
 
+.pf-input:focus-visible {
+    outline: 3px solid rgba(213, 118, 0, 0.55);
+    outline-offset: 2px;
+}
+
 #pfMsg {
     min-height: 0;
     margin: -4px 0 8px;
@@ -2551,7 +3271,27 @@ h2,
     font-family: 'Cal Sans', 'Inter', sans-serif;
 }
 
-/* ---- History panel ---- */
+/* Cashier profile: read-only details */
+.pf-static {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0 0 14px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--soft);
+    color: var(--plum);
+    font-size: 0.9rem;
+}
+
+.pf-note {
+    margin: -2px 0 16px;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+/* History panel */
 .pf-download {
     padding: 8px 16px;
     border: 0;
@@ -2567,8 +3307,7 @@ h2,
     background: #EBD3BF;
 }
 
-.pf-download:focus-visible,
-.pf-input:focus-visible {
+.pf-download:focus-visible {
     outline: 3px solid rgba(213, 118, 0, 0.55);
     outline-offset: 2px;
 }
@@ -2646,7 +3385,7 @@ h2,
     background: #C2373A;
 }
 
-/* ---- Phone / small tablet ---- */
+/* Phone / small tablet */
 @media (max-width: 767.98px) {
     .pf-box {
         padding: 18px;
@@ -2663,431 +3402,9 @@ h2,
     }
 }
 
-/* ---- Photo controls under the avatar ---- */
-.pf-photo {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 12px;
-}
 
-.pf-photo-btn,
-.pf-photo-remove {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 14px;
-    border: 1px solid var(--plum);
-    border-radius: 8px;
-    background: #fff;
-    color: var(--plum);
-    font: inherit;
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.pf-photo-btn:hover,
-.pf-photo-remove:hover {
-    background: #FBEEDE;
-}
-
-.pf-photo-remove {
-    border-color: transparent;
-    background: transparent;
-    color: var(--error);
-    text-decoration: underline;
-}
-
-#pfFile:focus-visible+.pf-photo-btn,
-.pf-photo-remove:focus-visible {
-    outline: 3px solid rgba(213, 118, 0, 0.55);
-    outline-offset: 2px;
-}
-
-.pf-photo-hint {
-    flex-basis: 100%;
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.72rem;
-}
-
-/* Sidebar avatar can show a photo */
-#dashboard .avatar {
-    overflow: hidden;
-}
-
-#dashboard .avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-/* =====================================================
-   ROLE ACCESS
-   data-access="admin"   -> hidden for cashiers
-   data-access="cashier" -> hidden for admins
-   (the body gets .role-admin / .role-cashier when someone logs in)
-   ===================================================== */
+/* ==== ROLE ACCESS ==== */
 .role-cashier [data-access="admin"],
 .role-admin [data-access="cashier"] {
     display: none !important;
-}
-
-/* Cashier dashboard: Seasonal Demand Summary takes the full width (no sales chart beside it) */
-.role-cashier #viewDashboard .col-xl-4 {
-    flex: 0 0 100%;
-    width: 100%;
-    max-width: 100%;
-}
-
-
-/* =====================================================
-   DASHBOARD: AVERAGE SALE, BEST SELLERS, DEAD STOCK
-   ===================================================== */
-
-/* "What is this" line under Average sale */
-#dashboard .metric-note .metric-help {
-    display: block;
-    margin-top: 4px;
-    font-size: 0.75rem;
-    line-height: 1.4;
-}
-
-/* Seasonal demand: Top / Moderate / Least selling */
-#dashboard .demand-row {
-    padding: 16px 20px;
-    border-top: 1px solid var(--line);
-}
-
-#dashboard .demand-row:first-child {
-    border-top: 0;
-}
-
-#dashboard .demand-row h3 {
-    margin: 0;
-    font-size: 1.1rem;
-}
-
-#dashboard .demand-row p {
-    margin: 2px 0 6px;
-    color: var(--muted);
-    font-size: 0.9rem;
-}
-
-#dashboard .demand-pct {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-}
-
-#dashboard .demand-pct strong {
-    font-family: 'Cal Sans', 'Inter', sans-serif;
-    font-size: 2.2rem;
-    font-weight: 400;
-    line-height: 1.1;
-}
-
-#dashboard .demand-chip {
-    padding: 5px 14px;
-    border-radius: 99px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-#dashboard .demand-bar {
-    height: 8px;
-    margin-top: 10px;
-    border-radius: 99px;
-    background: var(--soft);
-    overflow: hidden;
-}
-
-#dashboard .demand-bar i {
-    display: block;
-    width: var(--w);
-    height: 100%;
-    border-radius: inherit;
-}
-
-/* Colors: top = red, moderate = green, least = grey (text and bars pass contrast) */
-#dashboard .demand-row.top .demand-chip {
-    background: #F6D9D5;
-    color: #8F2318;
-}
-
-#dashboard .demand-row.top .demand-bar i {
-    background: #A5281B;
-}
-
-#dashboard .demand-row.moderate .demand-chip {
-    background: #D6EADB;
-    color: #1E6B3A;
-}
-
-#dashboard .demand-row.moderate .demand-bar i {
-    background: #1E6B3A;
-}
-
-#dashboard .demand-row.least .demand-chip {
-    background: var(--soft);
-    color: var(--plum);
-}
-
-#dashboard .demand-row.least .demand-bar i {
-    background: #8A7D84;
-}
-
-/* Dead stock table */
-#dashboard .dead-count {
-    padding: 2px 12px;
-    border-radius: 99px;
-    background: rgba(247, 244, 242, 0.18);
-    font-family: 'Inter', sans-serif;
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-#dashboard .dead-sub {
-    margin: 0;
-    padding: 14px 20px 0;
-    color: var(--muted);
-    font-size: 0.85rem;
-}
-
-#dashboard .dead-wrap {
-    padding: 8px 20px 14px;
-    overflow-x: auto;
-}
-
-#dashboard .dead-table {
-    width: 100%;
-    min-width: 720px;
-    border-collapse: collapse;
-    font-size: 0.85rem;
-}
-
-#dashboard .dead-table th {
-    padding: 10px 12px 10px 0;
-    border-bottom: 1px solid var(--line);
-    color: var(--muted);
-    font-weight: 500;
-    white-space: nowrap;
-}
-
-#dashboard .dead-table td {
-    padding: 12px 12px 12px 0;
-    border-bottom: 1px solid var(--line);
-    vertical-align: middle;
-}
-
-#dashboard .dead-table tr:last-child td {
-    border-bottom: 0;
-}
-
-#dashboard .dead-table small {
-    display: block;
-    color: var(--muted);
-    font-family: monospace;
-    font-size: 0.75rem;
-}
-
-#dashboard .dead-none,
-#dashboard .dead-empty {
-    color: var(--muted);
-}
-
-#dashboard .dead-empty {
-    padding: 24px 0;
-    text-align: center;
-}
-
-/* Clearance price pop up */
-.dead-item {
-    margin: 2px 0 12px;
-    color: var(--muted);
-    font-size: 0.9rem;
-}
-
-.dead-result {
-    margin: 10px 0 0;
-}
-
-/* POS: low stock pill, wholesale and warranty lines */
-.pos-badges {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-}
-
-.pos-meta {
-    color: var(--muted);
-    font-size: 0.8rem;
-}
-
-.pos-war {
-    color: var(--ok);
-}
-
-.pos-war i {
-    margin-right: 2px;
-}
-
-.pos-line-name .inv-status {
-    display: inline-block;
-    margin-top: 4px;
-}
-
-/* POS: GCash instructions (replaces the QR) */
-.pos-verify {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    margin-top: 12px;
-    padding: 14px;
-    border-radius: 10px;
-    background: var(--cream);
-}
-
-.pos-verify>i {
-    flex: none;
-    color: #D57600;
-    font-size: 1.5rem;
-    line-height: 1;
-}
-
-.pos-verify p {
-    margin: 4px 0 0;
-    color: var(--muted);
-    font-size: 0.85rem;
-}
-
-/* Receipt: store details */
-.pos-store {
-    display: flex;
-    flex-direction: column;
-    margin-top: 6px;
-    text-align: center;
-    font-size: 0.8rem;
-}
-
-.pos-store b {
-    font-size: 0.95rem;
-}
-
-/* Inventory details: Edit / Audit on one row, Delete below */
-.inv-foot .btn {
-    flex: 1 1 calc(50% - 0.5rem);
-}
-
-.inv-foot .inv-btn-del {
-    flex-basis: 100%;
-    border: 2px solid var(--error);
-    background: transparent;
-    color: var(--error);
-}
-
-.inv-foot .inv-btn-del:hover {
-    background: var(--error);
-    color: var(--cream);
-}
-
-/* Transaction page: warranty countdown (starts on the purchase date) */
-.tx-war {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 600;
-}
-
-.tx-war.ok {
-    background: #D6EADB;
-    color: #1E6B3A;
-}
-
-.tx-war.soon {
-    background: #F3E3C8;
-    color: #7A4E00;
-}
-
-.tx-war.exp {
-    background: #F6D6D0;
-    color: #8E2217;
-}
-
-/* =====================================================
-   TRANSACTION: status, details pop up
-   EMPLOYEE: paused chip and pause / resume buttons
-   ===================================================== */
-.tx-status {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 600;
-}
-
-.tx-status.done {
-    background: #D6EADB;
-    color: #1E6B3A;
-}
-
-.tx-status.returned {
-    background: #F6D6D0;
-    color: #8E2217;
-}
-
-.tx-reason {
-    max-width: 220px;
-    white-space: normal;
-}
-
-.emp-table.tx-table {
-    min-width: 1440px;
-}
-
-.tx-modal textarea.field-input {
-    height: auto;
-    padding: 10px 14px;
-    resize: vertical;
-}
-
-.tx-progress {
-    height: 8px;
-    background: var(--soft);
-}
-
-.tx-progress .progress-bar {
-    background: var(--orange);
-}
-
-.tx-role.paused {
-    background: #F3E3C8;
-    color: #7A4E00;
-}
-
-.emp-btn-pause,
-.emp-btn-pause:hover {
-    background: #F3E3C8;
-    border: 1px solid #F3E3C8;
-    color: #7A4E00;
-}
-
-.emp-btn-resume,
-.emp-btn-resume:hover {
-    background: #D6EADB;
-    border: 1px solid #D6EADB;
-    color: #1E6B3A;
-}
-
-.emp-btn-pause:disabled {
-    opacity: 0.5;
 }
