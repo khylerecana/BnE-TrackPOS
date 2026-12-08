@@ -2230,9 +2230,8 @@
 
         // Keep the sidebar user card in sync with the employee record
         function syncSidebarUser() {
-            const n = String(Number(me.id.slice(4))).padStart(2, '0');
             dq('.user-name').textContent = me.name;
-            dq('.user-meta').textContent = `EMP - ${n} - ${me.role}`;
+            dq('.user-meta').textContent = `${me.id} - ${me.role}`;
             dq('.user .avatar').innerHTML = me.photo ? `<img src="${me.photo}" alt="">` : esc(initials(me.name));
         }
 

@@ -779,7 +779,7 @@ h2,
 /* Sales History and Analytics Report side by side (stacks when the card is narrow) */
 @container (min-width: 560px) {
     #dashboard .sales-grid {
-        grid-template-columns: minmax(0, 1fr) clamp(240px, 32%, 340px);
+        grid-template-columns: minmax(0, 1fr) clamp(260px, 36%, 560px);
     }
 
     #dashboard .sales-grid>section+section {
