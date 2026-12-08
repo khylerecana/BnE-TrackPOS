@@ -76,10 +76,10 @@
                             <input class="field-input" id="cashierId" placeholder="EMP-002" autocomplete="username">
 
                             <!-- Password Field -->
-                            <label class="field-label" for="pin">Password (8 to 12 characters)</label>
+                            <label class="field-label" for="pin">Password (8 characters)</label>
                             <div class="pin-row">
-                                <input class="field-input" id="pin" type="password" maxlength="12"
-                                    autocomplete="current-password" aria-label="Password, 8 to 12 characters">
+                                <input class="field-input" id="pin" type="password" maxlength="8"
+                                    autocomplete="current-password" aria-label="Password, 8 characters">
                                 <button type="button" class="btn-show" id="togglePin">Show</button>
                             </div>
 
@@ -97,10 +97,10 @@
                             <label class="field-label" for="adminUser">Admin ID</label>
                             <input class="field-input" id="adminUser" placeholder="EMP-001" autocomplete="username">
 
-                            <label class="field-label" for="adminPass">Password</label>
+                            <label class="field-label" for="adminPass">Password (8 characters)</label>
                             <div class="pin-row">
-                                <input class="field-input" id="adminPass" type="password"
-                                    autocomplete="current-password">
+                                <input class="field-input" id="adminPass" type="password" maxlength="8"
+                                    autocomplete="current-password" aria-label="Password, 8 characters">
                                 <button type="button" class="btn-show" id="togglePass">Show</button>
                             </div>
 
@@ -796,9 +796,9 @@
                         </div>
                     </div>
 
-                    <label class="field-label" for="empPin" id="empPinLabel">Password (8 to 12 characters)</label>
+                    <label class="field-label" for="empPin" id="empPinLabel">Password (8 characters)</label>
                     <div class="pin-row">
-                        <input class="field-input" id="empPin" type="password" maxlength="12"
+                        <input class="field-input" id="empPin" type="password" maxlength="8"
                             placeholder="Enter password" autocomplete="new-password">
                         <button type="button" class="btn-show" id="toggleEmpPin">Show</button>
                     </div>
@@ -1501,13 +1501,13 @@
             const id = document.getElementById('cashierId').value.trim().toUpperCase();
             const pass = pinInput.value;
             if (!id) return say(cashierMsg, 'Enter your Employee ID.', true);
-            if (!pass) return say(cashierMsg, 'Enter your password (8 to 12 characters).', true);
+            if (!pass) return say(cashierMsg, 'Enter your password (8 characters).', true);
 
-            // Find the cashier by ID (demo: a cashier with no saved password accepts any 8 to 12 character password)
+            // Find the cashier by ID (demo: a cashier with no saved password accepts any 8 character password)
             const who = employees.find((x) => x.id === id);
             if (!who) return loginFail(cashierMsg, 'cashier', id, null, 'Employee ID not found.');
             if (who.role !== 'Cashier') return loginFail(cashierMsg, 'cashier', id, who, 'This ID is an admin. Use the Admin tab.');
-            if (pass.length < 8 || pass.length > 12) return loginFail(cashierMsg, 'cashier', id, who, 'Password must be 8 to 12 characters.');
+            if (pass.length !== 8) return loginFail(cashierMsg, 'cashier', id, who, 'Password must be 8 characters.');
             if (who.paused) return loginFail(cashierMsg, 'cashier', id, who, 'This account is paused. Ask an admin to resume it.');
             if (who.pin && who.pin !== pass) return loginFail(cashierMsg, 'cashier', id, who, 'Wrong password.');
 
@@ -1525,7 +1525,7 @@
             const who = employees.find((x) => x.id === id);
             if (!who) return loginFail(adminMsg, 'admin', id, null, 'Admin ID not found.');
             if (who.role !== 'Admin') return loginFail(adminMsg, 'admin', id, who, 'This ID is a cashier. Use the Cashier tab.');
-            if (typedPass.length < 8) return loginFail(adminMsg, 'admin', id, who, 'Password must be at least 8 characters.');
+            if (typedPass.length !== 8) return loginFail(adminMsg, 'admin', id, who, 'Password must be 8 characters.');
             if (who.paused) return loginFail(adminMsg, 'admin', id, who, 'This account is paused. Ask another admin to resume it.');
             if (who.password && who.password !== typedPass) return loginFail(adminMsg, 'admin', id, who, 'Wrong password.');
 
@@ -2086,25 +2086,24 @@
             empFormModal.show();
         }
 
-        // Password: cashiers 8 to 12 characters, admins at least 8 characters
+        // Password: exactly 8 characters for admins and cashiers
         const secretOf = (e) => (e.role === 'Admin' ? e.password : e.pin) || '';
         function secretError(role, v) {
-            if (role === 'Admin') return v.length >= 8 ? '' : 'Password must be at least 8 characters.';
-            return v.length >= 8 && v.length <= 12 ? '' : 'Password must be 8 to 12 characters.';
+            return v.length === 8 ? '' : 'Password must be 8 characters.';
         }
         function syncSecretUI() {
             const admin = $id('empRole').value === 'Admin';
             const opt = empEditing ? ' (optional)' : '';
-            $id('empPinLabel').textContent = `${empEditing ? 'New ' : ''}Password${opt}, ${admin ? 'at least 8 characters' : '8 to 12 characters'}`;
+            $id('empPinLabel').textContent = `${empEditing ? 'New ' : ''}Password${opt}, 8 characters`;
             $id('empPin').placeholder = empEditing ? 'Leave blank to keep current' : 'Enter password';
-            $id('empPin').maxLength = admin ? 64 : 12;
+            $id('empPin').maxLength = 8;
             $id('empPin').inputMode = 'text';
 
             const needOld = !!empEditing && empEditing.role === $id('empRole').value && !!secretOf(empEditing);
             $id('empOldWrap').hidden = !needOld;
             $id('empOldLabel').textContent = 'Previous password';
             $id('empOld').placeholder = 'Enter previous password';
-            $id('empOld').maxLength = admin ? 64 : 12;
+            $id('empOld').maxLength = 8;
             $id('empOld').inputMode = 'text';
             ['empPin', 'empOld'].forEach((id) => { $id(id).type = 'password'; $id(id).value = ''; });
             $id('toggleEmpPin').textContent = 'Show';
@@ -2226,7 +2225,7 @@
         const pfChip = (s) => (s === '-' ? '-' : `<span class="pf-chip ${PF_CHIP[s]}">${s}</span>`);
         const pfDate = (d) => d;  
 
-        // Admins use a password of 8+ characters, cashiers a password of 8 to 12 characters
+        // Admins and cashiers use a password of exactly 8 characters
         const isAdminUser = () => me.role === 'Admin';
 
         // Keep the sidebar user card in sync with the employee record
@@ -2261,14 +2260,14 @@
             pf.phone.value = me.phone || '';
             pf.secret.value = '';
             pf.secret.type = 'password';
-            pf.secret.maxLength = admin ? 64 : 12;
+            pf.secret.maxLength = 8;
             pf.secret.inputMode = 'text';
-            pf.secret.placeholder = admin ? 'Enter new password (at least 8 characters)' : 'Enter new password (8 to 12 characters)';
+            pf.secret.placeholder = 'Enter new password (8 characters)';
             const saved = admin ? me.password : me.pin;   
             $id('pfOldWrap').hidden = !saved;
             $id('pfOldLabel').textContent = 'Previous password';
             pf.old.value = '';
-            pf.old.maxLength = admin ? 64 : 12;
+            pf.old.maxLength = 8;
             pf.old.inputMode = 'text';
             pf.old.placeholder = 'Enter previous password';
             $id('pfShow').checked = false;
@@ -2353,8 +2352,7 @@
             if (phone && !/^09\d{9}$/.test(phone)) return bad('Contact number must be 11 digits, starting with 09.');
             if (phone && employees.some((e) => e !== me && e.phone === phone))
                 return bad('Another employee already uses that contact number.');
-            if (secret && admin && secret.length < 8) return bad('Password must be at least 8 characters.');
-            if (secret && !admin && (secret.length < 8 || secret.length > 12)) return bad('Password must be 8 to 12 characters.');
+            if (secret && secret.length !== 8) return bad('Password must be 8 characters.');
             const savedSecret = admin ? me.password : me.pin;
             if (secret && savedSecret && pf.old.value !== savedSecret) return bad('The previous password does not match.');
 
@@ -3102,7 +3100,7 @@
                     <td>${i.stock} ${i.unit}</td>
                     <td>${i.disc ? `<s>${txPeso(i.price)}</s>` : txPeso(i.price)}</td>
                     <td>${last ? `${txDate(last)}<span class="dead-ago">${Math.floor((Date.now() - last) / 86400000)} days ago</span>` : '<span class="dead-none">No sales recorded</span>'}</td>
-                    <td><strong>${txPeso(i.price * (1 - pct / 100))}</strong> <span class="inv-status low">${pct}% off</span></td>
+                    <td><strong>${txPeso(i.price * (1 - pct / 100))}</strong> <span class="inv-status off">${pct}% off</span></td>
                     <td>${i.disc ? `<strong>${txPeso(i.price * (1 - i.disc / 100))}</strong> <span class="inv-status ok">${i.disc}% off</span>` : '<span class="dead-none">Not set</span>'}</td>
                     <td class="text-end"><button type="button" class="btn inv-btn-line btn-sm" data-dead="${i.eqm}">${i.disc ? 'Change' : 'Set'} clearance price</button></td>
                 </tr>`;
