@@ -147,7 +147,7 @@
                         <span class="user-meta">EMP-001 - Admin</span>
                     </span>
                 </button>
-                <button type="button" class="btn-logout" id="logoutBtn" data-access="admin">LOG OUT</button>
+                <button type="button" class="btn-logout" id="logoutBtn">LOG OUT</button>
             </div>
         </aside>
 
@@ -441,12 +441,9 @@
                     <thead>
                         <tr>
                             <th scope="col">Equipment</th>
-                            <th scope="col">Type</th>
-                            <th scope="col">Items</th>
                             <th scope="col">Date and time</th>
                             <th scope="col" data-access="admin">Cashier / Admin</th>
                             <th scope="col" class="tx-r">Total</th>
-                            <th scope="col">Status</th>
                             <th scope="col"><span class="visually-hidden">Actions</span></th>
                         </tr>
                     </thead>
@@ -486,15 +483,10 @@
                 <table class="emp-table au-table">
                     <thead>
                         <tr>
-                            <th scope="col">Audit ID</th>
-                            <th scope="col">Date and time</th>
-                            <th scope="col">Action</th>
-                            <th scope="col">Module</th>
-                            <th scope="col">Details</th>
-                            <th scope="col">Before</th>
-                            <th scope="col">After</th>
-                            <th scope="col">Status</th>
+                            <th scope="col">ID</th>
+                            <th scope="col">Activity</th>
                             <th scope="col">Changed by</th>
+                            <th scope="col"><span class="visually-hidden">Details</span></th>
                         </tr>
                     </thead>
                     <tbody id="auRows"></tbody>
@@ -562,7 +554,7 @@
                         </div>
                     </form>
 
-                    <!-- Cashiers: read-only details (only the admin can change them) + LOG OUT (cashiers have no sidebar button) -->
+                    <!-- Cashiers: read-only details (only the admin can change them) -->
                     <div class="col-12 col-md-7 col-lg-8 col-xl-9 pf-form" data-access="cashier">
                         <span class="pf-label">Full name</span>
                         <div class="pf-static" id="pfRoName"></div>
@@ -578,10 +570,6 @@
 
                         <p class="pf-note">These details cannot be changed here. Ask the admin if something is wrong.
                         </p>
-
-                        <div class="pf-actions">
-                            <button type="button" class="btn btn-bne btn-bne-orange" id="pfLogout">LOG OUT</button>
-                        </div>
                     </div>
                 </div>
             </section>
@@ -593,8 +581,8 @@
                     <button type="button" class="pf-download" id="pfDownload">Download Session History</button>
                 </div>
                 <div class="panel-body">
-                    <div class="pf-table-wrap table-responsive">
-                        <table class="pf-table">
+                    <div class="emp-hist-wrap table-responsive">
+                        <table class="emp-hist">
                             <thead>
                                 <tr>
                                     <th scope="col">Date</th>
@@ -612,6 +600,21 @@
             </section>
         </div>
     </section>
+
+    <!-- Audit: full entry details -->
+    <div class="modal fade inv-modal" id="auDetails" tabindex="-1" aria-labelledby="auDTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <h2 class="inv-title" id="auDTitle">Audit details</h2>
+                    <div class="row row-cols-1 row-cols-sm-2 g-2" id="auDFacts"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-bne btn-bne-plum w-100" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Item Details Pop Up -->
     <div class="modal fade inv-modal" id="invDetails" tabindex="-1" aria-labelledby="invDName" aria-hidden="true">
@@ -1554,7 +1557,7 @@
             const an = DATA.analytics;
             const avg = an.monthlySales / an.salesCount;   // average sale
             const compact = new Intl.NumberFormat('en-PH', { notation: 'compact', maximumFractionDigits: 1 });
-            dq('#ringAvg').style.setProperty('--v', Math.min(100, avg / an.goal * 100)); 
+            dq('#ringAvg').style.setProperty('--v', Math.min(100, avg / an.goal * 100));
             dq('#ringAvg .ring-label').textContent = '₱' + compact.format(avg);
             dq('#avgText').textContent = peso.format(avg);
             dq('#avgNote').textContent = `The average amount a customer spends per sale (${peso.format(an.monthlySales)} ÷ ${an.salesCount} sales this month). Use it to see if customers buy more or less per visit. Goal: ${peso.format(an.goal)}.`;
@@ -1758,7 +1761,7 @@
 
         // Low stock alerts: the bell on the Dashboard (out of stock items come first).
         // Clicking an alert removes it. It comes back only if that item's stock changes again.
-        const alertSeen = {}; 
+        const alertSeen = {};
         function renderLowStock() {
             items.forEach((i) => { if (i.stock > LOW_STOCK) delete alertSeen[i.eqm]; });   // restocked: forget the dismissal
             const low = items.filter((i) => i.stock <= LOW_STOCK && alertSeen[i.eqm] !== i.stock).sort((a, b) => a.stock - b.stock);
@@ -1776,7 +1779,7 @@
         $id('alertMenu').addEventListener('click', (e) => {
             const row = e.target.closest('[data-alert]');
             if (!row) return;
-            e.stopPropagation(); 
+            e.stopPropagation();
             const it = items.find((i) => i.eqm === row.dataset.alert);
             if (it) alertSeen[it.eqm] = it.stock;
             renderLowStock();
@@ -1868,7 +1871,7 @@
             const gone = current;
             items.splice(items.indexOf(gone), 1);
             deletedItems.push(gone);
-            cart = cart.filter((l) => l.it !== gone);                   
+            cart = cart.filter((l) => l.it !== gone);
             held.forEach((o) => (o.cart = o.cart.filter((l) => l.it !== gone)));
             held = held.filter((o) => o.cart.length);
             logAudit('Delete', 'Inventory', `Deleted ${gone.name} (${gone.eqm}) from the inventory`, `${gone.stock} ${gone.unit} in stock`, 'Deleted');
@@ -1967,9 +1970,9 @@
             }
 
             // New items go last, so they get the next Equipment ID
-            const old = editing ? { ...editing } : null; 
+            const old = editing ? { ...editing } : null;
             const target = editing || item('', '', cat, 0, 0, 'pcs');
-            if (editing && editing.cat !== cat) target.tierId = ''; 
+            if (editing && editing.cat !== cat) target.tierId = '';
             Object.assign(target, { name, model, price, disc, stock, warranty, wsPrice, wsMin, cat, photo: newPhoto });
             if (!editing) items.push(target);
             assignIds();
@@ -2012,9 +2015,9 @@
         const empFormModal = new bootstrap.Modal($id('empFormModal'));
         const empHistModal = new bootstrap.Modal($id('empHistModal'));
         const empPauseModal = new bootstrap.Modal($id('empPauseModal'));
-        let empEditing = null;  
+        let empEditing = null;
         let empTarget = null;
-        let empPhoto = ''; 
+        let empPhoto = '';
 
         // Small helpers: initials, avatar, next ID (esc() is the escape helper from the Inventory section)
         const initials = (n) => n.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
@@ -2025,7 +2028,7 @@
         const adminCount = (except) => employees.filter((x) => x !== except && x.role === 'Admin').length;
 
         function syncRoleOptions(e) {
-            const full = adminCount(e) >= ADMIN_LIMIT;             
+            const full = adminCount(e) >= ADMIN_LIMIT;
             const adminOpt = $id('empRole').querySelector('[value="Admin"]');
             adminOpt.disabled = full;
             adminOpt.textContent = full ? 'Admin (limit of 2 reached)' : 'Admin';
@@ -2187,8 +2190,10 @@
 
         function openEmpHistory(e) {
             $id('empHistSub').textContent = `${e.name} · ${e.id} · Login and logout`;
-            $id('empHistRows').innerHTML = sessionRows(e.id).map((r) =>
-                `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${empChip(r[2])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${empChip(r[5])}</td></tr>`).join('');
+            $id('empHistRows').innerHTML = sessionRows(e.id).map((r) => {
+                const live = r[3] === 'Active';
+                return `<tr class="${live ? 'emp-active' : ''}"><td>${r[0]}</td><td>${r[1]}</td><td>${empChip(r[2])}</td><td>${live ? '<b class="emp-live">ACTIVE</b>' : r[3]}</td><td>${r[4]}</td><td>${empChip(r[5])}</td></tr>`;
+            }).join('');
             empHistModal.show();
         }
 
@@ -2221,9 +2226,7 @@
         const pf = { name: $id('pfName'), old: $id('pfOld'), secret: $id('pfSecret'), phone: $id('pfPhone'), msg: $id('pfMsg'), save: $id('pfSave') };
 
         // Solid status chips used in the profile table
-        const PF_CHIP = { 'EARLY': 'early', 'ON TIME': 'ontime', 'LATE': 'late', 'O.T.': 'late' };
-        const pfChip = (s) => (s === '-' ? '-' : `<span class="pf-chip ${PF_CHIP[s]}">${s}</span>`);
-        const pfDate = (d) => d;  
+        const pfDate = (d) => d;
 
         // Admins and cashiers use a password of exactly 8 characters
         const isAdminUser = () => me.role === 'Admin';
@@ -2262,7 +2265,7 @@
             pf.secret.maxLength = 8;
             pf.secret.inputMode = 'text';
             pf.secret.placeholder = 'Enter new password (8 characters)';
-            const saved = admin ? me.password : me.pin;   
+            const saved = admin ? me.password : me.pin;
             $id('pfOldWrap').hidden = !saved;
             $id('pfOldLabel').textContent = 'Previous password';
             pf.old.value = '';
@@ -2272,16 +2275,18 @@
             $id('pfShow').checked = false;
             pf.old.type = 'password';
             $id('pfSecretLabel').textContent = 'New password';
-            $id('pfLogout').hidden = admin; 
+
             say(pf.msg, '');
             updateSaveButton();
 
-            $id('pfRows').innerHTML = sessionRows(me.id).map((r, i) => `
-                <tr class="${r[3] === 'Active' ? 'pf-active' : ''}">
-                    <td>${pfDate(r[0])}</td><td>${r[1]}</td><td>${pfChip(r[2])}</td>
-                    <td>${r[3] === 'Active' ? '<b class="pf-live">ACTIVE</b>' : r[3]}</td>
-                    <td>${r[4]}</td><td>${pfChip(r[5])}</td>
-                </tr>`).join('');
+            $id('pfRows').innerHTML = sessionRows(me.id).map((r) => {
+                const live = r[3] === 'Active';
+                return `<tr class="${live ? 'emp-active' : ''}">
+        <td>${pfDate(r[0])}</td><td>${r[1]}</td><td>${empChip(r[2])}</td>
+        <td>${live ? '<b class="emp-live">ACTIVE</b>' : r[3]}</td>
+        <td>${r[4]}</td><td>${empChip(r[5])}</td>
+    </tr>`;
+            }).join('');
         }
 
         // The admin's Save button is always visible (the form is hidden for cashiers)
@@ -2319,7 +2324,7 @@
 
         // Open from the sidebar user card: show the My Profile page in the main area
         $id('profileBtn').addEventListener('click', () => {
-            setNav(false); 
+            setNav(false);
             fillProfile();
             Object.entries(views).forEach(([name, el]) => (el.hidden = name !== 'profile'));
             dashboard.querySelectorAll('.nav-item').forEach((n) => {
@@ -2381,9 +2386,6 @@
             pf.old.type = pf.secret.type = ev.target.checked ? 'text' : 'password';
         });
 
-        // Cashier LOG OUT on this page: use the normal log out
-        $id('pfLogout').addEventListener('click', () => $id('logoutBtn').click());
-
         // Download the session history as CSV
         $id('pfDownload').addEventListener('click', () => {
             const head = ['Date', 'Login time', 'Login status', 'Logout time', 'Duration', 'Logout status'];
@@ -2405,10 +2407,10 @@
             return {
                 it,
                 cat: it.wsMin && t.qty >= it.wsMin ? 'Wholesale' : 'Retail',
-                unit: t.qty === 1 ? it.unit.replace(/s$/, '') : it.unit, 
+                unit: t.qty === 1 ? it.unit.replace(/s$/, '') : it.unit,
                 total: unitPrice(it, t.qty) * (1 - it.disc / 100) * t.qty,
-                warranty: it.warranty || 0, 
-                role: (employees.find((e) => e.name === t.staff) || {}).role || 'Cashier' 
+                warranty: it.warranty || 0,
+                role: (employees.find((e) => e.name === t.staff) || {}).role || 'Cashier'
             };
         };
         const txPeso = (n) => peso.format(n).replace('PHP', '₱').replace(/\s/g, '');
@@ -2474,23 +2476,18 @@
             $id('txRows').innerHTML = list.length ? list.map(({ t, x }) => {
                 const ret = txReturnCheck(t, x);
                 return `
-                <tr data-id="${t.id}">
-                    <td class="tx-eq">${esc(t.equipment)}<small class="tx-mute">Model #: ${esc(x.it.model)}</small><small class="tx-mute">Receipt ${rcNo(t.no)}</small></td>
-                    <td><span class="tx-tag ${x.cat.toLowerCase()}">${x.cat}</span></td>
-                    <td>${t.qty} ${x.unit}</td>
-                    <td>${txDate(t.when)}<small class="tx-mute">${txTime(t.when)}</small></td>
-                    <td data-access="admin"><div class="emp-who"><span class="emp-av tx-av">${esc(initials(t.staff))}</span>
-                        <div><strong>${esc(t.staff)}</strong><span class="tx-role ${x.role.toLowerCase()}">${x.role}</span></div></div></td>
-                    <td class="tx-r tx-total">${txPeso(x.total)}</td>
-                    <td>${t.returned
-                        ? `<span class="tx-status returned">Returned</span><small class="tx-mute tx-reason">Reason: ${esc(t.returned.reason)}</small>`
-                        : '<span class="tx-status done">Completed</span>'}</td>
-                    <td><div class="emp-actions">
-                        <button type="button" class="btn inv-btn-line" data-act="view">View details</button>
-                        <button type="button" class="btn inv-btn-line" data-act="return"${ret.ok ? '' : ` disabled title="${ret.why}"`}>Return</button>
-                    </div></td>
-                </tr>`;
-            }).join('') : '<tr><td colspan="8" class="emp-empty">No transactions found.</td></tr>';
+    <tr data-id="${t.id}">
+        <td class="tx-eq">${esc(t.equipment)}<small class="tx-mute">Model #: ${esc(x.it.model)}</small><small class="tx-mute">Receipt ${rcNo(t.no)}</small></td>
+        <td>${txDate(t.when)}<small class="tx-mute">${txTime(t.when)}</small></td>
+        <td data-access="admin"><div class="emp-who"><span class="emp-av tx-av">${esc(initials(t.staff))}</span>
+            <div><strong>${esc(t.staff)}</strong><span class="tx-role ${x.role.toLowerCase()}">${x.role}</span></div></div></td>
+        <td class="tx-r tx-total">${txPeso(x.total)}</td>
+        <td><div class="emp-actions">
+            <button type="button" class="btn inv-btn-line" data-act="view">View details</button>
+            <button type="button" class="btn inv-btn-line" data-act="return"${ret.ok ? '' : ` disabled title="${ret.why}"`}>Return</button>
+        </div></td>
+    </tr>`;
+            }).join('') : '<tr><td colspan="5" class="emp-empty">No transactions found.</td></tr>';
 
             const kept = list.filter(({ t }) => !t.returned);                  // returned sales are not counted as sales
             const sum = kept.reduce((s, { x }) => s + x.total, 0);
@@ -2545,6 +2542,7 @@
         const auDate = (d) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
         const auTime = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
         const auRole = (name) => (employees.find((e) => e.name === name) || {}).role || 'Unknown';
+        const auDetailsModal = new bootstrap.Modal($id('auDetails'));
 
         function renderAudits() {
             const q = $id('auSearch').value.trim().toLowerCase();
@@ -2558,20 +2556,34 @@
                 return `
                 <tr>
                     <td class="au-id">${a.id}</td>
-                    <td>${auDate(a.when)}<small class="tx-mute">${auTime(a.when)}</small></td>
-                    <td><span class="au-act ${a.action.toLowerCase()}">${a.action}</span></td>
-                    <td><span class="inv-tag">${a.module}</span></td>
-                    <td class="au-details">${esc(a.details)}</td>
-                    <td class="au-before"><span class="au-old${a.plain ? ' plain' : ''}">${a.before ? esc(a.before) : '—'}</span></td>
-                    <td class="au-after">${a.after ? esc(a.after) : '—'}</td>
-                    <td><span class="au-stat ${a.ok ? 'ok' : 'fail'}">${a.ok ? 'Success' : 'Failed'}</span></td>
+                    <td class="au-activity">${esc(a.details)}</td>
                     <td><div class="emp-who"><span class="emp-av tx-av">${esc(initials(a.by))}</span>
                         <div><strong>${esc(a.by)}</strong><span class="tx-role ${role.toLowerCase()}">${role}</span></div></div></td>
+                    <td><button type="button" class="btn btn-bne btn-bne-plum btn-sm"
+                        data-audit-id="${esc(a.id)}">View detail</button></td>
                 </tr>`;
-            }).join('') : '<tr><td colspan="9" class="emp-empty">No audit entries found.</td></tr>';
+            }).join('') : '<tr><td colspan="4" class="emp-empty">No audit entries found.</td></tr>';
 
             $id('auFoot').textContent = `Showing ${list.length} of ${audits.length} audit entries`;
         }
+
+        $id('auRows').addEventListener('click', (e) => {
+            const button = e.target.closest('button[data-audit-id]');
+            if (!button) return;
+
+            const audit = audits.find((a) => a.id === button.dataset.auditId);
+            if (!audit) return;
+
+            $id('auDTitle').textContent = `Audit details · ${audit.id}`;
+            $id('auDFacts').innerHTML = [
+                ['Date and time', `${auDate(audit.when)}, ${auTime(audit.when)}`],
+                ['Action', audit.action],
+                ['Category', audit.module],
+                ['Before', audit.before || '—'],
+                ['After', audit.after || '—']
+            ].map(([label, value]) => `<div class="col"><div class="inv-box h-100"><small>${label}</small><b>${esc(value)}</b></div></div>`).join('');
+            auDetailsModal.show();
+        });
 
         $id('auSearch').addEventListener('input', renderAudits);
 
@@ -2628,7 +2640,7 @@
                     qr.addData(text);
                     qr.make();
                     return qr.createSvgTag({ cellSize: 3, margin: 6, scalable: true });
-                } catch (err) {}
+                } catch (err) { }
             }
             throw new Error('Too long for a QR code');
         }
@@ -2833,7 +2845,7 @@
             const code = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
             try {
                 $id('rcQr').innerHTML = qrSvg(`${STORE.receiptBase || location.href.split(/[?#]/)[0]}?r=${code}`);
-            } catch (err) { 
+            } catch (err) {
                 $id('rcQr').innerHTML = '';
             }
         }
@@ -2970,10 +2982,10 @@
             renderStats();
             renderInventory();
             renderTransactions();
-            renderEmployees();                                        
-            dq('.nav-item[data-view="dashboard"]').click(); 
+            renderEmployees();
+            dq('.nav-item[data-view="dashboard"]').click();
             openDashboard();
-            startSession(person);                     
+            startSession(person);
         }
 
         // Clear the cashier sign-in boxes when logging out
@@ -2981,10 +2993,6 @@
             $id('cashierId').value = '';
             pinInput.value = '';
             say(cashierMsg, '');
-        });
-        $id('pfLogout').addEventListener('click', () => {
-            $id('cashierId').value = '';
-            pinInput.value = '';
         });
 
         // ===== Dashboard: Seasonal demand + Dead stock =====
@@ -3337,7 +3345,7 @@
 
         // ---- Click the receipt QR to enlarge it ----
         function openQrZoom(box) {
-            if (!box.innerHTML.trim()) return;      
+            if (!box.innerHTML.trim()) return;
             $id('qrZoomImg').innerHTML = box.innerHTML;
             $id('qrZoom').hidden = false;
         }

@@ -1651,7 +1651,6 @@ h2,
 
 
 /* ==== EMPLOYEE PAGE ==== */
-/* (.emp-table / .emp-wrap / .emp-who are also reused by Transaction and Audit) */
 
 #viewEmployee,
 .emp-modal {
@@ -1680,7 +1679,7 @@ h2,
 
 .emp-table {
     width: 100%;
-    min-width: 760px;
+    min-width: 960px;
     border-collapse: collapse;
 }
 
@@ -1880,6 +1879,14 @@ h2,
     color: var(--error);
 }
 
+.emp-hist tr.emp-active td {
+    background: #EAF5EC;
+}
+
+.emp-live {
+    color: #1E6B3A;
+    font-weight: 600;
+}
 
 /* ==== TRANSACTION PAGE ==== */
 
@@ -1906,7 +1913,7 @@ h2,
 
 /* Wide table (scrolls sideways inside its card) */
 .emp-table.tx-table {
-    min-width: 1440px;
+    min-width: 960px;
 }
 
 .tx-eq {
@@ -2187,82 +2194,39 @@ td .tx-status.refused {
 
 @media (max-width: 1199.98px) {
     #viewAudit .au-table {
-        min-width: 1060px;
+        min-width: 760px;
     }
 }
 
-/* Column widths (add up to 100%) */
+/* Column widths for the 4 columns (add up to 100%) */
 #viewAudit .au-table th:nth-child(1) {
-    width: 8%;
+    width: 12%;
 }
 
-/* Audit ID */
+/* ID */
 #viewAudit .au-table th:nth-child(2) {
-    width: 10%;
+    width: 48%;
 }
 
-/* Date and time */
+/* Activity */
 #viewAudit .au-table th:nth-child(3) {
-    width: 7%;
-}
-
-/* Action */
-#viewAudit .au-table th:nth-child(4) {
-    width: 9%;
-}
-
-/* Module */
-#viewAudit .au-table th:nth-child(5) {
-    width: 16%;
-}
-
-/* Details */
-#viewAudit .au-table th:nth-child(6) {
-    width: 14%;
-}
-
-/* Before */
-#viewAudit .au-table th:nth-child(7) {
-    width: 14%;
-}
-
-/* After */
-#viewAudit .au-table th:nth-child(8) {
-    width: 8%;
-}
-
-/* Status */
-#viewAudit .au-table th:nth-child(9) {
-    width: 14%;
+    width: 25%;
 }
 
 /* Changed by */
-
-/* Smaller text + tighter cells */
-#viewAudit .au-table thead th {
-    padding: 12px 8px;
-    font-size: 0.7rem;
-    letter-spacing: 0.02em;
+#viewAudit .au-table th:nth-child(4) {
+    width: 15%;
 }
+
+/* View detail */
 
 #viewAudit .au-table td {
-    padding: 10px 8px;
-    font-size: 0.78rem;
     overflow-wrap: anywhere;
-}
-
-#viewAudit .au-table thead th:first-child,
-#viewAudit .au-table td:first-child {
-    padding-left: 16px;
 }
 
 .au-id {
     font-family: 'Cal Sans', 'Inter', sans-serif;
     white-space: nowrap;
-}
-
-#viewAudit .au-id {
-    font-size: 0.82rem !important;
 }
 
 #viewAudit .au-details,
@@ -2341,36 +2305,6 @@ td .tx-status.refused {
     background: #F6D6D0;
     color: var(--error);
 }
-
-/* Smaller chips + avatars inside the audit table */
-#viewAudit .au-act,
-#viewAudit .au-stat,
-#viewAudit .au-table .inv-tag,
-#viewAudit .au-table .tx-role {
-    padding: 2px 8px;
-    font-size: 0.66rem;
-    white-space: nowrap;
-}
-
-#viewAudit .au-table .emp-who {
-    gap: 8px;
-}
-
-#viewAudit .au-table .emp-who strong {
-    font-size: 0.78rem;
-    line-height: 1.2;
-}
-
-#viewAudit .au-table .emp-who .tx-role {
-    margin: 2px 0 0;
-}
-
-#viewAudit .au-table .tx-av {
-    width: 30px;
-    height: 30px;
-    font-size: 0.7rem;
-}
-
 
 /* ==== POS PAGE ==== */
 
@@ -3323,73 +3257,9 @@ td .tx-status.refused {
     padding: 20px;
 }
 
-.pf-table-wrap {
-    border: 1px solid var(--plum);
-    border-radius: 18px;
-    overflow-x: auto;
-    background: #FFFDFB;
-}
-
-.pf-table {
-    width: 100%;
-    min-width: 600px;
-    border-collapse: collapse;
-    text-align: center;
-    font-size: 0.9rem;
-}
-
-.pf-table thead th {
-    padding: 12px 8px;
-    background: var(--plum);
-    color: var(--cream);
-    font-family: 'Cal Sans', 'Inter', sans-serif;
-    font-weight: 400;
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.pf-table td {
-    padding: 8px;
-    border-top: 1px solid var(--plum);
-    white-space: nowrap;
-}
-
-.pf-table tbody tr:first-child td {
-    border-top: 0;
-}
-
-.pf-table tr.pf-active td {
-    background: #EAF5EC;
-}
-
 .pf-live {
     color: var(--ok);
     font-weight: 600;
-}
-
-/* Solid status chips */
-.pf-chip {
-    display: inline-block;
-    min-width: 78px;
-    padding: 2px 10px;
-    border-radius: 6px;
-    color: #fff;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-}
-
-.pf-chip.early {
-    background: #346DB0;
-}
-
-.pf-chip.ontime {
-    background: #2F7050;
-}
-
-.pf-chip.late {
-    background: #C2373A;
 }
 
 /* Phone / small tablet */
