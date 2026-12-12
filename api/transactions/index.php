@@ -1,0 +1,94 @@
+<?php
+// api/transactions/index.php
+//   ?token=...   PUBLIC receipt page (opened by the customer's phone, no login needed)
+//   (nothing)    the Transaction list: one row for every item sold
+//                (admins see everything, cashiers only see their own sales)
+require_once __DIR__ . '/../config/db.php';
+
+$pdo = getDB();
+
+// ---------- the customer's digital receipt ----------
+if (isset($_GET['token'])) {
+    $token = trim($_GET['token']);
+    // A token looks like 123e4567-e89b-12d3-a456-426614174000
+    if (!preg_match('/^[0-9a-f-]{36}$/i', $token)) {
+        sendJson(["success" => false, "message" => "Receipt not found"], 404);
+    }
+    $sql = "SELECT s.receipt_no, s.created_at, s.total_amount, s.payment_method, s.payment_ref, e.full_name AS cashier,
+                   i.item_name, si.quantity, si.unit_price, si.line_total, si.discount_percent, si.warranty_months, si.warranty_end
+            FROM sales s
+            JOIN employees e ON e.employee_id = s.processed_by
+            JOIN sale_items si ON si.sale_id = s.sale_id
+            JOIN items i ON i.item_id = si.item_id
+            WHERE s.receipt_token = :token
+            ORDER BY si.sale_item_id";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([':token' => $token]);
+    $rows = $stmt->fetchAll();
+    if (count($rows) === 0) {
+        sendJson(["success" => false, "message" => "Receipt not found"], 404);
+    }
+
+    $first = $rows[0];
+    $payment = 'Cash';
+    if ($first['payment_method'] !== 'Cash') {
+        $payment = 'GCash, ref ' . $first['payment_ref'];
+    }
+    $lines = [];
+    foreach ($rows as $row) {
+        $warranty = 'No warranty';
+        if ($row['warranty_months'] > 0) {
+            $warranty = warrantyLabel((int)$row['warranty_months']) . ', valid until ' . date('F j, Y', strtotime($row['warranty_end']));
+        }
+        $lines[] = ['name' => $row['item_name'], 'qty' => (int)$row['quantity'], 'unit' => (float)$row['unit_price'],
+                    'discount' => (float)$row['discount_percent'], 'net' => (float)$row['line_total'], 'warranty' => $warranty];
+    }
+    sendJson(["success" => true, "receipt" => [
+        'order_no' => (int)$first['receipt_no'], 'date' => date('D, F j, Y, g:i A', strtotime($first['created_at'])),
+        'cashier' => $first['cashier'], 'total' => (float)$first['total_amount'], 'payment' => $payment, 'lines' => $lines
+    ]]);
+}
+
+// ---------- the Transaction list ----------
+$user = requireLogin();
+
+$sql = "SELECT si.sale_item_id, s.sale_id, s.receipt_no, s.receipt_token, s.created_at, s.payment_method, s.payment_ref,
+               s.amount_received, s.change_amount,
+               i.item_id, i.item_name, i.sku, i.tier_code,
+               si.price_tier, si.quantity, si.unit_price, si.discount_percent, si.line_total, si.warranty_months, si.warranty_end,
+               e.full_name AS staff_name, e.role AS staff_role,
+               r.outcome, r.reason, r.returned_at, r.restock_item, rb.full_name AS checked_by, rb.role AS checked_by_role
+        FROM sale_items si
+        JOIN sales s ON s.sale_id = si.sale_id
+        JOIN items i ON i.item_id = si.item_id
+        JOIN employees e ON e.employee_id = s.processed_by
+        LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id
+        LEFT JOIN employees rb ON rb.employee_id = r.processed_by";
+$params = [];
+if ($user['role'] !== 'Admin') {
+    $sql = $sql . " WHERE s.processed_by = :me"; // cashiers only see their own sales
+    $params[':me'] = $user['employee_id'];
+}
+$sql = $sql . " ORDER BY s.created_at DESC, si.sale_item_id DESC LIMIT 3000";
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+
+$list = [];
+foreach ($stmt->fetchAll() as $row) {
+    $list[] = [
+        'id' => (int)$row['sale_item_id'], 'order_no' => (int)$row['receipt_no'], 'token' => $row['receipt_token'],
+        'when' => $row['created_at'], 'item_id' => (int)$row['item_id'], 'name' => $row['item_name'], 'model' => $row['sku'],
+        'eqm' => 'EQM-' . str_pad($row['item_id'], 3, '0', STR_PAD_LEFT), 'tierId' => $row['tier_code'],
+        'cat' => $row['price_tier'], 'qty' => (int)$row['quantity'], 'unit_price' => (float)$row['unit_price'],
+        'disc' => (float)$row['discount_percent'], 'total' => (float)$row['line_total'],
+        'warranty' => (int)$row['warranty_months'], 'warranty_end' => $row['warranty_end'],
+        'staff' => $row['staff_name'], 'role' => $row['staff_role'],
+        'method' => $row['payment_method'] === 'Cash' ? 'Cash' : 'GCash', 'ref' => $row['payment_ref'],
+        'received' => (float)$row['amount_received'], 'change' => (float)$row['change_amount'],
+        'decision' => $row['outcome'], // null, "Approved" or "Refused"
+        'decision_reason' => $row['reason'], 'decision_when' => $row['returned_at'],
+        'decision_by' => $row['checked_by'], 'decision_role' => $row['checked_by_role'],
+        'restocked' => (bool)$row['restock_item']
+    ];
+}
+sendJson(["success" => true, "data" => $list]);

@@ -33,6 +33,10 @@ h2,
 }
 
 /* Screens (landing / loading / login) */
+body.session-checking .screen {
+    visibility: hidden;
+}
+
 .screen {
     position: fixed;
     inset: 0;
@@ -1390,21 +1394,35 @@ h2,
 }
 
 .inv-photo {
-    position: relative;
-    display: grid;
-    place-items: center;
-    height: 140px;
-    flex: none;
-    background: var(--soft);
-    color: #B3A29B;
-    font-size: 2rem;
+    width: 100%;
+    height: 180px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f4f4f6;
+}
+
+.inv-photo.inv-photo-lg {
+    height: 260px;
+}
+
+.inv-photo > div,
+#invDPhoto {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .inv-photo img,
+#invDPhoto img,
 .inv-drop img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    display: block;
 }
 
 .inv-off {
@@ -1513,13 +1531,6 @@ h2,
     margin: 0;
 }
 
-.inv-photo-lg>div {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-}
 
 .inv-close {
     position: absolute;
@@ -2420,12 +2431,12 @@ td .tx-status.refused {
 
 .pos-card .inv-photo {
     width: 100%;
-    height: 120px;
+    height: 180px;
 }
 
 .pos-card .inv-photo img {
-    position: absolute;
-    inset: 0;
+    width: 100%;
+    height: 100%;
 }
 
 .pos-in {
