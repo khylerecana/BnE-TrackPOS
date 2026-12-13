@@ -3317,6 +3317,12 @@ td .tx-status.refused {
     }
 }
 
+/* Inventory search bar */
+#viewInventory .inv-search {
+    margin: 0 0 16px;
+    max-width: 448px;
+}
+
 
 /* ==== ROLE ACCESS ==== */
 .role-cashier [data-access="admin"],

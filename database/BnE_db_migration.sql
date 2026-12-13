@@ -40,3 +40,31 @@ CREATE INDEX IF NOT EXISTS idx_sale_items_item ON sale_items (item_id);
 CREATE INDEX IF NOT EXISTS idx_sale_items_sale ON sale_items (sale_id);
 CREATE INDEX IF NOT EXISTS idx_sales_created ON sales (created_at);
 CREATE INDEX IF NOT EXISTS idx_sessions_employee ON employee_sessions (employee_id);
+
+-- Inventory Health & Dead Stock Flag (no sale in last 90 days)
+CREATE OR REPLACE VIEW v_inventory_health AS
+SELECT
+    i.item_id,
+    i.sku,
+    i.item_name,
+    i.stock_qty,
+    i.low_stock_threshold,
+    CASE
+        WHEN i.stock_qty = 0 THEN 'Out of stock'
+        WHEN i.stock_qty <= i.low_stock_threshold THEN 'Low stock'
+        ELSE 'In stock'
+    END AS stock_status,
+    MAX(s.created_at) AS last_sold_at,
+    CASE
+        WHEN MAX(s.created_at) IS NULL OR MAX(s.created_at) < NOW() - INTERVAL '90 days' THEN TRUE
+        ELSE FALSE
+    END AS is_dead_stock,
+    CASE
+        WHEN MAX(s.created_at) IS NULL OR MAX(s.created_at) < NOW() - INTERVAL '90 days' THEN 15
+        ELSE 0
+    END AS suggested_discount_percent
+FROM items i
+LEFT JOIN sale_items si ON i.item_id = si.item_id
+LEFT JOIN sales s ON si.sale_id = s.sale_id
+WHERE i.is_deleted = FALSE
+GROUP BY i.item_id, i.sku, i.item_name, i.stock_qty, i.low_stock_threshold;

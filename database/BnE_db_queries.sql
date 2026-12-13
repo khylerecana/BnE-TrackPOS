@@ -37,7 +37,7 @@ CREATE TABLE items (
     bulk_price NUMERIC(12, 2) NOT NULL CHECK (bulk_price > 0),
     discount_percent NUMERIC(5, 2) NOT NULL DEFAULT 0 CHECK (discount_percent >= 0 AND discount_percent <= 100),
     stock_qty INT NOT NULL DEFAULT 0 CHECK (stock_qty >= 0),
-    low_stock_threshold INT NOT NULL DEFAULT 5 CHECK (low_stock_threshold >= 0),
+    low_stock_threshold INT NOT NULL DEFAULT 10 CHECK (low_stock_threshold >= 0), -- It sets the low-stock limit to 10 by default.
     warranty_days INT NOT NULL DEFAULT 365 CHECK (warranty_days >= 0),
     photo_url TEXT,
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
@@ -156,7 +156,7 @@ FROM sale_items si
 JOIN sales s ON si.sale_id = s.sale_id
 JOIN items i ON si.item_id = i.item_id;
 
--- 3. Inventory Health & Dead Stock Flag (no sale in last 60 days)
+-- 3. Inventory Health & Dead Stock Flag (no sale in last 90 days)
 CREATE OR REPLACE VIEW v_inventory_health AS
 SELECT
     i.item_id,
@@ -171,11 +171,11 @@ SELECT
     END AS stock_status,
     MAX(s.created_at) AS last_sold_at,
     CASE
-        WHEN MAX(s.created_at) IS NULL OR MAX(s.created_at) < NOW() - INTERVAL '60 days' THEN TRUE
+        WHEN MAX(s.created_at) IS NULL OR MAX(s.created_at) < NOW() - INTERVAL '90 days' THEN TRUE
         ELSE FALSE
     END AS is_dead_stock,
     CASE
-        WHEN MAX(s.created_at) IS NULL OR MAX(s.created_at) < NOW() - INTERVAL '60 days' THEN 15
+        WHEN MAX(s.created_at) IS NULL OR MAX(s.created_at) < NOW() - INTERVAL '90 days' THEN 15
         ELSE 0
     END AS suggested_discount_percent
 FROM items i

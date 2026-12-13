@@ -926,12 +926,18 @@ function renderInventory() {
 
     // the product cards
     html = '';
+    const search = $id('invSearch').value.trim().toLowerCase();
     for (let i = 0; i < items.length; i++) {
         const item = items[i];
         if (!inCat(item, invFilter)) { // skip items not in the selected category
             continue;
         }
-        html = html + '<div class="col"><article class="inv-card"><div class="inv-photo">' + photoHtml(item) +
+        // skip items that do not match the search box (name, model, equipment ID, tier ID)
+        const words = (item.name + ' ' + item.model + ' ' + item.eqm + ' ' + (item.tierId || '')).toLowerCase();
+        if (search !== '' && words.indexOf(search) === -1) {
+            continue;
+        }
+            html = html + '<div class="col"><article class="inv-card"><div class="inv-photo">' + photoHtml(item) +
             (item.disc ? '<span class="inv-off">' + item.disc + '% off</span>' : '') + '</div><div class="inv-info">' +
             '<div class="d-flex justify-content-between gap-2">' + badges(item) + '</div><h2>' + esc(item.name) + '</h2>' +
             '<p class="inv-sku">' + item.eqm + ' | ' + item.tierId + '</p><p class="inv-hint inv-model">Model #: ' + esc(item.model) + '</p>' +
@@ -940,7 +946,7 @@ function renderInventory() {
             '<button type="button" class="btn inv-btn-line w-100" data-id="' + item.item_id + '">View details</button></div></article></div>';
     }
     if (html === '') {
-        html = '<p class="col-12">No items in this category.</p>';
+        html = '<p class="col-12">No items found.</p>';
     }
     $id('invGrid').innerHTML = html;
 }
@@ -955,6 +961,8 @@ $id('invPills').addEventListener('click', function (event) {
     $all('button', $id('invPills')).forEach(function (b) { b.setAttribute('aria-pressed', b === pill); });
     renderInventory();
 });
+
+ $id('invSearch').addEventListener('input', renderInventory); // re-filter as the user types
 
 // "Synced N seconds ago" and a quiet refresh every 30 seconds
 setInterval(function () {
