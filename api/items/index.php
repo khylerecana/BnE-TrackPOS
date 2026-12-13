@@ -36,10 +36,10 @@ function makeItem($row) {
     $item['photo'] = $row['photo_url'];
     $item['lastSold'] = null;
 
-    // Wholesale only counts when both the quantity and a lower price are set
+    // Wholesale price and minimum quantity are only sent if they are valid (the wholesale price is lower than the retail price, or the item is wholesale-only).
     $item['wsMin'] = 0;
     $item['wsPrice'] = 0;
-    if ($row['wholesale_min_qty'] !== null && (float)$row['wholesale_price'] < (float)$row['retail_price']) {
+        if ($row['wholesale_min_qty'] !== null && ((float)$row['wholesale_price'] < (float)$row['retail_price'] || $row['price_tier'] === 'Wholesale')) {
         $item['wsMin'] = (int)$row['wholesale_min_qty'];
         $item['wsPrice'] = (float)$row['wholesale_price'];
     }
@@ -147,10 +147,13 @@ function checkItemForm($pdo, $in, $current) {
         $error = 'Enter both the wholesale price and the quantity, or leave both blank.';
     } elseif ($wsMin > 0 && ($wsMin < 2 || $wsMin != floor($wsMin))) {
         $error = 'Wholesale quantity must be a whole number, 2 or more.';
-    } elseif ($wsPrice > 0 && $wsPrice >= $price) {
+    } elseif ($wsPrice > 0 && $cat !== 'Wholesale' && $wsPrice >= $price) {
+        // wholesale-only items have no separate retail price, so they skip this rule
         $error = 'Wholesale price must be lower than the regular price.';
-    } elseif ($cat !== 'Retail' && $cat !== 'Wholesale') {
-        $error = 'Choose Retail or Wholesale.';
+    } elseif ($cat !== 'Retail' && $cat !== 'Wholesale' && $cat !== 'Both') {
+        $error = 'Choose Retail, Wholesale or Both.';
+    } elseif ($cat !== 'Retail' && !($wsPrice > 0)) {
+        $error = 'Enter the wholesale price and quantity.';
     }
     if ($error !== '') {
         reject($pdo, 'Inventory', $action, "Could not save $who: $error", $error);

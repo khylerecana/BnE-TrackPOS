@@ -29,8 +29,8 @@ CREATE TABLE items (
     item_id SERIAL PRIMARY KEY,
     sku VARCHAR(50) UNIQUE NOT NULL,
     item_name VARCHAR(120) NOT NULL,
-    price_tier VARCHAR(20) NOT NULL DEFAULT 'Regular'
-        CHECK (price_tier IN ('Regular', 'Retail', 'Wholesale', 'Bulk')),
+        price_tier VARCHAR(20) NOT NULL DEFAULT 'Regular'
+        CHECK (price_tier IN ('Regular', 'Retail', 'Wholesale', 'Bulk', 'Both')),
     regular_price NUMERIC(12, 2) NOT NULL CHECK (regular_price > 0),
     retail_price NUMERIC(12, 2) NOT NULL CHECK (retail_price > 0),
     wholesale_price NUMERIC(12, 2) NOT NULL CHECK (wholesale_price > 0),

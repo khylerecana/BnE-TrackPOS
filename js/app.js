@@ -334,8 +334,10 @@ function paintUser() {
 
 // After a successful login: remember the user, load the data and open the dashboard
 async function startApp(user, restoreView) {
-    me = { id: user.employee_id, name: user.full_name, role: user.role, phone: user.phone || '',
-           photo: user.photo_url, created: user.created_at };
+    me = {
+        id: user.employee_id, name: user.full_name, role: user.role, phone: user.phone || '',
+        photo: user.photo_url, created: user.created_at
+    };
     document.body.classList.toggle('role-admin', isAdmin());
     document.body.classList.toggle('role-cashier', !isAdmin());
     document.querySelector('.tx-sub').textContent = isAdmin() ? 'Every sale, newest first' : 'Your sales only, newest first';
@@ -606,8 +608,10 @@ function renderAnalytics() {
             plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: { label: function (c) { return peso(c.parsed.y); } } } },
             scales: {
                 x: { grid: { display: false }, ticks: tick },
-                y: { min: 0, border: { display: false }, grid: { color: '#E2D9D4' },
-                     ticks: { color: ink, font: { family: 'Inter', size: 11 }, callback: function (v) { return '₱' + v.toLocaleString('en-PH'); } } }
+                y: {
+                    min: 0, border: { display: false }, grid: { color: '#E2D9D4' },
+                    ticks: { color: ink, font: { family: 'Inter', size: 11 }, callback: function (v) { return '₱' + v.toLocaleString('en-PH'); } }
+                }
             }
         }
     });
@@ -773,7 +777,7 @@ function renderDeadStock() {
         const last = lastSale(item);
         const suggested = suggestDiscount(item);
         html = html + '<tr><td><strong>' + esc(item.name) + '</strong><small>Model #: ' + esc(item.model) + '</small><small>' + item.eqm + '</small></td>' +
-            '<td><span class="inv-tag">' + item.cat + '</span></td><td>' + item.stock + ' pcs</td>' +
+            '<td>' + catTags(item) + '</td><td>' + item.stock + ' pcs</td>' + // price, last sale, suggested clearance, current clearance, button
             '<td>' + (item.disc ? '<s>' + peso(item.price) + '</s>' : peso(item.price)) + '</td>' +
             '<td>' + (last ? longDate(last) + '<span class="dead-ago">' + Math.floor((Date.now() - last.getTime()) / 86400000) + ' days ago</span>' : '<span class="dead-none">No sales recorded</span>') + '</td>' +
             '<td><strong>' + peso(item.price * (1 - suggested / 100)) + '</strong> <span class="inv-status off">' + suggested + '% off</span></td>' +
@@ -883,9 +887,23 @@ let editing = null;       // the item being edited (null = adding a new one)
 let newPhoto = '';        // the photo chosen in the form
 let photoChanged = false;
 
+// An item's category is 'Retail', 'Wholesale' or 'Both'
+function inCat(item, filter) {
+    return filter === 'All' || item.cat === filter || item.cat === 'Both';
+}
+function catTags(item) {
+    if (item.cat === 'Both') {
+        return '<span class="inv-tag">Retail</span><span class="inv-tag">Wholesale</span>';
+    }
+    return '<span class="inv-tag">' + item.cat + '</span>';
+}
+function posTags(item) {
+    const cats = item.cat === 'Both' ? ['Retail', 'Wholesale'] : [item.cat];
+    return cats.map(function (c) { return '<span class="pos-tag ' + c.toLowerCase() + '">' + c + '</span>'; }).join('');
+}
 function badges(item) {
     const st = stockStatus(item);
-    return '<span class="inv-tag">' + item.cat + '</span><span class="inv-status ' + st[1] + '">' + st[0] + '</span>';
+    return catTags(item) + '<span class="inv-status ' + st[1] + '">' + st[0] + '</span>';
 }
 
 function renderInventory() {
@@ -910,7 +928,7 @@ function renderInventory() {
     html = '';
     for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        if (invFilter !== 'All' && item.cat !== invFilter) {
+        if (!inCat(item, invFilter)) { // skip items not in the selected category
             continue;
         }
         html = html + '<div class="col"><article class="inv-card"><div class="inv-photo">' + photoHtml(item) +
@@ -947,7 +965,7 @@ setInterval(function () {
     $id('invSync').textContent = seconds;
     const onItemPage = !VIEWS.inventory.hidden || !VIEWS.pos.hidden;
     if (seconds >= 30 && onItemPage && !document.querySelector('.modal.show')) {
-        loadItems().catch(function () {});
+        loadItems().catch(function () { });
     }
 }, 1000);
 
@@ -1068,12 +1086,27 @@ function openItemForm(item) {
         $id('invWarranty').value = item.warranty || '';
         $id('invWsPrice').value = item.wsPrice || '';
         $id('invWsMin').value = item.wsMin || '';
-        document.querySelector('[name="invCat"][value="' + item.cat + '"]').checked = true;
+        $all('[name="invCat"]').forEach(function (box) {
+            box.checked = item.cat === 'Both' || item.cat === box.value; // check both boxes if the item is in both categories
+        });
     }
     $id('invPreview').innerHTML = (item && item.photo) ? '<img src="' + esc(item.photo) + '" alt="">' : '<i class="bi bi-upload"></i>';
-    $id('invCatHint').textContent = item ? item.cat : 'Retail';
+    syncCatFields(); // make sure the category hint matches the checked boxes
     modal('invFormModal').show();
 }
+
+// Show the Price field for Retail and the wholesale fields for Wholesale
+function selectedCats() {
+    return Array.prototype.filter.call($all('[name="invCat"]'), function (b) { return b.checked; })
+        .map(function (b) { return b.value; });
+}
+function syncCatFields() {
+    const cats = selectedCats();
+    $id('invRetailCol').hidden = cats.indexOf('Retail') === -1;
+    $id('invWsWrap').hidden = cats.indexOf('Wholesale') === -1;
+    $id('invCatHint').textContent = cats.length ? cats.join(' + ') : 'no category';
+}
+
 $id('invAddBtn').addEventListener('click', function () { openItemForm(null); });
 $id('invEditBtn').addEventListener('click', function () {
     const item = current;
@@ -1081,7 +1114,12 @@ $id('invEditBtn').addEventListener('click', function () {
 });
 $id('invForm').addEventListener('change', function (event) {
     if (event.target.name === 'invCat') {
-        $id('invCatHint').textContent = event.target.value;
+        // At least one category must stay selected: if the person unticks the
+        // last one, tick it again
+        if (selectedCats().length === 0) {
+            event.target.checked = true;
+        }
+        syncCatFields();
     }
 });
 $id('invFile').addEventListener('change', function (event) {
@@ -1101,12 +1139,18 @@ $id('invFile').addEventListener('change', function (event) {
 });
 $id('invForm').addEventListener('submit', async function (event) {
     event.preventDefault();
+    // The form is validated on the server, so we just check that at least one category is selected
+    const cats = selectedCats();
+    const isRetail = cats.indexOf('Retail') !== -1;
+    const isWholesale = cats.indexOf('Wholesale') !== -1;
     // The server checks everything and sends back a message if something is wrong
     const form = {
-        name: $id('invName').value, model: $id('invModel').value, price: $id('invPrice').value,
+        name: $id('invName').value, model: $id('invModel').value,
+        // a wholesale-only item has no retail price, so its wholesale price is used
+        price: isRetail ? $id('invPrice').value : $id('invWsPrice').value,
         disc: $id('invDisc').value || 0, stock: $id('invStock').value, warranty: $id('invWarranty').value,
-        wsPrice: $id('invWsPrice').value, wsMin: $id('invWsMin').value,
-        cat: document.querySelector('[name="invCat"]:checked').value
+        wsPrice: isWholesale ? $id('invWsPrice').value : '', wsMin: isWholesale ? $id('invWsMin').value : '',
+        cat: isRetail && isWholesale ? 'Both' : cats[0]
     };
     if (photoChanged) {
         form.photo = newPhoto;
@@ -1198,7 +1242,7 @@ function renderPosProducts() {
     let html = '';
     for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        if (posFilter !== 'All' && item.cat !== posFilter) {
+        if (!inCat(item, posFilter)) { //skips items not in category
             continue;
         }
         const words = (item.name + ' ' + item.model + ' ' + item.eqm + ' ' + item.tierId).toLowerCase();
@@ -1209,7 +1253,7 @@ function renderPosProducts() {
         html = html + '<button type="button" class="pos-card" data-id="' + item.item_id + '"' + (item.stock ? '' : ' disabled') + '>' +
             '<span class="inv-photo">' + photoHtml(item) + (item.disc ? '<span class="inv-off">' + item.disc + '% off</span>' : '') +
             (inCart(item.item_id) ? '<span class="pos-in">' + inCart(item.item_id) + ' in order</span>' : '') + '</span>' +
-            '<span class="pos-info"><span class="pos-badges"><span class="pos-tag ' + item.cat.toLowerCase() + '">' + item.cat + '</span>' +
+            '<span class="pos-info"><span class="pos-badges">' + posTags(item) + // the stock status badge
             (st[1] === 'low' ? '<span class="inv-status low">Low stock</span>' : '') + '</span>' +
             '<span class="pos-name">' + esc(item.name) + '</span><span class="pos-meta">Model #: ' + esc(item.model) + '</span>' +
             '<span class="pos-price">' + peso(item.price) + '</span>' +
@@ -1244,15 +1288,17 @@ function renderCart() {
         let wholesaleNote = '';
         if (item.wsMin) {
             wholesaleNote = qty >= item.wsMin ? 'Wholesale price applied: ' + peso(item.wsPrice) + ' each'
-                                              : 'Wholesale ' + peso(item.wsPrice) + ' each from ' + item.wsMin;
+                : 'Wholesale ' + peso(item.wsPrice) + ' each from ' + item.wsMin;
         }
         html = html + '<li data-id="' + item.item_id + '"><div class="pos-line-name"><b>' + esc(item.name) + '</b>' +
             '<small>Model #: ' + esc(item.model) + ' · ' + item.eqm + (item.disc ? ' · ' + item.disc + '% off' : '') + '</small>' +
             (item.warranty ? '<small class="pos-war"><i class="bi bi-shield-check" aria-hidden="true"></i> ' + warLabel(item.warranty) + ' warranty</small>' : '') +
             (wholesaleNote ? '<small>' + wholesaleNote + '</small>' : '') +
             (st[1] === 'low' ? '<span class="inv-status low">Low stock: ' + item.stock + ' left</span>' : '') + '</div>' +
-            '<div class="pos-qty"><button type="button" data-act="minus" aria-label="Less">−</button><span>' + qty +
-            '</span><button type="button" data-act="plus" aria-label="More">+</button></div>' +
+            // able to type qty with plus and minus buttons
+            '<div class="pos-qty"><button type="button" data-act="minus" aria-label="Less">−</button>' +
+            '<input type="number" class="pos-qty-input" value="' + qty + '" min="1" max="' + item.stock + '" inputmode="numeric" aria-label="Quantity for ' + esc(item.name) + '">' +
+            '<button type="button" data-act="plus" aria-label="More">+</button></div>' +
             '<div class="pos-line-end"><b>' + peso(lineNet(item, qty)) + '</b><button type="button" data-act="remove">Remove</button></div></li>';
     }
     $id('posLines').innerHTML = html || '<li class="pos-empty">Tap a product to add it.</li>';
@@ -1339,26 +1385,46 @@ $id('posPills').addEventListener('click', function (event) {
     $all('button', $id('posPills')).forEach(function (b) { b.setAttribute('aria-pressed', b === pill); });
     renderPosProducts();
 });
-$id('posLines').addEventListener('click', function (event) {
-    const button = event.target.closest('[data-act]');
-    if (!button) {
+
+//Updates or removes cart items via buttons and typed quantities.
+$id('posLines').addEventListener('change', function (event) {
+    const input = event.target.closest('.pos-qty-input');
+    if (!input) {
         return;
     }
-    const itemId = Number(button.closest('li').dataset.id);
+    const itemId = Number(input.closest('li').dataset.id);
+    const item = findItem(itemId);
+    if (!item) {
+        return;
+    }
     let line = null;
     for (let i = 0; i < cart.length; i++) {
         if (cart[i].id === itemId) {
             line = cart[i];
         }
     }
-    if (button.dataset.act === 'plus') {
-        addToCart(findItem(itemId));
+    if (!line) {
         return;
     }
-    line.qty = (button.dataset.act === 'remove') ? 0 : line.qty - 1;
-    cart = cart.filter(function (l) { return l.qty > 0; });
-    say($id('posMsg'), '', false);
+    let typed = parseInt(input.value, 10);
+    if (isNaN(typed) || typed < 1) {
+        typed = 1;
+    }
+    if (typed > item.stock) {
+        typed = item.stock;
+        say($id('posMsg'), 'Only ' + item.stock + ' pcs in stock.', true);
+    } else {
+        say($id('posMsg'), '', false);
+    }
+    line.qty = typed;
     renderCart();
+});
+
+$id('posLines').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && event.target.classList.contains('pos-qty-input')) {
+        event.preventDefault();
+        event.target.blur(); // triggers the 'change' event above to update totals
+    }
 });
 $id('posMethods').addEventListener('click', function (event) {
     const button = event.target.closest('button');
@@ -1445,11 +1511,11 @@ $id('posConfirmBtn').addEventListener('click', async function () {
         fillReceipt(receipt);
         fillSuccess(receipt);
         swapModal('posConfirm', function () { modal('posSuccess').show(); });
-        loadItems().then(loadTransactions).then(loadReport).catch(function () {});
+        loadItems().then(loadTransactions).then(loadReport).catch(function () { });
     } catch (error) {
         modal('posConfirm').hide();
         say($id('posMsg'), error.message, true);
-        loadItems().catch(function () {});
+        loadItems().catch(function () { });
     }
     button.disabled = false;
 });
@@ -1546,8 +1612,10 @@ function receiptFromTransactions(orderNo) {
         }
         subtotal = subtotal + t.unit_price * t.qty;
         total = total + t.total;
-        lines.push({ name: t.name, model: t.model, qty: t.qty, unit_price: t.unit_price, discount: t.disc,
-                     line_total: t.total, warranty_months: t.warranty, warranty_end: t.warranty_end });
+        lines.push({
+            name: t.name, model: t.model, qty: t.qty, unit_price: t.unit_price, discount: t.disc,
+            line_total: t.total, warranty_months: t.warranty, warranty_end: t.warranty_end
+        });
     }
     return {
         order_no: orderNo, token: first.token, date: fullDateTime(first.when), cashier: first.staff, method: first.method,
@@ -1709,7 +1777,7 @@ function renderTransactions() {
     const list = [];
     for (let i = 0; i < transactions.length; i++) {
         const t = transactions[i];
-        if (txFilter !== 'All' && t.cat !== txFilter) {
+        if (!inCat(t, txFilter)) { // skips transactions not in category
             continue;
         }
         const words = rowWords(t);
@@ -1750,7 +1818,7 @@ function renderTransactions() {
         }
     }
     let foot = isAdmin() ? 'Showing ' + list.length + ' of ' + transactions.length + ' transactions · Total sales ' + peso(sum)
-                         : 'Showing ' + list.length + ' of ' + transactions.length + ' of your transactions · Your total sales ' + peso(sum);
+        : 'Showing ' + list.length + ' of ' + transactions.length + ' of your transactions · Your total sales ' + peso(sum);
     if (returnedCount > 0) {
         foot = foot + ' (' + returnedCount + ' returned, not counted)';
     }

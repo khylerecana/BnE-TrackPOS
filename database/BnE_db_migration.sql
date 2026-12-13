@@ -17,6 +17,11 @@ UPDATE items SET tier_code = 'RT-' || LPAD(item_id::TEXT, 3, '0') WHERE tier_cod
 -- The PHP code checks that the Model # (sku) is unique, so a deleted item can free its Model #
 ALTER TABLE items DROP CONSTRAINT IF EXISTS items_sku_key;
 
+-- Items: allow the category "Both" (sold as Retail and Wholesale)
+ALTER TABLE items DROP CONSTRAINT IF EXISTS items_price_tier_check;
+ALTER TABLE items ADD CONSTRAINT items_price_tier_check
+    CHECK (price_tier IN ('Regular', 'Retail', 'Wholesale', 'Bulk', 'Both'));
+
 -- Sales: GCash reference number
 ALTER TABLE sales ADD COLUMN IF NOT EXISTS payment_ref VARCHAR(60);
 
