@@ -293,10 +293,10 @@
                     </label>
                 </div>
 
-                <div class="inv-pills" id="posPills" role="group" aria-label="Filter by category">
-                    <button type="button" data-cat="All" aria-pressed="true">All</button>
-                    <button type="button" data-cat="Retail" aria-pressed="false">Retail</button>
-                    <button type="button" data-cat="Wholesale" aria-pressed="false">Wholesale</button>
+                <div class="inv-pills" id="posPills" role="group" aria-label="Show prices">
+                    <button type="button" data-price="All" aria-pressed="true">All</button>
+                    <button type="button" data-price="Retail" aria-pressed="false">Retail</button>
+                    <button type="button" data-price="Wholesale" aria-pressed="false">Wholesale</button>
                 </div>
 
                 <div class="pos-grid" id="posGrid"></div>
@@ -380,11 +380,11 @@
                     aria-label="Search inventory" autocomplete="off">
             </label>
             
-            <!-- Category pills -->
-            <div class="inv-pills" id="invPills" role="group" aria-label="Filter by category">
-                <button type="button" data-cat="All" aria-pressed="true">All</button>
-                <button type="button" data-cat="Retail" aria-pressed="false">Retail</button>
-                <button type="button" data-cat="Wholesale" aria-pressed="false">Wholesale</button>
+            <!-- Price display pills -->
+            <div class="inv-pills" id="invPills" role="group" aria-label="Show prices">
+                <button type="button" data-price="All" aria-pressed="true">All</button>
+                <button type="button" data-price="Retail" aria-pressed="false">Retail</button>
+                <button type="button" data-price="Wholesale" aria-pressed="false">Wholesale</button>
             </div>
 
             <!-- Product grid: 4 per row on desktop -->
@@ -434,10 +434,10 @@
                         placeholder="Search item, model, ID, cashier, date, total or receipt #" autocomplete="off">
                 </div>
                 <div class="col-12 col-lg-auto">
-                    <div class="inv-pills tx-pills" id="txPills" role="group" aria-label="Filter by type">
-                        <button type="button" data-cat="All" aria-pressed="true">All</button>
-                        <button type="button" data-cat="Retail" aria-pressed="false">Retail</button>
-                        <button type="button" data-cat="Wholesale" aria-pressed="false">Wholesale</button>
+                    <div class="inv-pills tx-pills" id="txPills" role="group" aria-label="Show prices">
+                        <button type="button" data-price="All" aria-pressed="true">All</button>
+                        <button type="button" data-price="Retail" aria-pressed="false">Retail</button>
+                        <button type="button" data-price="Wholesale" aria-pressed="false">Wholesale</button>
                     </div>
                 </div>
             </div>
@@ -450,6 +450,7 @@
                             <th scope="col">Equipment</th>
                             <th scope="col">Date and time</th>
                             <th scope="col" data-access="admin">Cashier / Admin</th>
+                            <th scope="col">Current prices</th>
                             <th scope="col" class="tx-r">Total</th>
                             <th scope="col"><span class="visually-hidden">Actions</span></th>
                         </tr>
@@ -693,9 +694,9 @@
                     <p class="inv-hint">Shows as <span id="invCatHint">Retail</span> badge(s) on the item.</p>
 
                     <div class="row g-2">
-                        <div class="col-4" id="invRetailCol"> <!--Column ID when retails is selected-->
-                            <label class="field-label" for="invPrice">Price (₱)</label>
-                            <input class="field-input" type="number" id="invPrice" min="0" step="0.01"
+                        <div class="col-4">
+                            <label class="field-label" for="invPrice">Retail price (₱)</label>
+                            <input class="field-input" type="number" id="invPrice" min="0.01" step="0.01"
                                 placeholder="0.00">
                         </div>
                         <div class="col-4">
@@ -709,12 +710,12 @@
                     </div>
 
                     <!--Wrap the wholesale fields-->
-                    <div id="invWsWrap" hidden>
+                    <div>
                         <div class="row g-2">
                             <div class="col-6">
                                 <label class="field-label" for="invWsPrice">Wholesale price (₱ each)</label>
-                                <input class="field-input" type="number" id="invWsPrice" min="0" step="0.01"
-                                    placeholder="Optional">
+                                <input class="field-input" type="number" id="invWsPrice" min="0.01" step="0.01"
+                                    placeholder="0.00">
                             </div>
                             <div class="col-6">
                                 <label class="field-label" for="invWsMin">Wholesale from (qty)</label>
@@ -722,8 +723,7 @@
                                     placeholder="e.g. 50">
                             </div>
                         </div>
-                        <p class="inv-hint">Buyers who take at least this quantity pay the wholesale price for each
-                            unit. Leave both blank if there is none.</p>
+                        <p class="inv-hint">The wholesale price applies in POS when the quantity reaches this minimum.</p>
                     </div>
                     <label class="field-label" for="invWarranty">Warranty (days, optional)</label>
                     <input class="field-input" type="number" id="invWarranty" min="0" step="1" placeholder="e.g. 365">

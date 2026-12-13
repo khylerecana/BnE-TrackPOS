@@ -16,10 +16,6 @@ function fail($message, $code = 404) {
     sendJson(["success" => false, "message" => $message], $code);
 }
 
-// The columns we send to the browser. (Friendly short names are used on the screen.)
-$ITEM_COLUMNS = "item_id, sku, item_name, price_tier, tier_code, retail_price, wholesale_price,
-                 wholesale_min_qty, discount_percent, stock_qty, warranty_days, photo_url";
-
 // Turns one database row into the shape the screen uses.
 function makeItem($row) {
     $item = [];
@@ -30,18 +26,16 @@ function makeItem($row) {
     $item['name'] = $row['item_name'];
     $item['cat'] = $row['price_tier'];
     $item['price'] = (float)$row['retail_price'];
+    $item['wsPrice'] = (float)$row['wholesale_price'];
     $item['disc'] = (float)$row['discount_percent'];
     $item['stock'] = (int)$row['stock_qty'];
     $item['warranty'] = (int)$row['warranty_days'];   // warranty is saved in days
     $item['photo'] = $row['photo_url'];
     $item['lastSold'] = null;
 
-    // Wholesale price and minimum quantity are only sent if they are valid (the wholesale price is lower than the retail price, or the item is wholesale-only).
     $item['wsMin'] = 0;
-    $item['wsPrice'] = 0;
-        if ($row['wholesale_min_qty'] !== null && ((float)$row['wholesale_price'] < (float)$row['retail_price'] || $row['price_tier'] === 'Wholesale')) {
+    if ($row['wholesale_min_qty'] !== null) {
         $item['wsMin'] = (int)$row['wholesale_min_qty'];
-        $item['wsPrice'] = (float)$row['wholesale_price'];
     }
     return $item;
 }
@@ -136,24 +130,19 @@ function checkItemForm($pdo, $in, $current) {
     } elseif ($sameModel) {
         $error = 'Model # ' . $sameModel['sku'] . ' already belongs to ' . $sameModel['item_name'] . '.';
     } elseif ($price <= 0) {
-        $error = 'Enter a price above 0.';
+        $error = 'Enter a retail price above 0.';
     } elseif ($disc < 0 || $disc > 100) {
         $error = 'Discount must be 0 to 100.';
     } elseif ($stock === '' || !ctype_digit((string)$stock)) {
         $error = 'Enter a valid stock count.';
     } elseif (!ctype_digit((string)$warranty)) {
         $error = 'Enter warranty in whole days (0 = no warranty).';
-    } elseif (($wsPrice > 0) !== ($wsMin > 0)) {
-        $error = 'Enter both the wholesale price and the quantity, or leave both blank.';
+    } elseif ($wsPrice <= 0) {
+        $error = 'Enter a wholesale price above 0.';
     } elseif ($wsMin > 0 && ($wsMin < 2 || $wsMin != floor($wsMin))) {
         $error = 'Wholesale quantity must be a whole number, 2 or more.';
-    } elseif ($wsPrice > 0 && $cat !== 'Wholesale' && $wsPrice >= $price) {
-        // wholesale-only items have no separate retail price, so they skip this rule
-        $error = 'Wholesale price must be lower than the regular price.';
     } elseif ($cat !== 'Retail' && $cat !== 'Wholesale' && $cat !== 'Both') {
         $error = 'Choose Retail, Wholesale or Both.';
-    } elseif ($cat !== 'Retail' && !($wsPrice > 0)) {
-        $error = 'Enter the wholesale price and quantity.';
     }
     if ($error !== '') {
         reject($pdo, 'Inventory', $action, "Could not save $who: $error", $error);
@@ -237,22 +226,18 @@ if ($method === 'POST') {
     $f = checkItemForm($pdo, getJsonInput(), null);
 
     $pdo->beginTransaction();
-    $sql = "INSERT INTO items (sku, item_name, price_tier, tier_code, regular_price, retail_price, wholesale_price, bulk_price,
+    $sql = "INSERT INTO items (sku, item_name, price_tier, tier_code, retail_price, wholesale_price,
                                wholesale_min_qty, discount_percent, stock_qty, warranty_days, photo_url)
-            VALUES (:sku, :name, :cat, :tier, :price, :price, :ws, :ws, :wsmin, :disc, :stock, :wd, :photo)
+            VALUES (:sku, :name, :cat, :tier, :price, :ws, :wsmin, :disc, :stock, :wd, :photo)
             RETURNING item_id";
     $stmt = $pdo->prepare($sql);
-    $wholesale = $f['price'];
-    if ($f['wsPrice'] > 0) {
-        $wholesale = $f['wsPrice'];
-    }
     $wsMin = null;
     if ($f['wsMin'] > 0) {
         $wsMin = $f['wsMin'];
     }
     $stmt->execute([
         ':sku' => $f['model'], ':name' => $f['name'], ':cat' => $f['cat'], ':tier' => nextTierCode($pdo, $f['cat']),
-        ':price' => $f['price'], ':ws' => $wholesale, ':wsmin' => $wsMin, ':disc' => $f['disc'], ':stock' => $f['stock'],
+        ':price' => $f['price'], ':ws' => $f['wsPrice'], ':wsmin' => $wsMin, ':disc' => $f['disc'], ':stock' => $f['stock'],
         ':wd' => $f['warranty'], ':photo' => $f['photo']
     ]);
     $newId = (int)$stmt->fetchColumn();
@@ -323,10 +308,6 @@ if ($method === 'PUT') {
     if ($f['cat'] !== $current['cat']) {
         $tierCode = nextTierCode($pdo, $f['cat']); // a new category gets a new tier code
     }
-    $wholesale = $f['price'];
-    if ($f['wsPrice'] > 0) {
-        $wholesale = $f['wsPrice'];
-    }
     $wsMin = null;
     if ($f['wsMin'] > 0) {
         $wsMin = $f['wsMin'];
@@ -334,13 +315,13 @@ if ($method === 'PUT') {
 
     $pdo->beginTransaction();
     $sql = "UPDATE items SET sku = :sku, item_name = :name, price_tier = :cat, tier_code = :tier,
-                   regular_price = :price, retail_price = :price, wholesale_price = :ws, bulk_price = :ws,
+                   retail_price = :price, wholesale_price = :ws,
                    wholesale_min_qty = :wsmin, discount_percent = :disc, stock_qty = :stock,
                    warranty_days = :wd, photo_url = :photo, updated_at = NOW()
             WHERE item_id = :id";
     $pdo->prepare($sql)->execute([
         ':sku' => $f['model'], ':name' => $f['name'], ':cat' => $f['cat'], ':tier' => $tierCode, ':price' => $f['price'],
-        ':ws' => $wholesale, ':wsmin' => $wsMin, ':disc' => $f['disc'], ':stock' => $f['stock'],
+        ':ws' => $f['wsPrice'], ':wsmin' => $wsMin, ':disc' => $f['disc'], ':stock' => $f['stock'],
         ':wd' => $f['warranty'], ':photo' => $f['photo'], ':id' => $id
     ]);
     if ($f['stock'] !== $current['stock']) {
@@ -360,13 +341,13 @@ if ($method === 'PUT') {
     if ($f['warranty'] > 0) {
         $newWarranty = warrantyLabel($f['warranty']);
     }
-    $oldWs = 'None';
+    $oldWs = money($current['wsPrice']);
     if ($current['wsMin'] > 0) {
-        $oldWs = money($current['wsPrice']) . ' each from ' . $current['wsMin'];
+        $oldWs .= ' each from ' . $current['wsMin'];
     }
-    $newWs = 'None';
+    $newWs = money($f['wsPrice']);
     if ($f['wsMin'] > 0) {
-        $newWs = money($f['wsPrice']) . ' each from ' . $f['wsMin'];
+        $newWs .= ' each from ' . $f['wsMin'];
     }
     $oldPhoto = $current['photo'] ? 'Photo' : 'No photo';
     $newPhoto = $oldPhoto;
@@ -377,7 +358,7 @@ if ($method === 'PUT') {
         ['name', $current['name'], $f['name']],
         ['model #', $current['model'], $f['model']],
         ['category', $current['cat'], $f['cat']],
-        ['price', money($current['price']), money($f['price'])],
+        ['retail price', money($current['price']), money($f['price'])],
         ['discount', $current['disc'] . '%', $f['disc'] . '%'],
         ['stock', $current['stock'] . ' pcs', $f['stock'] . ' pcs'],
         ['warranty', $oldWarranty, $newWarranty],

@@ -896,10 +896,6 @@ let editing = null;       // the item being edited (null = adding a new one)
 let newPhoto = '';        // the photo chosen in the form
 let photoChanged = false;
 
-// An item's category is 'Retail', 'Wholesale' or 'Both'
-function inCat(item, filter) {
-    return filter === 'All' || item.cat === filter || item.cat === 'Both';
-}
 function catTags(item) {
     if (item.cat === 'Both') {
         return '<span class="inv-tag">Retail</span><span class="inv-tag">Wholesale</span>';
@@ -913,6 +909,17 @@ function posTags(item) {
 function badges(item) {
     const st = stockStatus(item);
     return catTags(item) + '<span class="inv-status ' + st[1] + '">' + st[0] + '</span>';
+}
+
+function priceView(item, filter, className) {
+    const prices = [];
+    if (filter !== 'Wholesale') {
+        prices.push('<span><small>Retail</small><b>' + peso(item.price) + '</b></span>');
+    }
+    if (filter !== 'Retail') {
+        prices.push('<span><small>Wholesale</small><b>' + peso(item.wsPrice) + '</b></span>');
+    }
+    return '<span class="price-view ' + className + '">' + prices.join('') + '</span>';
 }
 
 function renderInventory() {
@@ -938,19 +945,16 @@ function renderInventory() {
     const search = $id('invSearch').value.trim().toLowerCase();
     for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        if (!inCat(item, invFilter)) { // skip items not in the selected category
-            continue;
-        }
         // skip items that do not match the search box (name, model, equipment ID, tier ID)
         const words = (item.name + ' ' + item.model + ' ' + item.eqm + ' ' + (item.tierId || '')).toLowerCase();
         if (search !== '' && words.indexOf(search) === -1) {
             continue;
         }
-            html = html + '<div class="col"><article class="inv-card"><div class="inv-photo">' + photoHtml(item) +
+        html = html + '<div class="col"><article class="inv-card"><div class="inv-photo">' + photoHtml(item) +
             (item.disc ? '<span class="inv-off">' + item.disc + '% off</span>' : '') + '</div><div class="inv-info">' +
             '<div class="d-flex justify-content-between gap-2">' + badges(item) + '</div><h2>' + esc(item.name) + '</h2>' +
             '<p class="inv-sku">' + item.eqm + ' | ' + item.tierId + '</p><p class="inv-hint inv-model">Model #: ' + esc(item.model) + '</p>' +
-            '<p class="inv-price">' + peso(item.price) + '</p><p class="inv-hint">Stock: ' + item.stock + ' pcs</p>' +
+            priceView(item, invFilter, 'inv-price') + '<p class="inv-hint">Stock: ' + item.stock + ' pcs</p>' +
             (item.wsMin ? '<p class="inv-hint">Wholesale ' + peso(item.wsPrice) + ' each from ' + item.wsMin + ' pcs</p>' : '') +
             '<button type="button" class="btn inv-btn-line w-100" data-id="' + item.item_id + '">View details</button></div></article></div>';
     }
@@ -960,13 +964,13 @@ function renderInventory() {
     $id('invGrid').innerHTML = html;
 }
 
-// Category pills (All / Retail / Wholesale)
+// Price display pills (All / Retail / Wholesale)
 $id('invPills').addEventListener('click', function (event) {
-    const pill = event.target.closest('[data-cat]');
+    const pill = event.target.closest('[data-price]');
     if (!pill) {
         return;
     }
-    invFilter = pill.dataset.cat;
+    invFilter = pill.dataset.price;
     $all('button', $id('invPills')).forEach(function (b) { b.setAttribute('aria-pressed', b === pill); });
     renderInventory();
 });
@@ -995,14 +999,12 @@ function renderDetails() {
     $id('invDSku').textContent = item.eqm + ' | ' + item.tierId;
     const facts = [
         ['Model #', esc(item.model), ''],
-        ['Price', peso(item.price), ''],
+        ['Retail price', peso(item.price), ''],
+        ['Wholesale price', peso(item.wsPrice), item.wsMin ? 'Each from ' + item.wsMin + ' pcs' : ''],
         ['Discount', item.disc ? item.disc + '% off, ' + peso(item.price * (1 - item.disc / 100)) : 'None', ''],
         ['Stock now (live)', item.stock + ' pcs', ''],
         ['Warranty', item.warranty ? warLabel(item.warranty) : 'No warranty', ''],
     ];
-    if (item.wsMin) {
-        facts.push(['Wholesale price', peso(item.wsPrice) + ' each from ' + item.wsMin + ' pcs', '']);
-    }
     let html = '';
     for (let i = 0; i < facts.length; i++) {
         html = html + '<div class="col"><div class="inv-box h-100"><small>' + facts[i][0] + '</small><b>' + facts[i][1] + '</b>' +
@@ -1108,7 +1110,7 @@ function openItemForm(item) {
         });
     }
     $id('invPreview').innerHTML = (item && item.photo) ? '<img src="' + esc(item.photo) + '" alt="">' : '<i class="bi bi-upload"></i>';
-    syncCatFields(); // make sure the category hint matches the checked boxes
+    syncCatHint(); // make sure the category hint matches the checked boxes
     showWarrantyHint();
     modal('invFormModal').show();
 }
@@ -1120,15 +1122,13 @@ function showWarrantyHint() {
 }
 $id('invWarranty').addEventListener('input', showWarrantyHint);
 
-// Show the Price field for Retail and the wholesale fields for Wholesale
+// Product prices are always recorded for both retail and wholesale.
 function selectedCats() {
     return Array.prototype.filter.call($all('[name="invCat"]'), function (b) { return b.checked; })
         .map(function (b) { return b.value; });
 }
-function syncCatFields() {
+function syncCatHint() {
     const cats = selectedCats();
-    $id('invRetailCol').hidden = cats.indexOf('Retail') === -1;
-    $id('invWsWrap').hidden = cats.indexOf('Wholesale') === -1;
     $id('invCatHint').textContent = cats.length ? cats.join(' + ') : 'no category';
 }
 
@@ -1144,7 +1144,7 @@ $id('invForm').addEventListener('change', function (event) {
         if (selectedCats().length === 0) {
             event.target.checked = true;
         }
-        syncCatFields();
+        syncCatHint();
     }
 });
 $id('invFile').addEventListener('change', function (event) {
@@ -1171,10 +1171,9 @@ $id('invForm').addEventListener('submit', async function (event) {
     // The server checks everything and sends back a message if something is wrong
     const form = {
         name: $id('invName').value, model: $id('invModel').value,
-        // a wholesale-only item has no retail price, so its wholesale price is used
-        price: isRetail ? $id('invPrice').value : $id('invWsPrice').value,
+        price: $id('invPrice').value,
         disc: $id('invDisc').value || 0, stock: $id('invStock').value, warranty: $id('invWarranty').value,
-        wsPrice: isWholesale ? $id('invWsPrice').value : '', wsMin: isWholesale ? $id('invWsMin').value : '',
+        wsPrice: $id('invWsPrice').value, wsMin: $id('invWsMin').value,
         cat: isRetail && isWholesale ? 'Both' : cats[0]
     };
     if (photoChanged) {
@@ -1267,9 +1266,6 @@ function renderPosProducts() {
     let html = '';
     for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        if (!inCat(item, posFilter)) { //skips items not in category
-            continue;
-        }
         const words = (item.name + ' ' + item.model + ' ' + item.eqm + ' ' + item.tierId).toLowerCase();
         if (search !== '' && words.indexOf(search) === -1) {
             continue;
@@ -1281,7 +1277,7 @@ function renderPosProducts() {
             '<span class="pos-info"><span class="pos-badges">' + posTags(item) + // the stock status badge
             (st[1] === 'low' ? '<span class="inv-status low">Low stock</span>' : '') + '</span>' +
             '<span class="pos-name">' + esc(item.name) + '</span><span class="pos-meta">Model #: ' + esc(item.model) + '</span>' +
-            '<span class="pos-price">' + peso(item.price) + '</span>' +
+            priceView(item, posFilter, 'pos-price') +
             (item.wsMin ? '<span class="pos-meta">Wholesale ' + peso(item.wsPrice) + ' each from ' + item.wsMin + ' pcs</span>' : '') +
             (item.warranty ? '<span class="pos-meta pos-war"><i class="bi bi-shield-check" aria-hidden="true"></i> ' + warLabel(item.warranty) + ' warranty</span>' : '') +
             '<span class="pos-stock ' + st[1] + '">' + (item.stock ? 'Stock: ' + item.stock + ' pcs' : 'Out of stock') + '</span></span></button>';
@@ -1406,7 +1402,7 @@ $id('posPills').addEventListener('click', function (event) {
     if (!pill) {
         return;
     }
-    posFilter = pill.dataset.cat;
+    posFilter = pill.dataset.price;
     $all('button', $id('posPills')).forEach(function (b) { b.setAttribute('aria-pressed', b === pill); });
     renderPosProducts();
 });
@@ -1825,9 +1821,6 @@ function renderTransactions() {
     const list = [];
     for (let i = 0; i < transactions.length; i++) {
         const t = transactions[i];
-        if (!inCat(t, txFilter)) { // skips transactions not in category
-            continue;
-        }
         const words = rowWords(t);
         let matches = true;
         for (let j = 0; j < terms.length; j++) {
@@ -1849,11 +1842,12 @@ function renderTransactions() {
             '<td>' + shortDate(t.when) + '<small class="tx-mute">' + clockTime(t.when) + '</small></td>' +
             '<td data-access="admin"><div class="emp-who"><span class="emp-av tx-av">' + esc(initials(t.staff)) + '</span><div><strong>' + esc(t.staff) +
             '</strong><span class="tx-role ' + t.role.toLowerCase() + '">' + t.role + '</span></div></div></td>' +
+            '<td>' + priceView({ price: t.retail_price, wsPrice: t.wholesale_price }, txFilter, 'tx-price') + '</td>' +
             '<td class="tx-r tx-total">' + peso(t.total) + '</td>' +
             '<td><div class="emp-actions"><button type="button" class="btn inv-btn-line" data-act="view">View details</button>' +
             '<button type="button" class="btn inv-btn-line" data-act="return"' + (check.ok ? '' : ' disabled title="' + check.why + '"') + '>Return</button></div></td></tr>';
     }
-    $id('txRows').innerHTML = html || '<tr><td colspan="5" class="emp-empty">No transactions found.</td></tr>';
+    $id('txRows').innerHTML = html || '<tr><td colspan="6" class="emp-empty">No transactions found.</td></tr>';
 
     // the footer: returned sales are not counted
     let sum = 0;
@@ -1878,7 +1872,7 @@ $id('txPills').addEventListener('click', function (event) {
     if (!pill) {
         return;
     }
-    txFilter = pill.dataset.cat;
+    txFilter = pill.dataset.price;
     $all('button', $id('txPills')).forEach(function (b) { b.setAttribute('aria-pressed', b === pill); });
     renderTransactions();
 });

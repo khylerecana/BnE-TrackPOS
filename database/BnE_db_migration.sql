@@ -19,8 +19,19 @@ ALTER TABLE items DROP CONSTRAINT IF EXISTS items_sku_key;
 
 -- Items: allow the category "Both" (sold as Retail and Wholesale)
 ALTER TABLE items DROP CONSTRAINT IF EXISTS items_price_tier_check;
+UPDATE items SET price_tier = 'Both' WHERE price_tier IN ('Regular', 'Bulk');
+ALTER TABLE items ALTER COLUMN price_tier SET DEFAULT 'Retail';
 ALTER TABLE items ADD CONSTRAINT items_price_tier_check
-    CHECK (price_tier IN ('Regular', 'Retail', 'Wholesale', 'Bulk', 'Both'));
+    CHECK (price_tier IN ('Retail', 'Wholesale', 'Both'));
+ALTER TABLE items DROP COLUMN IF EXISTS regular_price;
+ALTER TABLE items DROP COLUMN IF EXISTS bulk_price;
+
+-- Keep historical sale tiers aligned with the two supported prices.
+ALTER TABLE sale_items DROP CONSTRAINT IF EXISTS sale_items_price_tier_check;
+UPDATE sale_items SET price_tier = 'Retail' WHERE price_tier = 'Regular';
+UPDATE sale_items SET price_tier = 'Wholesale' WHERE price_tier = 'Bulk';
+ALTER TABLE sale_items ADD CONSTRAINT sale_items_price_tier_check
+    CHECK (price_tier IN ('Retail', 'Wholesale'));
 
 -- Sales: GCash reference number
 ALTER TABLE sales ADD COLUMN IF NOT EXISTS payment_ref VARCHAR(60);

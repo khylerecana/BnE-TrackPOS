@@ -1457,8 +1457,28 @@ body.session-checking .screen {
 }
 
 .inv-price {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
     margin: auto 0 0;
     font-size: 1.35rem;
+}
+
+.price-view > span {
+    display: flex;
+    flex-direction: column;
+}
+
+.price-view small {
+    color: var(--muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 500;
+}
+
+.price-view b {
+    font-weight: 400;
+    white-space: nowrap;
 }
 
 .inv-hint {
@@ -2011,11 +2031,6 @@ body.session-checking .screen {
     font-weight: 600;
 }
 
-.tx-tag.regular {
-    background: #D6EADB;
-    color: #1E6B3A;
-}
-
 .tx-tag.retail {
     background: #DCE8F7;
     color: #24497A;
@@ -2474,12 +2489,6 @@ td .tx-status.refused {
     font-weight: 600;
 }
 
-.pos-tag.regular {
-    background: #D6EADB;
-    border-color: #D6EADB;
-    color: var(--ok);
-}
-
 .pos-tag.wholesale {
     background: #F8E0BC;
     border-color: #F8E0BC;
@@ -2492,8 +2501,15 @@ td .tx-status.refused {
 }
 
 .pos-price {
+    display: flex;
+    gap: 12px;
     font-family: 'Cal Sans', 'Inter', sans-serif;
     font-size: 1.3rem;
+}
+
+.tx-price {
+    display: flex;
+    gap: 10px;
 }
 
 .pos-stock {

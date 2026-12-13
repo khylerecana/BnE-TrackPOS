@@ -24,17 +24,15 @@ CREATE TABLE employee_sessions (
     attendance_label VARCHAR(20) CHECK (attendance_label IN ('Early', 'On time', 'Late', 'O.T.'))
 );
 
--- 3. Inventory Items (with Regular, Retail, Wholesale, and Bulk prices)
+-- 3. Inventory Items (with retail and wholesale prices)
 CREATE TABLE items (
     item_id SERIAL PRIMARY KEY,
     sku VARCHAR(50) UNIQUE NOT NULL,
     item_name VARCHAR(120) NOT NULL,
-        price_tier VARCHAR(20) NOT NULL DEFAULT 'Regular'
-        CHECK (price_tier IN ('Regular', 'Retail', 'Wholesale', 'Bulk', 'Both')),
-    regular_price NUMERIC(12, 2) NOT NULL CHECK (regular_price > 0),
+        price_tier VARCHAR(20) NOT NULL DEFAULT 'Retail'
+        CHECK (price_tier IN ('Retail', 'Wholesale', 'Both')),
     retail_price NUMERIC(12, 2) NOT NULL CHECK (retail_price > 0),
     wholesale_price NUMERIC(12, 2) NOT NULL CHECK (wholesale_price > 0),
-    bulk_price NUMERIC(12, 2) NOT NULL CHECK (bulk_price > 0),
     discount_percent NUMERIC(5, 2) NOT NULL DEFAULT 0 CHECK (discount_percent >= 0 AND discount_percent <= 100),
     stock_qty INT NOT NULL DEFAULT 0 CHECK (stock_qty >= 0),
     low_stock_threshold INT NOT NULL DEFAULT 10 CHECK (low_stock_threshold >= 0), -- It sets the low-stock limit to 10 by default.
@@ -66,7 +64,7 @@ CREATE TABLE sale_items (
     sale_item_id SERIAL PRIMARY KEY,
     sale_id INT NOT NULL REFERENCES sales(sale_id) ON DELETE CASCADE,
     item_id INT NOT NULL REFERENCES items(item_id),
-    price_tier VARCHAR(20) NOT NULL CHECK (price_tier IN ('Regular', 'Retail', 'Wholesale', 'Bulk')),
+    price_tier VARCHAR(20) NOT NULL CHECK (price_tier IN ('Retail', 'Wholesale')),
     quantity INT NOT NULL CHECK (quantity > 0),
     unit_price NUMERIC(12, 2) NOT NULL CHECK (unit_price > 0),
     line_total NUMERIC(12, 2) NOT NULL CHECK (line_total >= 0),

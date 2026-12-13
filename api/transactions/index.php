@@ -54,7 +54,7 @@ $user = requireLogin();
 
 $sql = "SELECT si.sale_item_id, s.sale_id, s.receipt_no, s.receipt_token, s.created_at, s.payment_method, s.payment_ref,
                s.amount_received, s.change_amount,
-               i.item_id, i.item_name, i.sku, i.tier_code,
+               i.item_id, i.item_name, i.sku, i.tier_code, i.retail_price, i.wholesale_price,
                si.price_tier, si.quantity, si.unit_price, si.discount_percent, si.line_total, si.warranty_duration_days, si.warranty_end,
                e.full_name AS staff_name, e.role AS staff_role,
                r.outcome, r.reason, r.returned_at, r.restock_item, rb.full_name AS checked_by, rb.role AS checked_by_role
@@ -80,6 +80,7 @@ foreach ($stmt->fetchAll() as $row) {
         'when' => $row['created_at'], 'item_id' => (int)$row['item_id'], 'name' => $row['item_name'], 'model' => $row['sku'],
         'eqm' => 'EQM-' . str_pad($row['item_id'], 3, '0', STR_PAD_LEFT), 'tierId' => $row['tier_code'],
         'cat' => $row['price_tier'], 'qty' => (int)$row['quantity'], 'unit_price' => (float)$row['unit_price'],
+        'retail_price' => (float)$row['retail_price'], 'wholesale_price' => (float)$row['wholesale_price'],
         'disc' => (float)$row['discount_percent'], 'total' => (float)$row['line_total'],
         'warranty' => (int)$row['warranty_duration_days'], 'warranty_end' => $row['warranty_end'],
         'staff' => $row['staff_name'], 'role' => $row['staff_role'],

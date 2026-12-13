@@ -12,8 +12,8 @@ psql -U postgres -c "CREATE DATABASE bne_db;"
 psql -U postgres -d bne_db -f database/BnE_db_queries.sql
 psql -U postgres -d bne_db -f database/BnE_db_migration.sql
 ```
-Run the two .sql files in this order. The migration only adds the extra columns the screens need,
-and it is safe to run again.
+Run the two .sql files in this order. The migration adds the extra columns the screens need,
+updates price constraints and removes the replaced legacy price columns. It is safe to run again.
 
 ## 2. Create the first admin and run the app
 Open a terminal in this folder:
@@ -31,7 +31,8 @@ Add cashiers on the Employee page (Admin only).
 
 ## Rules built into the app
 * Prices include 12% VAT. The server works out every price, discount, VAT and change (the browser cannot change them).
-* Wholesale price is used when the quantity reaches the item's minimum; the item discount is taken off after that.
+* Every product has a retail and wholesale price. POS uses the wholesale price when the quantity reaches the item's minimum; the item discount is taken off after that.
+* The All / Retail / Wholesale controls on POS, Inventory and Transaction show both prices or the selected price for every listed product; they do not filter products or transactions.
 * Warranty is saved in DAYS only (`items.warranty_days`, `sale_items.warranty_duration_days`). The screens show it in easy words:
   365 = 1 year, 150 = 5 months, 30 = 1 month, 7 = 1 week, 3 = 3 days (1 year = 365 days, 1 month = 30 days, 1 week = 7 days;
   any other number stays in days, for example 100 = 100 days).
