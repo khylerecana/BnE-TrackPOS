@@ -102,7 +102,7 @@ INSERT INTO items (
     ('S01C-40W',      'S01C 40W (NL-61SMD-HP)',                  'Both',   850.00,   750.00, 0.00, 50, 10,  730),
     ('S01C-60W',      'S01C 60W (NL-97SMD-HP)',                  'Both',  1000.00,   900.00, 0.00, 50, 10,  730),
     ('S01C-100W',     'S01C 100W (NL-190SMD-HP)',                'Both',  1300.00,  1200.00, 0.00, 50, 10,  730),
-    ('S01C-200W',     'S01C 200W (NL-378SMD-HP)',                'Both',  2200.00,   200.00, 0.00, 50, 10,  730),
+    ('S01C-200W',     'S01C 200W (NL-378SMD-HP)',                'Both',  2200.00,   2000.00, 0.00, 50, 10,  730),
     ('S01C-300W',     'S01C 300W',                               'Both',  3000.00,  2700.00, 0.00, 50, 10,  730),
     ('KKSKY-40W',     'KKSky 40W',                               'Both',   700.00,   600.00, 0.00, 50, 10,  730),
     ('KKSKY-60W',     'KKSky 60W',                               'Both',   850.00,   750.00, 0.00, 50, 10,  730),
@@ -118,7 +118,7 @@ INSERT INTO items (
     ('JSL-12V150AH',  'JSL - 12V 150Ah',                         'Both',  5500.00,  5000.00, 0.00, 50, 10,  365),
     ('BOS-128V50AH',  'Bosca - 12.8V 50Ah',                      'Both',  6500.00,  6000.00, 0.00, 50, 10,  365),
     ('BOS-128V100A',  'Bosca - 12.8V 100Ah',                     'Both', 12000.00, 10000.00, 0.00, 50, 10,  365),
-    ('BOS-128V200A',  'Bosca - 12.8V 200Ah',                     'Both', 1600.00, 14000.00, 0.00, 50, 10,  365),
+    ('BOS-128V200A',  'Bosca - 12.8V 200Ah',                     'Both', 16000.00, 14000.00, 0.00, 50, 10,  365),
     ('JSL-12V100AH',  'JSL - 12V 100Ah',                         'Both',  4000.00,  3500.00, 0.00, 50, 10,  365),
 
     --STREET LIGHT (9 products)
@@ -144,3 +144,22 @@ INSERT INTO items (
     ('BOS-200W',      'Bosca 200W',                              'Both',  3800.00,  3100.00, 0.00, 50, 10, 1825),
     ('BOS-300W',      'Bosca 300W',                              'Both',  4500.00,  4100.00, 0.00, 50, 10, 1825),
     ('BOS-450W',      'Bosca 450W',                              'Both',  6000.00,  5100.00, 0.00, 50, 10, 1825);
+
+-- Random stock
+-- (118 items = 3 to 120 pieces)
+-- 10 below ay low stock na
+UPDATE items i
+SET stock_qty = r.n + 2
+FROM (SELECT item_id, ROW_NUMBER() OVER (ORDER BY random()) AS n
+      FROM items WHERE is_deleted = FALSE) r
+WHERE i.item_id = r.item_id;
+
+-- Random discount
+-- 10 items ay may 10% discount
+UPDATE items SET discount_percent = 0 WHERE is_deleted = FALSE;
+
+UPDATE items SET discount_percent = 10
+WHERE item_id IN (SELECT item_id FROM items
+                  WHERE is_deleted = FALSE
+                  ORDER BY random()
+                  LIMIT 10);

@@ -79,3 +79,18 @@ LEFT JOIN sale_items si ON i.item_id = si.item_id
 LEFT JOIN sales s ON si.sale_id = s.sale_id
 WHERE i.is_deleted = FALSE
 GROUP BY i.item_id, i.sku, i.item_name, i.stock_qty, i.low_stock_threshold;
+
+-- Default admin and cashiers
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+INSERT INTO employees (employee_id, full_name, username, password_hash, role)
+VALUES
+    ('EMP-001', 'Mara Tolentino',   'emp-001', crypt('admin001', gen_salt('bf', 10)), 'Admin'),
+    ('EMP-002', 'Christine Pineda', 'emp-002', crypt('cash0002', gen_salt('bf', 10)), 'Cashier'),
+    ('EMP-003', 'Khyle Recana',     'emp-003', crypt('cash0003', gen_salt('bf', 10)), 'Cashier'),
+    ('EMP-004', 'Emmanuel Managa',  'emp-004', crypt('cash0004', gen_salt('bf', 10)), 'Cashier')
+ON CONFLICT (employee_id) DO UPDATE
+    SET full_name = EXCLUDED.full_name
+    WHERE employees.full_name = employees.employee_id;  -- only replaces a name like "EMP-001"
+
+SELECT setval('employee_id_seq', MAX(SUBSTRING(employee_id FROM 5)::INT)) FROM employees;

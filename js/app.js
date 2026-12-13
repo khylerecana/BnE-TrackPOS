@@ -225,6 +225,10 @@ function delay(fn, ms) {
 let me = null;               // the logged-in employee
 let items = [];              // all products
 let transactions = [];       // all sold lines
+let txPage = 1;              // the page of transactions currently loaded
+let txInfo = { pages: 1, per_page: 50, total: 0, sales: 0, returned: 0 };     // the pagination info from the server
+let txRequest = 0;           // the number of the last transactions request (used to ignore old responses)
+let txTimer = null;          // the timer for the delayed search
 let employees = [];          // all employees (admin)
 let report = null;           // the dashboard numbers
 let nextOrderNo = 1001;
@@ -499,11 +503,25 @@ async function loadItems() {
     lastSync = Date.now();
     drawEverything();
 }
-async function loadTransactions() {
-    const answer = await api.getTransactions();
+function setTransactions(answer) { // updates the transactions and pagination info
     transactions = answer.data;
+    txInfo = answer;
+    txPage = answer.page;
+}
+async function loadTransactions() { // loads the transactions for the current page and search term
+    const mine = ++txRequest;
+    const answer = await api.getTransactions(txPage, $id('txSearch').value.trim());
+    if (mine !== txRequest) {
+        return;   // a newer request replaced this one
+    }
+    setTransactions(answer);
     drawEverything();
 }
+function goToPage(page) { // called when the user clicks a page number
+    txPage = Math.min(Math.max(1, page || 1), txInfo.pages);
+    loadTransactions().catch(function (error) { toast(error.message, true); });
+}
+
 async function loadReport() {
     const answer = await api.getReport();
     report = answer.data;
@@ -512,12 +530,12 @@ async function loadReport() {
 async function loadDashboardData() {
     const answers = await Promise.all([
         api.getItems(),
-        api.getTransactions(),
+        api.getTransactions(txPage, $id('txSearch').value.trim()),
         api.getReport()
     ]);
     items = answers[0].data;
     nextOrderNo = answers[0].next_order_no;
-    transactions = answers[1].data;
+    setTransactions(answers[1]);
     report = answers[2].data;
     lastSync = Date.now();
     drawEverything();
@@ -1631,13 +1649,13 @@ function receiptFromServer(r) {
         subtotal: r.subtotal, discount: r.discount_amount, vat: r.vat_amount, total: r.total_amount, lines: r.lines
     };
 }
-function receiptFromTransactions(orderNo) {
+function receiptFromTransactions(orderNo, rows) { // rows = transactions from the server
     const lines = [];
     let first = null;
     let subtotal = 0;
     let total = 0;
-    for (let i = transactions.length - 1; i >= 0; i--) {
-        const t = transactions[i];
+    for (let i = rows.length - 1; i >= 0; i--) { // reverse order so the first line is the first item sold
+        const t = rows[i]; // t = { order_no, token, when, staff, method, ref, received, change, name, model, qty, unit_price, disc, total, warranty, warranty_end }
         if (t.order_no !== orderNo) {
             continue;
         }
@@ -1805,27 +1823,9 @@ function rowWords(t) {
 }
 
 function renderTransactions() {
-    // every word typed must match something on the row, so "solar liza dec" works
-    const typed = $id('txSearch').value.trim().toLowerCase();
-    const terms = typed === '' ? [] : typed.split(/\s+/);
-    const list = [];
+    let html = '';
     for (let i = 0; i < transactions.length; i++) {
         const t = transactions[i];
-        const words = rowWords(t);
-        let matches = true;
-        for (let j = 0; j < terms.length; j++) {
-            if (words.indexOf(terms[j]) === -1) {
-                matches = false;
-            }
-        }
-        if (matches) {
-            list.push(t);
-        }
-    }
-
-    let html = '';
-    for (let i = 0; i < list.length; i++) {
-        const t = list[i];
         const check = returnCheck(t);
         html = html + '<tr data-id="' + t.id + '"><td class="tx-eq">' + esc(t.name) + '<small class="tx-mute">Model #: ' + esc(t.model) +
             '</small><small class="tx-mute">Receipt #' + t.order_no + '</small></td>' +
@@ -1839,24 +1839,35 @@ function renderTransactions() {
     }
     $id('txRows').innerHTML = html || '<tr><td colspan="6" class="emp-empty">No transactions found.</td></tr>';
 
-    // the footer: returned sales are not counted
-    let sum = 0;
-    let returnedCount = 0;
-    for (let i = 0; i < list.length; i++) {
-        if (isReturned(list[i])) {
-            returnedCount++;
-        } else {
-            sum = sum + list[i].total;
-        }
-    }
-    let foot = isAdmin() ? 'Showing ' + list.length + ' of ' + transactions.length + ' transactions · Total sales ' + peso(sum)
-        : 'Showing ' + list.length + ' of ' + transactions.length + ' of your transactions · Your total sales ' + peso(sum);
-    if (returnedCount > 0) {
-        foot = foot + ' (' + returnedCount + ' returned, not counted)';
+    const first = transactions.length ? (txPage - 1) * txInfo.per_page + 1 : 0;
+    const last = transactions.length ? first + transactions.length - 1 : 0;
+    const range = 'Showing ' + first.toLocaleString() + '–' + last.toLocaleString() + ' of ' + txInfo.total.toLocaleString();
+    let foot = isAdmin() ? range + ' transactions · Total sales ' + peso(txInfo.sales)
+        : range + ' of your transactions · Your total sales ' + peso(txInfo.sales);
+    if (txInfo.returned > 0) {
+        foot = foot + ' (' + txInfo.returned + ' returned, not counted)';
     }
     $id('txFoot').textContent = foot;
+
+    $id('txPageLabel').textContent = 'Page ' + txPage.toLocaleString() + ' of ' + txInfo.pages.toLocaleString();
+    $id('txFirst').disabled = $id('txPrev').disabled = (txPage <= 1);
+    $id('txNext').disabled = $id('txLast').disabled = (txPage >= txInfo.pages);
 }
-$id('txSearch').addEventListener('input', renderTransactions);
+$id('txSearch').addEventListener('input', function () {
+    clearTimeout(txTimer);
+    txTimer = setTimeout(function () {
+        txPage = 1;
+        loadTransactions().catch(function (error) { toast(error.message, true); });
+    }, 500);
+});
+$id('txFirst').addEventListener('click', function () { goToPage(1); });
+$id('txPrev').addEventListener('click', function () { goToPage(txPage - 1); });
+$id('txNext').addEventListener('click', function () { goToPage(txPage + 1); });
+$id('txLast').addEventListener('click', function () { goToPage(txInfo.pages); });
+$id('txJump').addEventListener('change', function () {
+    goToPage(Number($id('txJump').value));
+    $id('txJump').value = '';
+});
 $id('txPills').addEventListener('click', function (event) {
     const pill = event.target.closest('button');
     if (!pill) {
@@ -1960,10 +1971,17 @@ $id('txRows').addEventListener('click', function (event) {
 });
 
 // View the receipt of this sale. When it is closed, come back to the details.
-$id('txdReceiptBtn').addEventListener('click', function () {
+$id('txdReceiptBtn').addEventListener('click', async function () {
     const orderNo = txCurrent.order_no;
+    let rows;
+    try {
+        rows = (await api.getOrderLines(orderNo)).data;
+    } catch (error) {
+        toast(error.message, true);
+        return;
+    }
     swapModal('txDetails', function () {
-        fillReceipt(receiptFromTransactions(orderNo));
+        fillReceipt(receiptFromTransactions(orderNo, rows));
         $id('posReceipt').addEventListener('hidden.bs.modal', function () { modal('txDetails').show(); }, { once: true });
         modal('posReceipt').show();
     });
@@ -2059,6 +2077,11 @@ $id('txDecConfirm').addEventListener('click', async function () {
         await loadItems();
         await loadReport();
         txCurrent = findTransaction(id);
+        // the transaction may have been removed from the list if it was restocked and the filter is not "All"
+            if (!txCurrent) {
+            swapModal('txDecision', function () { });
+            return;
+        }
         fillTxDetails();
         swapModal('txDecision', function () { modal('txDetails').show(); });
     } catch (error) {

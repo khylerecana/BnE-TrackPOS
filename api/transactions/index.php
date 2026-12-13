@@ -52,24 +52,72 @@ if (isset($_GET['token'])) {
 // ---------- the Transaction list ----------
 $user = requireLogin();
 
+// Queries, searches, filters, and paginates POS sales line items.
+$from = "FROM sale_items si 
+        JOIN sales s ON s.sale_id = si.sale_id
+        JOIN items i ON i.item_id = si.item_id
+        JOIN employees e ON e.employee_id = s.processed_by
+        LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id
+        LEFT JOIN employees rb ON rb.employee_id = r.processed_by";
+
+$where = [];
+$params = [];
+if ($user['role'] !== 'Admin') {
+    $where[] = "s.processed_by = :me"; // cashiers only see their own sales
+    $params[':me'] = $user['employee_id'];
+}
+
+$orderNo = (int)($_GET['order'] ?? 0);
+if ($orderNo > 0) {
+    // all the lines of one receipt
+    $where[] = "s.receipt_no = :order";
+    $params[':order'] = (string)$orderNo;
+} else {
+    // search: every typed word must be found on the row
+    $text = "lower(concat_ws(' ', i.item_name, i.sku,
+        'EQM-' || lpad(i.item_id::text, greatest(3, length(i.item_id::text)), '0'),
+        i.tier_code, si.price_tier, e.role, e.full_name, 'receipt #' || s.receipt_no,
+        to_char(s.created_at, 'Mon FMDD, YYYY'), to_char(s.created_at, 'FMMonth FMDD, YYYY'),
+        to_char(s.created_at, 'FMHH12:MI AM'), si.quantity || ' pcs',
+        '₱' || to_char(si.line_total, 'FM999,999,990.00'), si.line_total,
+        '₱' || to_char(si.unit_price, 'FM999,999,990.00'),
+        CASE WHEN s.payment_method = 'Cash' THEN 'Cash' ELSE 'GCash' END, s.payment_ref,
+        CASE WHEN r.outcome = 'Approved' THEN 'returned ' || r.reason ELSE 'completed' END,
+        CASE WHEN r.outcome = 'Refused' THEN 'return refused' END))";
+    $words = preg_split('/\s+/', trim((string)($_GET['q'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
+    foreach ($words as $n => $word) {
+        $where[] = "strpos($text, lower(:w$n)) > 0";
+        $params[":w$n"] = $word;
+    }
+}
+$whereSql = $where ? " WHERE " . implode(" AND ", $where) : "";
+
+$limit = "";
+$extra = [];
+if ($orderNo <= 0) {
+    $perPage = 50;
+    $stmt = $pdo->prepare("SELECT COUNT(*) AS total,
+            SUM(si.line_total) FILTER (WHERE r.outcome IS DISTINCT FROM 'Approved') AS sales,
+            COUNT(*) FILTER (WHERE r.outcome = 'Approved') AS returned
+            $from $whereSql");
+    $stmt->execute($params);
+    $totals = $stmt->fetch();
+
+    $pages = max(1, (int)ceil($totals['total'] / $perPage));
+    $page = min(max(1, (int)($_GET['page'] ?? 1)), $pages);
+    $limit = " LIMIT $perPage OFFSET " . (($page - 1) * $perPage);
+    $extra = ['page' => $page, 'pages' => $pages, 'per_page' => $perPage, 'total' => (int)$totals['total'],
+              'sales' => (float)$totals['sales'], 'returned' => (int)$totals['returned']];
+}
+
 $sql = "SELECT si.sale_item_id, s.sale_id, s.receipt_no, s.receipt_token, s.created_at, s.payment_method, s.payment_ref,
                s.amount_received, s.change_amount,
                i.item_id, i.item_name, i.sku, i.tier_code, i.retail_price, i.wholesale_price,
                si.price_tier, si.quantity, si.unit_price, si.discount_percent, si.line_total, si.warranty_duration_days, si.warranty_end,
                e.full_name AS staff_name, e.role AS staff_role,
                r.outcome, r.reason, r.returned_at, r.restock_item, rb.full_name AS checked_by, rb.role AS checked_by_role
-        FROM sale_items si
-        JOIN sales s ON s.sale_id = si.sale_id
-        JOIN items i ON i.item_id = si.item_id
-        JOIN employees e ON e.employee_id = s.processed_by
-        LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id
-        LEFT JOIN employees rb ON rb.employee_id = r.processed_by";
-$params = [];
-if ($user['role'] !== 'Admin') {
-    $sql = $sql . " WHERE s.processed_by = :me"; // cashiers only see their own sales
-    $params[':me'] = $user['employee_id'];
-}
-$sql = $sql . " ORDER BY s.created_at DESC, si.sale_item_id DESC LIMIT 3000";
+        $from $whereSql
+        ORDER BY s.created_at DESC, si.sale_item_id DESC $limit";
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 
@@ -92,4 +140,4 @@ foreach ($stmt->fetchAll() as $row) {
         'restocked' => (bool)$row['restock_item']
     ];
 }
-sendJson(["success" => true, "data" => $list]);
+sendJson(["success" => true, "data" => $list] + $extra); // sendJson() is defined in api/config/db.php

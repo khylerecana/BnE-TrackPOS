@@ -90,8 +90,12 @@ const api = {
     },
 
     // Transactions
-    getTransactions: function () {
-        return request('transactions/index.php', 'GET');
+    // The transactions API is used for searching, filtering, and paginating sales line items.
+    getTransactions: function (page, search) {
+        return request('transactions/index.php?page=' + (page || 1) + '&q=' + encodeURIComponent(search || ''), 'GET');
+    },
+    getOrderLines: function (orderNo) {
+        return request('transactions/index.php?order=' + orderNo, 'GET');
     },
     getReceipt: function (token) {
         return request('transactions/index.php?token=' + encodeURIComponent(token), 'GET');

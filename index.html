@@ -372,13 +372,13 @@
             <!-- Stat cards -->
             <div class="row row-cols-2 row-cols-lg-3 g-3 mb-3" id="invStats"></div>
 
-             <!-- Search -->
+            <!-- Search -->
             <label class="pos-search inv-search">
                 <i class="bi bi-search" aria-hidden="true"></i>
                 <input type="search" id="invSearch" placeholder="Search item, model or ID..."
                     aria-label="Search inventory" autocomplete="off">
             </label>
-            
+
             <!-- Price display pills -->
             <div class="inv-pills" id="invPills" role="group" aria-label="Show prices">
                 <button type="button" data-price="All" aria-pressed="true">All</button>
@@ -458,6 +458,17 @@
                 </table>
             </div>
             <p class="tx-foot" id="txFoot" aria-live="polite"></p>
+
+            <!-- Pagination controls -->
+            <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center my-3">
+                <button type="button" class="btn inv-btn-line" id="txFirst">First</button>
+                <button type="button" class="btn inv-btn-line" id="txPrev">Previous</button>
+                <span id="txPageLabel"></span>
+                <button type="button" class="btn inv-btn-line" id="txNext">Next</button>
+                <button type="button" class="btn inv-btn-line" id="txLast">Last</button>
+                <input type="number" class="field-input" id="txJump" min="1" placeholder="Go to page"
+                    aria-label="Go to page" style="width: 130px">
+            </div>
         </div>
 
         <!-- Audit Content -->
@@ -722,12 +733,14 @@
                                     placeholder="e.g. 50">
                             </div>
                         </div>
-                        <p class="inv-hint">The wholesale price applies in POS when the quantity reaches this minimum.</p>
+                        <p class="inv-hint">The wholesale price applies in POS when the quantity reaches this minimum.
+                        </p>
                     </div>
                     <label class="field-label" for="invWarranty">Warranty (days, optional)</label>
                     <input class="field-input" type="number" id="invWarranty" min="0" step="1" placeholder="e.g. 365">
                     <p class="inv-hint">
-                        <b id="invWarrantyHint"></b></p>
+                        <b id="invWarrantyHint"></b>
+                    </p>
                     <p class="login-msg error" id="invFormMsg" aria-live="polite"></p>
                 </div>
                 <div class="modal-footer flex-nowrap">

@@ -1394,6 +1394,7 @@ body.session-checking .screen {
 }
 
 .inv-photo {
+    position: relative;   /* keeps the badges on their own product photo */
     width: 100%;
     height: 180px;
     overflow: hidden;
