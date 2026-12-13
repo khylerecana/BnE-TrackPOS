@@ -998,7 +998,7 @@ function renderDetails() {
         ['Price', peso(item.price), ''],
         ['Discount', item.disc ? item.disc + '% off, ' + peso(item.price * (1 - item.disc / 100)) : 'None', ''],
         ['Stock now (live)', item.stock + ' pcs', ''],
-        ['Warranty', item.warranty ? warLabel(item.warranty) : 'No warranty', item.warranty ? 'Countdown starts when a customer buys it' : '']
+        ['Warranty', item.warranty ? warLabel(item.warranty) : 'No warranty', ''],
     ];
     if (item.wsMin) {
         facts.push(['Wholesale price', peso(item.wsPrice) + ' each from ' + item.wsMin + ' pcs', '']);
