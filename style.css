@@ -1487,19 +1487,13 @@ body.session-checking .screen {
     font-size: 0.8rem;
 }
 
-/* Category + stock status badges */
-.inv-tag,
+/* Stock status badges */
 .inv-status {
     padding: 2px 10px;
     border-radius: 99px;
     font-size: 0.7rem;
     font-weight: 600;
     white-space: nowrap;
-}
-
-.inv-tag {
-    border: 1px solid var(--line);
-    background: var(--cream);
 }
 
 .inv-status.ok {
@@ -2480,21 +2474,6 @@ td .tx-status.refused {
     padding: 12px 14px;
 }
 
-.pos-tag {
-    padding: 2px 10px;
-    border: 1px solid var(--line);
-    border-radius: 99px;
-    background: var(--cream);
-    font-size: 0.7rem;
-    font-weight: 600;
-}
-
-.pos-tag.wholesale {
-    background: #F8E0BC;
-    border-color: #F8E0BC;
-    color: #5C3B00;
-}
-
 .pos-name {
     margin-top: 4px;
     font-weight: 600;
@@ -2530,13 +2509,6 @@ td .tx-status.refused {
 }
 
 /* Low stock pill, wholesale and warranty lines */
-.pos-badges {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-}
-
 .pos-meta {
     color: var(--muted);
     font-size: 0.8rem;

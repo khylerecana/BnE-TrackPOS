@@ -777,7 +777,7 @@ function renderDeadStock() {
     }
     $id('deadCount').textContent = dead.length ? dead.length + (dead.length === 1 ? ' item' : ' items') : 'None';
     if (dead.length === 0) {
-        $id('deadRows').innerHTML = '<tr><td colspan="8" class="dead-empty">No dead stock. Every item in stock sold within the last 3 months.</td></tr>';
+        $id('deadRows').innerHTML = '<tr><td colspan="7" class="dead-empty">No dead stock. Every item in stock sold within the last 3 months.</td></tr>';
         return;
     }
     let html = '';
@@ -786,7 +786,7 @@ function renderDeadStock() {
         const last = lastSale(item);
         const suggested = suggestDiscount(item);
         html = html + '<tr><td><strong>' + esc(item.name) + '</strong><small>Model #: ' + esc(item.model) + '</small><small>' + item.eqm + '</small></td>' +
-            '<td>' + catTags(item) + '</td><td>' + item.stock + ' pcs</td>' + // price, last sale, suggested clearance, current clearance, button
+            '<td>' + item.stock + ' pcs</td>' + // price, last sale, suggested clearance, current clearance, button
             '<td>' + (item.disc ? '<s>' + peso(item.price) + '</s>' : peso(item.price)) + '</td>' +
             '<td>' + (last ? longDate(last) + '<span class="dead-ago">' + Math.floor((Date.now() - last.getTime()) / 86400000) + ' days ago</span>' : '<span class="dead-none">No sales recorded</span>') + '</td>' +
             '<td><strong>' + peso(item.price * (1 - suggested / 100)) + '</strong> <span class="inv-status off">' + suggested + '% off</span></td>' +
@@ -896,19 +896,9 @@ let editing = null;       // the item being edited (null = adding a new one)
 let newPhoto = '';        // the photo chosen in the form
 let photoChanged = false;
 
-function catTags(item) {
-    if (item.cat === 'Both') {
-        return '<span class="inv-tag">Retail</span><span class="inv-tag">Wholesale</span>';
-    }
-    return '<span class="inv-tag">' + item.cat + '</span>';
-}
-function posTags(item) {
-    const cats = item.cat === 'Both' ? ['Retail', 'Wholesale'] : [item.cat];
-    return cats.map(function (c) { return '<span class="pos-tag ' + c.toLowerCase() + '">' + c + '</span>'; }).join('');
-}
 function badges(item) {
     const st = stockStatus(item);
-    return catTags(item) + '<span class="inv-status ' + st[1] + '">' + st[0] + '</span>';
+    return '<span class="inv-status ' + st[1] + '">' + st[0] + '</span>';
 }
 
 function priceView(item, filter, className) {
@@ -1274,8 +1264,8 @@ function renderPosProducts() {
         html = html + '<button type="button" class="pos-card" data-id="' + item.item_id + '"' + (item.stock ? '' : ' disabled') + '>' +
             '<span class="inv-photo">' + photoHtml(item) + (item.disc ? '<span class="inv-off">' + item.disc + '% off</span>' : '') +
             (inCart(item.item_id) ? '<span class="pos-in">' + inCart(item.item_id) + ' in order</span>' : '') + '</span>' +
-            '<span class="pos-info"><span class="pos-badges">' + posTags(item) + // the stock status badge
-            (st[1] === 'low' ? '<span class="inv-status low">Low stock</span>' : '') + '</span>' +
+            '<span class="pos-info">' +
+            (st[1] === 'low' ? '<span class="inv-status low">Low stock</span>' : '') +
             '<span class="pos-name">' + esc(item.name) + '</span><span class="pos-meta">Model #: ' + esc(item.model) + '</span>' +
             priceView(item, posFilter, 'pos-price') +
             (item.wsMin ? '<span class="pos-meta">Wholesale ' + peso(item.wsPrice) + ' each from ' + item.wsMin + ' pcs</span>' : '') +
