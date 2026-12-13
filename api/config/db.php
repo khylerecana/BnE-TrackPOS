@@ -145,11 +145,20 @@ function nextOrderNo($pdo) {
     return (int)$last + 1;
 }
 
-// "24 months" or "2 years"
-function warrantyLabel($months) {
-    if ($months % 12 === 0) {
-        $years = $months / 12;
-        return $years . ($years === 1 ? ' year' : ' years');
+// Turns a number of days into easy words: 365 = "1 year", 150 = "5 months", 7 = "1 week", 3 = "3 days".
+// It uses the biggest unit that fits the days exactly (1 year = 365 days, 1 month = 30 days, 1 week = 7 days).
+// (The same rule is in warLabel() in js/app.js, so the screen and the server always say the same thing.)
+function warrantyLabel($days) {
+    $days = (int)$days;
+    if ($days <= 0) {
+        return 'No warranty';
     }
-    return $months . ' months';
+    $units = [['year', 365], ['month', 30], ['week', 7]];
+    foreach ($units as $unit) {
+        if ($days % $unit[1] === 0) {
+            $count = intdiv($days, $unit[1]);
+            return $count . ' ' . $unit[0] . ($count === 1 ? '' : 's');
+        }
+    }
+    return $days . ($days === 1 ? ' day' : ' days');
 }

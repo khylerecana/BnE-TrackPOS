@@ -73,7 +73,7 @@ foreach ($cart as $itemId => $qty) {
     $lines[] = [
         'item_id' => $itemId, 'name' => $item['item_name'], 'model' => $item['sku'], 'qty' => $qty,
         'unit_price' => $unitPrice, 'discount' => $discount, 'line_total' => $lineTotal,
-        'tier' => $tier, 'warranty_months' => (int)$item['warranty_months']
+        'tier' => $tier, 'warranty_days' => (int)$item['warranty_days']
     ];
 }
 $subtotal = round($subtotal, 2);
@@ -116,21 +116,21 @@ $saleId = $stmt->fetchColumn();
 
 // 5. Save every line. The database trigger takes the pieces out of the stock.
 $sql = "INSERT INTO sale_items (sale_id, item_id, price_tier, quantity, unit_price, line_total, discount_percent,
-                                warranty_months, warranty_end, warranty_duration_days)
-        VALUES (:sale, :item, :tier, :qty, :price, :total, :disc, :wm, :wend, :wdays)";
+                                warranty_end, warranty_duration_days)
+        VALUES (:sale, :item, :tier, :qty, :price, :total, :disc, :wend, :wdays)";
 $insertLine = $pdo->prepare($sql);
 $receiptLines = [];
 foreach ($lines as $line) {
-    $warrantyEnd = date('Y-m-d H:i:s', strtotime('+' . $line['warranty_months'] . ' months'));
+    $warrantyEnd = date('Y-m-d H:i:s', strtotime('+' . $line['warranty_days'] . ' days'));
     $insertLine->execute([
         ':sale' => $saleId, ':item' => $line['item_id'], ':tier' => $line['tier'], ':qty' => $line['qty'],
         ':price' => $line['unit_price'], ':total' => $line['line_total'], ':disc' => $line['discount'],
-        ':wm' => $line['warranty_months'], ':wend' => $warrantyEnd, ':wdays' => $line['warranty_months'] * 30
+        ':wend' => $warrantyEnd, ':wdays' => $line['warranty_days']
     ]);
     $receiptLines[] = [
         'name' => $line['name'], 'model' => $line['model'], 'qty' => $line['qty'], 'unit_price' => $line['unit_price'],
         'discount' => $line['discount'], 'line_total' => $line['line_total'],
-        'warranty_months' => $line['warranty_months'], 'warranty_end' => $warrantyEnd
+        'warranty_days' => $line['warranty_days'], 'warranty_end' => $warrantyEnd
     ];
 }
 

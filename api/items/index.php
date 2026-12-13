@@ -18,7 +18,7 @@ function fail($message, $code = 404) {
 
 // The columns we send to the browser. (Friendly short names are used on the screen.)
 $ITEM_COLUMNS = "item_id, sku, item_name, price_tier, tier_code, retail_price, wholesale_price,
-                 wholesale_min_qty, discount_percent, stock_qty, warranty_months, photo_url";
+                 wholesale_min_qty, discount_percent, stock_qty, warranty_days, photo_url";
 
 // Turns one database row into the shape the screen uses.
 function makeItem($row) {
@@ -32,7 +32,7 @@ function makeItem($row) {
     $item['price'] = (float)$row['retail_price'];
     $item['disc'] = (float)$row['discount_percent'];
     $item['stock'] = (int)$row['stock_qty'];
-    $item['warranty'] = (int)$row['warranty_months'];
+    $item['warranty'] = (int)$row['warranty_days'];   // warranty is saved in days
     $item['photo'] = $row['photo_url'];
     $item['lastSold'] = null;
 
@@ -142,7 +142,7 @@ function checkItemForm($pdo, $in, $current) {
     } elseif ($stock === '' || !ctype_digit((string)$stock)) {
         $error = 'Enter a valid stock count.';
     } elseif (!ctype_digit((string)$warranty)) {
-        $error = 'Enter warranty in whole months.';
+        $error = 'Enter warranty in whole days (0 = no warranty).';
     } elseif (($wsPrice > 0) !== ($wsMin > 0)) {
         $error = 'Enter both the wholesale price and the quantity, or leave both blank.';
     } elseif ($wsMin > 0 && ($wsMin < 2 || $wsMin != floor($wsMin))) {
@@ -238,8 +238,8 @@ if ($method === 'POST') {
 
     $pdo->beginTransaction();
     $sql = "INSERT INTO items (sku, item_name, price_tier, tier_code, regular_price, retail_price, wholesale_price, bulk_price,
-                               wholesale_min_qty, discount_percent, stock_qty, warranty_months, warranty_days, photo_url)
-            VALUES (:sku, :name, :cat, :tier, :price, :price, :ws, :ws, :wsmin, :disc, :stock, :wm, :wd, :photo)
+                               wholesale_min_qty, discount_percent, stock_qty, warranty_days, photo_url)
+            VALUES (:sku, :name, :cat, :tier, :price, :price, :ws, :ws, :wsmin, :disc, :stock, :wd, :photo)
             RETURNING item_id";
     $stmt = $pdo->prepare($sql);
     $wholesale = $f['price'];
@@ -253,7 +253,7 @@ if ($method === 'POST') {
     $stmt->execute([
         ':sku' => $f['model'], ':name' => $f['name'], ':cat' => $f['cat'], ':tier' => nextTierCode($pdo, $f['cat']),
         ':price' => $f['price'], ':ws' => $wholesale, ':wsmin' => $wsMin, ':disc' => $f['disc'], ':stock' => $f['stock'],
-        ':wm' => $f['warranty'], ':wd' => $f['warranty'] * 30, ':photo' => $f['photo']
+        ':wd' => $f['warranty'], ':photo' => $f['photo']
     ]);
     $newId = (int)$stmt->fetchColumn();
 
@@ -336,12 +336,12 @@ if ($method === 'PUT') {
     $sql = "UPDATE items SET sku = :sku, item_name = :name, price_tier = :cat, tier_code = :tier,
                    regular_price = :price, retail_price = :price, wholesale_price = :ws, bulk_price = :ws,
                    wholesale_min_qty = :wsmin, discount_percent = :disc, stock_qty = :stock,
-                   warranty_months = :wm, warranty_days = :wd, photo_url = :photo, updated_at = NOW()
+                   warranty_days = :wd, photo_url = :photo, updated_at = NOW()
             WHERE item_id = :id";
     $pdo->prepare($sql)->execute([
         ':sku' => $f['model'], ':name' => $f['name'], ':cat' => $f['cat'], ':tier' => $tierCode, ':price' => $f['price'],
-        ':ws' => $wholesale, ':wsmin' => $wsMin, ':disc' => $f['disc'], ':stock' => $f['stock'], ':wm' => $f['warranty'],
-        ':wd' => $f['warranty'] * 30, ':photo' => $f['photo'], ':id' => $id
+        ':ws' => $wholesale, ':wsmin' => $wsMin, ':disc' => $f['disc'], ':stock' => $f['stock'],
+        ':wd' => $f['warranty'], ':photo' => $f['photo'], ':id' => $id
     ]);
     if ($f['stock'] !== $current['stock']) {
         $type = 'Adjustment';

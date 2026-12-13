@@ -15,7 +15,7 @@ if (isset($_GET['token'])) {
         sendJson(["success" => false, "message" => "Receipt not found"], 404);
     }
     $sql = "SELECT s.receipt_no, s.created_at, s.total_amount, s.payment_method, s.payment_ref, e.full_name AS cashier,
-                   i.item_name, si.quantity, si.unit_price, si.line_total, si.discount_percent, si.warranty_months, si.warranty_end
+                   i.item_name, si.quantity, si.unit_price, si.line_total, si.discount_percent, si.warranty_duration_days, si.warranty_end
             FROM sales s
             JOIN employees e ON e.employee_id = s.processed_by
             JOIN sale_items si ON si.sale_id = s.sale_id
@@ -37,8 +37,8 @@ if (isset($_GET['token'])) {
     $lines = [];
     foreach ($rows as $row) {
         $warranty = 'No warranty';
-        if ($row['warranty_months'] > 0) {
-            $warranty = warrantyLabel((int)$row['warranty_months']) . ', valid until ' . date('F j, Y', strtotime($row['warranty_end']));
+        if ($row['warranty_duration_days'] > 0) {
+            $warranty = warrantyLabel($row['warranty_duration_days']) . ', valid until ' . date('F j, Y', strtotime($row['warranty_end']));
         }
         $lines[] = ['name' => $row['item_name'], 'qty' => (int)$row['quantity'], 'unit' => (float)$row['unit_price'],
                     'discount' => (float)$row['discount_percent'], 'net' => (float)$row['line_total'], 'warranty' => $warranty];
@@ -55,7 +55,7 @@ $user = requireLogin();
 $sql = "SELECT si.sale_item_id, s.sale_id, s.receipt_no, s.receipt_token, s.created_at, s.payment_method, s.payment_ref,
                s.amount_received, s.change_amount,
                i.item_id, i.item_name, i.sku, i.tier_code,
-               si.price_tier, si.quantity, si.unit_price, si.discount_percent, si.line_total, si.warranty_months, si.warranty_end,
+               si.price_tier, si.quantity, si.unit_price, si.discount_percent, si.line_total, si.warranty_duration_days, si.warranty_end,
                e.full_name AS staff_name, e.role AS staff_role,
                r.outcome, r.reason, r.returned_at, r.restock_item, rb.full_name AS checked_by, rb.role AS checked_by_role
         FROM sale_items si
@@ -81,7 +81,7 @@ foreach ($stmt->fetchAll() as $row) {
         'eqm' => 'EQM-' . str_pad($row['item_id'], 3, '0', STR_PAD_LEFT), 'tierId' => $row['tier_code'],
         'cat' => $row['price_tier'], 'qty' => (int)$row['quantity'], 'unit_price' => (float)$row['unit_price'],
         'disc' => (float)$row['discount_percent'], 'total' => (float)$row['line_total'],
-        'warranty' => (int)$row['warranty_months'], 'warranty_end' => $row['warranty_end'],
+        'warranty' => (int)$row['warranty_duration_days'], 'warranty_end' => $row['warranty_end'],
         'staff' => $row['staff_name'], 'role' => $row['staff_role'],
         'method' => $row['payment_method'] === 'Cash' ? 'Cash' : 'GCash', 'ref' => $row['payment_ref'],
         'received' => (float)$row['amount_received'], 'change' => (float)$row['change_amount'],

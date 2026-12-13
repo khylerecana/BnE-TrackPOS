@@ -71,13 +71,22 @@ function initials(name) {
     return result.toUpperCase();
 }
 
-// 24 -> "2 years", 6 -> "6 months"
-function warLabel(months) {
-    if (months % 12 === 0) {
-        const years = months / 12;
-        return years + (years === 1 ? ' year' : ' years');
+// Warranty is saved in DAYS. This turns the days into easy words:
+// 365 -> "1 year", 150 -> "5 months", 30 -> "1 month", 7 -> "1 week", 3 -> "3 days".
+// It uses the biggest unit that fits the days exactly (1 year = 365 days, 1 month = 30 days, 1 week = 7 days).
+// The PHP function warrantyLabel() in api/config/db.php follows the same rule.
+function warLabel(days) {
+    if (days <= 0) {
+        return 'No warranty';
     }
-    return months + ' months';
+    const units = [['year', 365], ['month', 30], ['week', 7]];
+    for (let i = 0; i < units.length; i++) {
+        if (days % units[i][1] === 0) {
+            const count = days / units[i][1];
+            return count + ' ' + units[i][0] + (count === 1 ? '' : 's');
+        }
+    }
+    return days + (days === 1 ? ' day' : ' days');
 }
 
 // Shows a message under a form. isError = true makes it red.
@@ -1091,7 +1100,7 @@ function openItemForm(item) {
         $id('invPrice').value = item.price;
         $id('invDisc').value = item.disc;
         $id('invStock').value = item.stock;
-        $id('invWarranty').value = item.warranty || '';
+        $id('invWarranty').value = item.warranty || '';   // days
         $id('invWsPrice').value = item.wsPrice || '';
         $id('invWsMin').value = item.wsMin || '';
         $all('[name="invCat"]').forEach(function (box) {
@@ -1100,8 +1109,16 @@ function openItemForm(item) {
     }
     $id('invPreview').innerHTML = (item && item.photo) ? '<img src="' + esc(item.photo) + '" alt="">' : '<i class="bi bi-upload"></i>';
     syncCatFields(); // make sure the category hint matches the checked boxes
+    showWarrantyHint();
     modal('invFormModal').show();
 }
+
+// Under the Warranty box: shows what the typed days mean ("150" -> "Shows as: 5 months")
+function showWarrantyHint() {
+    const days = parseInt($id('invWarranty').value, 10);
+    $id('invWarrantyHint').textContent = days > 0 ? 'Shows as: ' + warLabel(days) : '';
+}
+$id('invWarranty').addEventListener('input', showWarrantyHint);
 
 // Show the Price field for Retail and the wholesale fields for Wholesale
 function selectedCats() {
@@ -1394,7 +1411,30 @@ $id('posPills').addEventListener('click', function (event) {
     renderPosProducts();
 });
 
-//Updates or removes cart items via buttons and typed quantities.
+// The + / − / Remove buttons of an order line
+$id('posLines').addEventListener('click', function (event) {
+    const button = event.target.closest('[data-act]');
+    if (!button) {
+        return;
+    }
+    const itemId = Number(button.closest('li').dataset.id);
+    let line = null;
+    for (let i = 0; i < cart.length; i++) {
+        if (cart[i].id === itemId) {
+            line = cart[i];
+        }
+    }
+    if (button.dataset.act === 'plus') {
+        addToCart(findItem(itemId));
+        return;
+    }
+    line.qty = (button.dataset.act === 'remove') ? 0 : line.qty - 1;
+    cart = cart.filter(function (l) { return l.qty > 0; });
+    say($id('posMsg'), '', false);
+    renderCart();
+});
+
+// Typing a quantity in the box of an order line
 $id('posLines').addEventListener('change', function (event) {
     const input = event.target.closest('.pos-qty-input');
     if (!input) {
@@ -1622,7 +1662,7 @@ function receiptFromTransactions(orderNo) {
         total = total + t.total;
         lines.push({
             name: t.name, model: t.model, qty: t.qty, unit_price: t.unit_price, discount: t.disc,
-            line_total: t.total, warranty_months: t.warranty, warranty_end: t.warranty_end
+            line_total: t.total, warranty_days: t.warranty, warranty_end: t.warranty_end
         });
     }
     return {
@@ -1632,10 +1672,10 @@ function receiptFromTransactions(orderNo) {
     };
 }
 function warrantyText(line) {
-    if (!line.warranty_months) {
+    if (!line.warranty_days) {
         return 'No warranty';
     }
-    return warLabel(line.warranty_months) + ', valid until ' + longDate(line.warranty_end);
+    return warLabel(line.warranty_days) + ', valid until ' + longDate(line.warranty_end);
 }
 function receiptUrl(receipt) {
     return location.origin + location.pathname + '?token=' + receipt.token;

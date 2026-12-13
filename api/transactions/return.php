@@ -18,7 +18,7 @@ $reason = trim(preg_replace('/\s+/', ' ', (string)($input['reason'] ?? '')));
 $restock = !empty($input['restock']);
 
 // Find the sold line
-$sql = "SELECT si.sale_item_id, si.item_id, si.quantity, si.line_total, si.warranty_months, si.warranty_end,
+$sql = "SELECT si.sale_item_id, si.item_id, si.quantity, si.line_total, si.warranty_duration_days, si.warranty_end,
                s.receipt_no, s.processed_by, i.item_name, i.sku, i.is_deleted
         FROM sale_items si
         JOIN sales s ON s.sale_id = si.sale_id
@@ -47,7 +47,7 @@ $alreadyDecided = $stmt->fetchColumn() > 0;
 $error = '';
 if ($alreadyDecided) {
     $error = 'This sale can no longer be returned.';
-} elseif ($line['warranty_months'] == 0) {
+} elseif ($line['warranty_duration_days'] == 0) {
     $error = 'This item has no warranty.';
 } elseif (strtotime($line['warranty_end']) < time()) {
     $error = 'The warranty has expired.';
