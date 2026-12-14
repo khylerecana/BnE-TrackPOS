@@ -74,42 +74,73 @@ if ($orderNo > 0) {
     $params[':order'] = (string)$orderNo;
 } else {
     // search: every typed word must be found on the row
-    $text = "lower(concat_ws(' ', i.item_name, i.sku,
-        'EQM-' || lpad(i.item_id::text, greatest(3, length(i.item_id::text)), '0'),
-        i.tier_code, si.price_tier, e.role, e.full_name, 'receipt #' || s.receipt_no,
-        to_char(s.created_at, 'Mon FMDD, YYYY'), to_char(s.created_at, 'FMMonth FMDD, YYYY'),
-        to_char(s.created_at, 'FMHH12:MI AM'), si.quantity || ' pcs',
-        '₱' || to_char(si.line_total, 'FM999,999,990.00'), si.line_total,
-        '₱' || to_char(si.unit_price, 'FM999,999,990.00'),
-        CASE WHEN s.payment_method = 'Cash' THEN 'Cash' ELSE 'GCash' END, s.payment_ref,
-        CASE WHEN r.outcome = 'Approved' THEN 'returned ' || r.reason ELSE 'completed' END,
-        CASE WHEN r.outcome = 'Refused' THEN 'return refused' END))";
+    $findItems = $pdo->prepare("SELECT item_id FROM items WHERE strpos(lower(concat_ws(' ', item_name, sku,
+        'EQM-' || lpad(item_id::text, greatest(3, length(item_id::text)), '0'), tier_code)), lower(:w)) > 0");
+    $findStaff = $pdo->prepare("SELECT employee_id FROM employees
+        WHERE strpos(lower(concat_ws(' ', role, full_name)), lower(:w)) > 0");
+
     $words = preg_split('/\s+/', trim((string)($_GET['q'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
     foreach ($words as $n => $word) {
-        $where[] = "strpos($text, lower(:w$n)) > 0";
-        $params[":w$n"] = $word;
+        // sale details (receipt, date, time, amounts, payment, status): trigram index
+        $any = ["si.search_text LIKE lower(:w$n)"];
+        $params[":w$n"] = '%' . addcslashes($word, '\\%_') . '%';
+
+        // item name, model and IDs
+        $findItems->execute([':w' => $word]);
+        $itemIds = array_map('intval', $findItems->fetchAll(PDO::FETCH_COLUMN));
+        if ($itemIds) {
+            $any[] = "si.item_id IN (" . implode(',', $itemIds) . ")";
+        }
+
+        // cashier / admin name and role
+        $findStaff->execute([':w' => $word]);
+        $marks = [];
+        foreach ($findStaff->fetchAll(PDO::FETCH_COLUMN) as $k => $staffId) {
+            $marks[] = ":e{$n}_$k";
+            $params[":e{$n}_$k"] = $staffId;
+        }
+        if ($marks) {
+            $any[] = "s.processed_by IN (" . implode(',', $marks) . ")";
+        }
+
+        $where[] = "(" . implode(" OR ", $any) . ")";
     }
 }
 $whereSql = $where ? " WHERE " . implode(" AND ", $where) : "";
 
 $limit = "";
 $extra = [];
+$reverse = false;
 if ($orderNo <= 0) {
     $perPage = 50;
+    // join sales only when the filter needs it
+    $countFrom = "FROM sale_items si"
+        . (strpos($whereSql, 's.processed_by') !== false ? " JOIN sales s ON s.sale_id = si.sale_id" : "")
+        . " LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id";
     $stmt = $pdo->prepare("SELECT COUNT(*) AS total,
             SUM(si.line_total) FILTER (WHERE r.outcome IS DISTINCT FROM 'Approved') AS sales,
             COUNT(*) FILTER (WHERE r.outcome = 'Approved') AS returned
-            $from $whereSql");
+            $countFrom $whereSql");
     $stmt->execute($params);
     $totals = $stmt->fetch();
 
-    $pages = max(1, (int)ceil($totals['total'] / $perPage));
+    $total = (int)$totals['total'];
+    $pages = max(1, (int)ceil($total / $perPage));
     $page = min(max(1, (int)($_GET['page'] ?? 1)), $pages);
-    $limit = " LIMIT $perPage OFFSET " . (($page - 1) * $perPage);
-    $extra = ['page' => $page, 'pages' => $pages, 'per_page' => $perPage, 'total' => (int)$totals['total'],
+    $offset = ($page - 1) * $perPage;
+    $take = $perPage;
+
+    // pages in the second half are read from the oldest end
+    if ($offset > $total / 2) {
+        $reverse = true;
+        $take = min($perPage, $total - $offset);
+        $offset = $total - $offset - $take;
+    }
+    $limit = " LIMIT $take OFFSET $offset";
+    $extra = ['page' => $page, 'pages' => $pages, 'per_page' => $perPage, 'total' => $total,
               'sales' => (float)$totals['sales'], 'returned' => (int)$totals['returned']];
 }
-
+$dir = $reverse ? 'ASC' : 'DESC';
 $sql = "SELECT si.sale_item_id, s.sale_id, s.receipt_no, s.receipt_token, s.created_at, s.payment_method, s.payment_ref,
                s.amount_received, s.change_amount,
                i.item_id, i.item_name, i.sku, i.tier_code, i.retail_price, i.wholesale_price,
@@ -117,7 +148,7 @@ $sql = "SELECT si.sale_item_id, s.sale_id, s.receipt_no, s.receipt_token, s.crea
                e.full_name AS staff_name, e.role AS staff_role,
                r.outcome, r.reason, r.returned_at, r.restock_item, rb.full_name AS checked_by, rb.role AS checked_by_role
         $from $whereSql
-        ORDER BY s.created_at DESC, si.sale_item_id DESC $limit";
+        ORDER BY s.created_at $dir, si.sale_item_id $dir $limit";
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 
@@ -139,5 +170,8 @@ foreach ($stmt->fetchAll() as $row) {
         'decision_by' => $row['checked_by'], 'decision_role' => $row['checked_by_role'],
         'restocked' => (bool)$row['restock_item']
     ];
+}
+if ($reverse) {
+    $list = array_reverse($list);
 }
 sendJson(["success" => true, "data" => $list] + $extra); // sendJson() is defined in api/config/db.php

@@ -12,12 +12,14 @@ $method = $_SERVER['REQUEST_METHOD'];
 
 // ---------- helper functions ----------
 
-function fail($message, $code = 404) {
+function fail($message, $code = 404)
+{
     sendJson(["success" => false, "message" => $message], $code);
 }
 
 // Turns one database row into the shape the screen uses.
-function makeItem($row) {
+function makeItem($row)
+{
     $item = [];
     $item['item_id'] = (int)$row['item_id'];
     $item['eqm'] = 'EQM-' . str_pad($row['item_id'], 3, '0', STR_PAD_LEFT);
@@ -40,7 +42,8 @@ function makeItem($row) {
     return $item;
 }
 
-function getOneItem($pdo, $itemId) {
+function getOneItem($pdo, $itemId)
+{
     $stmt = $pdo->prepare("SELECT * FROM items WHERE item_id = :id AND is_deleted = FALSE");
     $stmt->execute([':id' => $itemId]);
     $row = $stmt->fetch();
@@ -51,7 +54,8 @@ function getOneItem($pdo, $itemId) {
 }
 
 // Next tier code for a category, for example RT-004 or WLS-002 (numbers are never reused)
-function nextTierCode($pdo, $category) {
+function nextTierCode($pdo, $category)
+{
     $prefix = 'RT';
     if ($category === 'Wholesale') {
         $prefix = 'WLS';
@@ -69,18 +73,25 @@ function nextTierCode($pdo, $category) {
 }
 
 // Saves one row in stock_movements (the history of every stock change)
-function saveMovement($pdo, $itemId, $type, $before, $after, $note) {
+function saveMovement($pdo, $itemId, $type, $before, $after, $note)
+{
     $sql = "INSERT INTO stock_movements (item_id, employee_id, movement_type, qty_change, stock_before, stock_after, notes)
             VALUES (:item, :emp, :type, :change, :before, :after, :note)";
     $pdo->prepare($sql)->execute([
-        ':item' => $itemId, ':emp' => $_SESSION['employee_id'], ':type' => $type,
-        ':change' => $after - $before, ':before' => $before, ':after' => $after, ':note' => $note
+        ':item' => $itemId,
+        ':emp' => $_SESSION['employee_id'],
+        ':type' => $type,
+        ':change' => $after - $before,
+        ':before' => $before,
+        ':after' => $after,
+        ':note' => $note
     ]);
 }
 
 // Checks the form data. Returns clean values, or rejects the request with a message.
 // $current = the item being edited (null when adding a new item)
-function checkItemForm($pdo, $in, $current) {
+function checkItemForm($pdo, $in, $current)
+{
     $name = trim(preg_replace('/\s+/', ' ', (string)($in['name'] ?? '')));
     $model = trim((string)($in['model'] ?? ''));
     $price = (float)($in['price'] ?? 0);
@@ -165,9 +176,16 @@ function checkItemForm($pdo, $in, $current) {
     }
 
     return [
-        'name' => $name, 'model' => $model, 'price' => round($price, 2), 'disc' => $disc,
-        'stock' => (int)$stock, 'warranty' => (int)$warranty, 'wsPrice' => round($wsPrice, 2),
-        'wsMin' => (int)$wsMin, 'cat' => $cat, 'photo' => $photo
+        'name' => $name,
+        'model' => $model,
+        'price' => round($price, 2),
+        'disc' => $disc,
+        'stock' => (int)$stock,
+        'warranty' => (int)$warranty,
+        'wsPrice' => round($wsPrice, 2),
+        'wsMin' => (int)$wsMin,
+        'cat' => $cat,
+        'photo' => $photo
     ];
 }
 
@@ -187,8 +205,12 @@ if ($method === 'GET') {
         $stmt->execute([':id' => (int)$_GET['audits']]);
         $list = [];
         foreach ($stmt->fetchAll() as $row) {
-            $list[] = ['date' => $row['created_at'], 'by' => $row['full_name'],
-                       'counted' => (int)$row['stock_after'], 'expected' => (int)$row['stock_before']];
+            $list[] = [
+                'date' => $row['created_at'],
+                'by' => $row['full_name'],
+                'counted' => (int)$row['stock_after'],
+                'expected' => (int)$row['stock_before']
+            ];
         }
         sendJson(["success" => true, "data" => $list]);
     }
@@ -199,13 +221,20 @@ if ($method === 'GET') {
         $items[] = makeItem($row);
     }
 
-    // Date of the last sale of every item (returned sales do not count)
-    $sql = "SELECT si.item_id, MAX(s.created_at) AS last_sold
-            FROM sale_items si
-            JOIN sales s ON s.sale_id = si.sale_id
-            LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id
-            WHERE r.return_id IS NULL OR r.outcome = 'Refused'
-            GROUP BY si.item_id";
+    // Reads only the latest sale of each item, using idx_sale_items_item_date
+    $sql = "SELECT i.item_id, x.last_sold
+            FROM items i
+            CROSS JOIN LATERAL (
+                SELECT s.created_at AS last_sold
+                FROM sale_items si
+                JOIN sales s ON s.sale_id = si.sale_id
+                WHERE si.item_id = i.item_id
+                  AND NOT EXISTS (SELECT 1 FROM item_returns r
+                                  WHERE r.sale_item_id = si.sale_item_id AND r.outcome = 'Approved')
+                ORDER BY si.purchase_date DESC, s.created_at DESC
+                LIMIT 1
+            ) x
+            WHERE i.is_deleted = FALSE";
     $lastSold = [];
     foreach ($pdo->query($sql)->fetchAll() as $row) {
         $lastSold[$row['item_id']] = $row['last_sold'];
@@ -236,9 +265,17 @@ if ($method === 'POST') {
         $wsMin = $f['wsMin'];
     }
     $stmt->execute([
-        ':sku' => $f['model'], ':name' => $f['name'], ':cat' => $f['cat'], ':tier' => nextTierCode($pdo, $f['cat']),
-        ':price' => $f['price'], ':ws' => $f['wsPrice'], ':wsmin' => $wsMin, ':disc' => $f['disc'], ':stock' => $f['stock'],
-        ':wd' => $f['warranty'], ':photo' => $f['photo']
+        ':sku' => $f['model'],
+        ':name' => $f['name'],
+        ':cat' => $f['cat'],
+        ':tier' => nextTierCode($pdo, $f['cat']),
+        ':price' => $f['price'],
+        ':ws' => $f['wsPrice'],
+        ':wsmin' => $wsMin,
+        ':disc' => $f['disc'],
+        ':stock' => $f['stock'],
+        ':wd' => $f['warranty'],
+        ':photo' => $f['photo']
     ]);
     $newId = (int)$stmt->fetchColumn();
 
@@ -266,15 +303,26 @@ if ($method === 'PUT') {
     if (array_key_exists('counted', $in)) {
         $counted = $in['counted'];
         if ($counted === '' || !ctype_digit((string)$counted)) {
-            reject($pdo, 'Inventory', 'Update', 'Stock count not saved for ' . $current['name'] . ': invalid count "' . $counted . '"',
-                   'Enter a whole number, 0 or higher.');
+            reject(
+                $pdo,
+                'Inventory',
+                'Update',
+                'Stock count not saved for ' . $current['name'] . ': invalid count "' . $counted . '"',
+                'Enter a whole number, 0 or higher.'
+            );
         }
         $counted = (int)$counted;
         $pdo->beginTransaction();
         $pdo->prepare("UPDATE items SET stock_qty = :q, updated_at = NOW() WHERE item_id = :id")->execute([':q' => $counted, ':id' => $id]);
         saveMovement($pdo, $id, 'Adjustment', $current['stock'], $counted, 'Stock count');
-        writeAudit($pdo, 'Update', 'Inventory', 'Counted the stock of ' . $current['name'] . ' (audit)',
-                   $current['stock'] . ' pcs expected', $counted . ' pcs counted');
+        writeAudit(
+            $pdo,
+            'Update',
+            'Inventory',
+            'Counted the stock of ' . $current['name'] . ' (audit)',
+            $current['stock'] . ' pcs expected',
+            $counted . ' pcs counted'
+        );
         $pdo->commit();
         sendJson(["success" => true, "data" => getOneItem($pdo, $id)]);
     }
@@ -283,8 +331,13 @@ if ($method === 'PUT') {
     if (array_key_exists('clearance', $in)) {
         $pct = $in['clearance'];
         if ($pct === '' || !ctype_digit((string)$pct) || (int)$pct > 90) {
-            reject($pdo, 'Inventory', 'Update', 'Clearance discount not saved for ' . $current['name'] . ': invalid value "' . $pct . '"',
-                   'Enter a whole number from 0 to 90.');
+            reject(
+                $pdo,
+                'Inventory',
+                'Update',
+                'Clearance discount not saved for ' . $current['name'] . ': invalid value "' . $pct . '"',
+                'Enter a whole number from 0 to 90.'
+            );
         }
         $pct = (int)$pct;
         $before = 'No discount';
@@ -320,9 +373,18 @@ if ($method === 'PUT') {
                    warranty_days = :wd, photo_url = :photo, updated_at = NOW()
             WHERE item_id = :id";
     $pdo->prepare($sql)->execute([
-        ':sku' => $f['model'], ':name' => $f['name'], ':cat' => $f['cat'], ':tier' => $tierCode, ':price' => $f['price'],
-        ':ws' => $f['wsPrice'], ':wsmin' => $wsMin, ':disc' => $f['disc'], ':stock' => $f['stock'],
-        ':wd' => $f['warranty'], ':photo' => $f['photo'], ':id' => $id
+        ':sku' => $f['model'],
+        ':name' => $f['name'],
+        ':cat' => $f['cat'],
+        ':tier' => $tierCode,
+        ':price' => $f['price'],
+        ':ws' => $f['wsPrice'],
+        ':wsmin' => $wsMin,
+        ':disc' => $f['disc'],
+        ':stock' => $f['stock'],
+        ':wd' => $f['warranty'],
+        ':photo' => $f['photo'],
+        ':id' => $id
     ]);
     if ($f['stock'] !== $current['stock']) {
         $type = 'Adjustment';
@@ -379,8 +441,14 @@ if ($method === 'DELETE') {
     }
     $pdo->beginTransaction();
     $pdo->prepare("UPDATE items SET is_deleted = TRUE, updated_at = NOW() WHERE item_id = :id")->execute([':id' => $id]);
-    writeAudit($pdo, 'Delete', 'Inventory', 'Deleted ' . $current['name'] . ' (' . $current['eqm'] . ') from the inventory',
-               $current['stock'] . ' pcs in stock', 'Deleted');
+    writeAudit(
+        $pdo,
+        'Delete',
+        'Inventory',
+        'Deleted ' . $current['name'] . ' (' . $current['eqm'] . ') from the inventory',
+        $current['stock'] . ' pcs in stock',
+        'Deleted'
+    );
     $pdo->commit();
     sendJson(["success" => true, "message" => "Deleted"]);
 }

@@ -72,37 +72,52 @@ $pdo->beginTransaction();
 $sql = "INSERT INTO item_returns (sale_item_id, processed_by, return_qty, reason, restock_item, outcome)
         VALUES (:sale, :emp, :qty, :reason, :restock, :outcome)";
 $pdo->prepare($sql)->execute([
-    ':sale' => $saleItemId, ':emp' => $user['employee_id'], ':qty' => $line['quantity'], ':reason' => $reason,
-    ':restock' => $doRestock ? 'true' : 'false', ':outcome' => $outcome
+    ':sale' => $saleItemId,
+    ':emp' => $user['employee_id'],
+    ':qty' => $line['quantity'],
+    ':reason' => $reason,
+    ':restock' => $doRestock ? 'true' : 'false',
+    ':outcome' => $outcome
 ]);
 
 if ($refused) {
-    writeAudit($pdo, 'Update', 'Transaction', "Return refused: $sale. Staff check: item failed. Reason: $reason. $checkedBy",
-               'Completed', 'Return refused', 'Failed');
+    writeAudit(
+        $pdo,
+        'Update',
+        'Transaction',
+        "Return refused: $sale. Staff check: item failed. Reason: $reason. $checkedBy",
+        'Completed',
+        'Return refused',
+        'Failed'
+    );
 } else {
     $stockText = 'Not restocked';
     if ($doRestock) {
         $stockText = 'Restocked';
     }
-    writeAudit($pdo, 'Update', 'Transaction', "Return approved: $sale. Staff check: item passed. Reason: $reason. $stockText. $checkedBy",
-               'Completed', 'Returned: ' . $reason);
+    writeAudit(
+        $pdo,
+        'Update',
+        'Transaction',
+        "Return approved: $sale. Staff check: item passed. Reason: $reason. $stockText. $checkedBy",
+        'Completed',
+        'Returned: ' . $reason
+    );
 
     if ($doRestock) {
-        // Put the returned pieces back into the stock
-        $stmt = $pdo->prepare("SELECT stock_qty FROM items WHERE item_id = :id FOR UPDATE");
+        // The database trigger already added the stock back
+        $stmt = $pdo->prepare("SELECT stock_qty FROM items WHERE item_id = :id");
         $stmt->execute([':id' => $line['item_id']]);
-        $before = (int)$stmt->fetchColumn();
-        $after = $before + (int)$line['quantity'];
-        $pdo->prepare("UPDATE items SET stock_qty = :q, updated_at = NOW() WHERE item_id = :id")
-            ->execute([':q' => $after, ':id' => $line['item_id']]);
-        $sql = "INSERT INTO stock_movements (item_id, employee_id, movement_type, qty_change, stock_before, stock_after, notes)
-                VALUES (:item, :emp, 'Return', :change, :before, :after, :note)";
-        $pdo->prepare($sql)->execute([
-            ':item' => $line['item_id'], ':emp' => $user['employee_id'], ':change' => $line['quantity'],
-            ':before' => $before, ':after' => $after, ':note' => 'Return from receipt ' . $receiptNo
-        ]);
-        writeAudit($pdo, 'Update', 'Inventory', 'Changed the stock of ' . $line['item_name'] . ' (return restocked)',
-                   $before . ' pcs', $after . ' pcs');
+        $after = (int)$stmt->fetchColumn();
+        $before = $after - (int)$line['quantity'];
+        writeAudit(
+            $pdo,
+            'Update',
+            'Inventory',
+            'Changed the stock of ' . $line['item_name'] . ' (return restocked)',
+            $before . ' pcs',
+            $after . ' pcs'
+        );
     }
 }
 $pdo->commit();
