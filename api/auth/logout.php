@@ -5,9 +5,8 @@ require_once __DIR__ . '/../config/db.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') sendJson(["success" => false, "message" => "Method not allowed"], 405);
 
 if (!empty($_SESSION['session_id'])) {
-    getDB()->prepare("UPDATE employee_sessions SET logout_at = NOW()
-                      WHERE session_id = :sid AND logout_at IS NULL")
-           ->execute([':sid' => $_SESSION['session_id']]);
+    getDB()->prepare("CALL sp_end_employee_session(:sid, :emp)")
+           ->execute([':sid' => $_SESSION['session_id'], ':emp' => $_SESSION['employee_id']]);
 }
 $_SESSION = [];
 $params = session_get_cookie_params();

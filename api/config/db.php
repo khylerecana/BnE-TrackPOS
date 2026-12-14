@@ -94,8 +94,7 @@ function requireAdmin() {
 // ---- audit helper (audit_logs is protected from UPDATE/DELETE by a trigger) ----
 function writeAudit($pdo, $action, $module, $details,
                     $before = null, $after = null, $status = 'Success') {
-    $pdo->prepare("INSERT INTO audit_logs (action_type, module_name, details, before_value, after_value, status, changed_by)
-                   VALUES (:a, :m, :d, :b, :af, :s, :by)")
+    $pdo->prepare("CALL sp_write_audit(:a, :m, :d, :b, :af, :s, :by)")
         ->execute([':a' => $action, ':m' => $module, ':d' => $details, ':b' => $before,
                    ':af' => $after, ':s' => $status, ':by' => $_SESSION['employee_id'] ?? null]);
 }

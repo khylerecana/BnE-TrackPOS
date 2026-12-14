@@ -53,41 +53,6 @@ function getOneItem($pdo, $itemId)
     return makeItem($row);
 }
 
-// Next tier code for a category, for example RT-004 or WLS-002 (numbers are never reused)
-function nextTierCode($pdo, $category)
-{
-    $prefix = 'RT';
-    if ($category === 'Wholesale') {
-        $prefix = 'WLS';
-    }
-    $stmt = $pdo->prepare("SELECT tier_code FROM items WHERE tier_code LIKE :p");
-    $stmt->execute([':p' => $prefix . '-%']);
-    $biggest = 0;
-    foreach ($stmt->fetchAll() as $row) {
-        $number = (int)substr($row['tier_code'], strlen($prefix) + 1);
-        if ($number > $biggest) {
-            $biggest = $number;
-        }
-    }
-    return $prefix . '-' . str_pad($biggest + 1, 3, '0', STR_PAD_LEFT);
-}
-
-// Saves one row in stock_movements (the history of every stock change)
-function saveMovement($pdo, $itemId, $type, $before, $after, $note)
-{
-    $sql = "INSERT INTO stock_movements (item_id, employee_id, movement_type, qty_change, stock_before, stock_after, notes)
-            VALUES (:item, :emp, :type, :change, :before, :after, :note)";
-    $pdo->prepare($sql)->execute([
-        ':item' => $itemId,
-        ':emp' => $_SESSION['employee_id'],
-        ':type' => $type,
-        ':change' => $after - $before,
-        ':before' => $before,
-        ':after' => $after,
-        ':note' => $note
-    ]);
-}
-
 // Checks the form data. Returns clean values, or rejects the request with a message.
 // $current = the item being edited (null when adding a new item)
 function checkItemForm($pdo, $in, $current)
@@ -255,33 +220,22 @@ if ($method === 'POST') {
     $f = checkItemForm($pdo, getJsonInput(), null);
 
     $pdo->beginTransaction();
-    $sql = "INSERT INTO items (sku, item_name, price_tier, tier_code, retail_price, wholesale_price,
-                               wholesale_min_qty, discount_percent, stock_qty, warranty_days, photo_url)
-            VALUES (:sku, :name, :cat, :tier, :price, :ws, :wsmin, :disc, :stock, :wd, :photo)
-            RETURNING item_id";
-    $stmt = $pdo->prepare($sql);
     $wsMin = null;
     if ($f['wsMin'] > 0) {
         $wsMin = $f['wsMin'];
     }
+    $stmt = $pdo->prepare(
+        "CALL sp_create_item(:sku, :name, :cat, :price, :ws, :wsmin, :disc, :stock, :wd, :photo, :emp, NULL)"
+    );
     $stmt->execute([
-        ':sku' => $f['model'],
-        ':name' => $f['name'],
-        ':cat' => $f['cat'],
-        ':tier' => nextTierCode($pdo, $f['cat']),
-        ':price' => $f['price'],
-        ':ws' => $f['wsPrice'],
-        ':wsmin' => $wsMin,
-        ':disc' => $f['disc'],
-        ':stock' => $f['stock'],
-        ':wd' => $f['warranty'],
-        ':photo' => $f['photo']
+        ':sku' => $f['model'], ':name' => $f['name'], ':cat' => $f['cat'],
+        ':price' => $f['price'], ':ws' => $f['wsPrice'], ':wsmin' => $wsMin,
+        ':disc' => $f['disc'], ':stock' => $f['stock'], ':wd' => $f['warranty'],
+        ':photo' => $f['photo'], ':emp' => $_SESSION['employee_id']
     ]);
     $newId = (int)$stmt->fetchColumn();
+    $stmt->closeCursor();
 
-    if ($f['stock'] > 0) {
-        saveMovement($pdo, $newId, 'Restock', 0, $f['stock'], 'Initial stock');
-    }
     $eqm = 'EQM-' . str_pad($newId, 3, '0', STR_PAD_LEFT);
     writeAudit($pdo, 'Create', 'Inventory', 'Added new equipment', '', $f['name'] . ' (' . $eqm . ')');
     $pdo->commit();
@@ -313,8 +267,8 @@ if ($method === 'PUT') {
         }
         $counted = (int)$counted;
         $pdo->beginTransaction();
-        $pdo->prepare("UPDATE items SET stock_qty = :q, updated_at = NOW() WHERE item_id = :id")->execute([':q' => $counted, ':id' => $id]);
-        saveMovement($pdo, $id, 'Adjustment', $current['stock'], $counted, 'Stock count');
+        $pdo->prepare("CALL sp_set_item_stock(:id, :q, :emp, 'Adjustment', 'Stock count')")
+            ->execute([':q' => $counted, ':id' => $id, ':emp' => $_SESSION['employee_id']]);
         writeAudit(
             $pdo,
             'Update',
@@ -349,7 +303,8 @@ if ($method === 'PUT') {
             $after = $pct . '% off, ' . money($current['price'] * (1 - $pct / 100));
         }
         $pdo->beginTransaction();
-        $pdo->prepare("UPDATE items SET discount_percent = :d, updated_at = NOW() WHERE item_id = :id")->execute([':d' => $pct, ':id' => $id]);
+        $pdo->prepare("CALL sp_set_item_discount(:id, :d)")
+            ->execute([':d' => $pct, ':id' => $id]);
         writeAudit($pdo, 'Update', 'Inventory', 'Changed the discount of ' . $current['name'] . ' (dead stock clearance)', $before, $after);
         $pdo->commit();
         sendJson(["success" => true, "data" => getOneItem($pdo, $id)]);
@@ -357,42 +312,20 @@ if ($method === 'PUT') {
 
     // (3) Normal edit from the form
     $f = checkItemForm($pdo, $in, $current);
-    $tierCode = $current['tierId'];
-    if ($f['cat'] !== $current['cat']) {
-        $tierCode = nextTierCode($pdo, $f['cat']); // a new category gets a new tier code
-    }
     $wsMin = null;
     if ($f['wsMin'] > 0) {
         $wsMin = $f['wsMin'];
     }
 
     $pdo->beginTransaction();
-    $sql = "UPDATE items SET sku = :sku, item_name = :name, price_tier = :cat, tier_code = :tier,
-                   retail_price = :price, wholesale_price = :ws,
-                   wholesale_min_qty = :wsmin, discount_percent = :disc, stock_qty = :stock,
-                   warranty_days = :wd, photo_url = :photo, updated_at = NOW()
-            WHERE item_id = :id";
-    $pdo->prepare($sql)->execute([
-        ':sku' => $f['model'],
-        ':name' => $f['name'],
-        ':cat' => $f['cat'],
-        ':tier' => $tierCode,
-        ':price' => $f['price'],
-        ':ws' => $f['wsPrice'],
-        ':wsmin' => $wsMin,
-        ':disc' => $f['disc'],
-        ':stock' => $f['stock'],
-        ':wd' => $f['warranty'],
-        ':photo' => $f['photo'],
-        ':id' => $id
+    $pdo->prepare(
+        "CALL sp_update_item(:id, :sku, :name, :cat, :price, :ws, :wsmin, :disc, :stock, :wd, :photo, :emp)"
+    )->execute([
+        ':id' => $id, ':sku' => $f['model'], ':name' => $f['name'], ':cat' => $f['cat'],
+        ':price' => $f['price'], ':ws' => $f['wsPrice'], ':wsmin' => $wsMin,
+        ':disc' => $f['disc'], ':stock' => $f['stock'], ':wd' => $f['warranty'],
+        ':photo' => $f['photo'], ':emp' => $_SESSION['employee_id']
     ]);
-    if ($f['stock'] !== $current['stock']) {
-        $type = 'Adjustment';
-        if ($f['stock'] > $current['stock']) {
-            $type = 'Restock';
-        }
-        saveMovement($pdo, $id, $type, $current['stock'], $f['stock'], 'Edited in Inventory');
-    }
 
     // Write one audit row for every field that changed
     $oldWarranty = 'None';
@@ -440,7 +373,7 @@ if ($method === 'DELETE') {
         fail('That item no longer exists.');
     }
     $pdo->beginTransaction();
-    $pdo->prepare("UPDATE items SET is_deleted = TRUE, updated_at = NOW() WHERE item_id = :id")->execute([':id' => $id]);
+    $pdo->prepare("CALL sp_soft_delete_item(:id)")->execute([':id' => $id]);
     writeAudit(
         $pdo,
         'Delete',

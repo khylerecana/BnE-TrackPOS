@@ -31,6 +31,7 @@ foreach ($input['items'] ?? [] as $line) {
 if (count($cart) === 0) {
     saleProblem($pdo, $orderNo, 'Add at least one product.');
 }
+ksort($cart, SORT_NUMERIC);
 
 $paymentMethod = 'Cash';
 if (($input['payment_method'] ?? '') === 'GCash') {
@@ -97,42 +98,43 @@ if ($paymentMethod === 'Cash') {
     saleProblem($pdo, $orderNo, 'Enter the GCash reference number.');
 }
 
-// 4. Save the sale (the receipt number is the order number)
-$sql = "INSERT INTO sales (receipt_no, processed_by, subtotal, discount_amount, vat_amount, total_amount,
-                           payment_method, amount_received, change_amount, payment_ref)
-        VALUES (:no, :emp, :sub, :disc, :vat, :total, :method, :received, :change, :ref)
-        RETURNING receipt_token, created_at";
-$stmt = $pdo->prepare($sql);
-$stmt->execute([
-    ':no' => (string)$orderNo, ':emp' => $user['employee_id'], ':sub' => $subtotal, ':disc' => $discountAmount,
-    ':vat' => $vat, ':total' => $total, ':method' => $dbMethod, ':received' => $received,
-    ':change' => $change, ':ref' => $reference
-]);
-$sale = $stmt->fetch();
-
-$stmt = $pdo->prepare("SELECT sale_id FROM sales WHERE receipt_no = :no");
-$stmt->execute([':no' => (string)$orderNo]);
-$saleId = $stmt->fetchColumn();
-
-// 5. Save every line. The database trigger takes the pieces out of the stock.
-$sql = "INSERT INTO sale_items (sale_id, item_id, price_tier, quantity, unit_price, line_total, discount_percent,
-                                warranty_end, warranty_duration_days)
-        VALUES (:sale, :item, :tier, :qty, :price, :total, :disc, :wend, :wdays)";
-$insertLine = $pdo->prepare($sql);
+// 4. Save the sale and its lines through one database procedure.
+$procedureLines = [];
 $receiptLines = [];
 foreach ($lines as $line) {
     $warrantyEnd = date('Y-m-d H:i:s', strtotime('+' . $line['warranty_days'] . ' days'));
-    $insertLine->execute([
-        ':sale' => $saleId, ':item' => $line['item_id'], ':tier' => $line['tier'], ':qty' => $line['qty'],
-        ':price' => $line['unit_price'], ':total' => $line['line_total'], ':disc' => $line['discount'],
-        ':wend' => $warrantyEnd, ':wdays' => $line['warranty_days']
-    ]);
+    $procedureLines[] = [
+        'item_id' => $line['item_id'],
+        'quantity' => $line['qty'],
+        'price_tier' => $line['tier'],
+        'unit_price' => $line['unit_price'],
+        'line_total' => $line['line_total'],
+        'discount_percent' => $line['discount'],
+        'warranty_duration_days' => $line['warranty_days'],
+        'warranty_end' => $warrantyEnd
+    ];
     $receiptLines[] = [
         'name' => $line['name'], 'model' => $line['model'], 'qty' => $line['qty'], 'unit_price' => $line['unit_price'],
         'discount' => $line['discount'], 'line_total' => $line['line_total'],
         'warranty_days' => $line['warranty_days'], 'warranty_end' => $warrantyEnd
     ];
 }
+
+$stmt = $pdo->prepare(
+    "CALL sp_create_sale(:emp, :sub, :disc, :vat, :total, :method, :received, :change, :ref, :lines, NULL, NULL, NULL, NULL)"
+);
+$stmt->execute([
+    ':emp' => $user['employee_id'], ':sub' => $subtotal, ':disc' => $discountAmount,
+    ':vat' => $vat, ':total' => $total, ':method' => $dbMethod, ':received' => $received,
+    ':change' => $change, ':ref' => $reference,
+    ':lines' => json_encode($procedureLines, JSON_THROW_ON_ERROR)
+]);
+$sale = $stmt->fetch();
+$stmt->closeCursor();
+if (!$sale) {
+    throw new RuntimeException('Sale procedure did not return the receipt details.');
+}
+$orderNo = (int)$sale['o_receipt_no'];
 
 $count = count($lines);
 $word = 'items';
@@ -143,7 +145,7 @@ writeAudit($pdo, 'Create', 'Transaction', "Recorded sale #$orderNo ($count $word
 $pdo->commit();
 
 sendJson(["success" => true, "receipt" => [
-    'order_no' => $orderNo, 'receipt_token' => $sale['receipt_token'], 'created_at' => $sale['created_at'],
+    'order_no' => $orderNo, 'receipt_token' => $sale['o_receipt_token'], 'created_at' => $sale['o_created_at'],
     'cashier' => $user['full_name'], 'payment_method' => $paymentMethod, 'payment_ref' => $reference,
     'subtotal' => $subtotal, 'discount_amount' => $discountAmount, 'vat_amount' => $vat, 'total_amount' => $total,
     'amount_received' => $received, 'change_amount' => $change, 'lines' => $receiptLines

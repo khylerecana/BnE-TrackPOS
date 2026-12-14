@@ -11,9 +11,14 @@ You need PostgreSQL 13+ and PHP 8+ with the `pdo_pgsql` extension (`php -m | gre
 psql -U postgres -c "CREATE DATABASE bne_db;"
 psql -U postgres -d bne_db -f database/BnE_db_queries.sql
 psql -U postgres -d bne_db -f database/BnE_db_migration.sql
+psql -1 -U postgres -d bne_db -f database/BnE_db_procedures.sql
 ```
-Run the two .sql files in this order. The migration adds the extra columns the screens need,
-updates price constraints and removes the replaced legacy price columns. It is safe to run again.
+Run these files in this order. The migration adds the extra columns the screens need,
+updates price constraints and removes the replaced legacy price columns. Install the procedures
+after the migration and before starting the app; the PHP API uses them for all application writes.
+To enforce procedure-only writes with PostgreSQL permissions, install
+`database/BnE_db_access_control.sql` after the procedures and connect with a non-superuser role;
+the default `postgres` account bypasses table permission restrictions.
 
 ## 2. Create the first admin and run the app
 Open a terminal in this folder:

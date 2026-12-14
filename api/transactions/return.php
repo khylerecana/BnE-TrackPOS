@@ -69,16 +69,14 @@ if ($refused) {
 $doRestock = (!$refused && $restock && !$line['is_deleted']);
 
 $pdo->beginTransaction();
-$sql = "INSERT INTO item_returns (sale_item_id, processed_by, return_qty, reason, restock_item, outcome)
-        VALUES (:sale, :emp, :qty, :reason, :restock, :outcome)";
-$pdo->prepare($sql)->execute([
-    ':sale' => $saleItemId,
-    ':emp' => $user['employee_id'],
-    ':qty' => $line['quantity'],
-    ':reason' => $reason,
-    ':restock' => $doRestock ? 'true' : 'false',
-    ':outcome' => $outcome
-]);
+$pdo->prepare("CALL sp_create_return(:sale, :emp, :reason, :restock, :outcome)")
+    ->execute([
+        ':sale' => $saleItemId,
+        ':emp' => $user['employee_id'],
+        ':reason' => $reason,
+        ':restock' => $doRestock ? 'true' : 'false',
+        ':outcome' => $outcome
+    ]);
 
 if ($refused) {
     writeAudit(

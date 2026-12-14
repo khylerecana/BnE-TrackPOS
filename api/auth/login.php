@@ -41,8 +41,7 @@ function loginFail($pdo, $tab, $id, $employee, $message, $code) {
     if ($employee) {
         $who = $employee['employee_id'];
     }
-    $sql = "INSERT INTO audit_logs (action_type, module_name, details, before_value, after_value, status, changed_by)
-            VALUES ('Login', 'Employee', :details, '', 'Access denied', 'Failed', :who)";
+    $sql = "CALL sp_write_audit('Login', 'Employee', :details, '', 'Access denied', 'Failed', :who)";
     $pdo->prepare($sql)->execute([':details' => $details, ':who' => $who]);
     sleep(1); // a short pause makes password guessing slower
     sendJson(["success" => false, "message" => $message], $code);
@@ -75,11 +74,10 @@ if (!$employee['is_active']) {
 }
 
 // Close a shift that was left open, then start a new one
-$pdo->prepare("UPDATE employee_sessions SET logout_at = NOW() WHERE employee_id = :e AND logout_at IS NULL")
-    ->execute([':e' => $employee['employee_id']]);
-$stmt = $pdo->prepare("INSERT INTO employee_sessions (employee_id, login_at) VALUES (:e, NOW()) RETURNING session_id");
+$stmt = $pdo->prepare("CALL sp_start_employee_session(:e, NULL)");
 $stmt->execute([':e' => $employee['employee_id']]);
 $sessionId = $stmt->fetchColumn();
+$stmt->closeCursor();
 
 // Remember who is logged in (PHP session)
 session_regenerate_id(true);

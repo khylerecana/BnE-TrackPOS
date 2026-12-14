@@ -3,11 +3,12 @@
    Role-based access control: Admin and Cashier
 
    HOW TO RUN IT (pgAdmin, connected to bne_db as postgres)
-     1. Highlight PART 0 to PART 4 together, then press F5.
-     2. Apply the PHP changes before using the app again.
-     3. PART 5 and PART 6: highlight ONE test at a time, then F5.
+     1. Install BnE_db_procedures.sql after the schema and migration.
+     2. Highlight PART 0 to PART 4 together, then press F5.
+     3. Configure the application connection to use the appropriate role.
+     4. PART 5 and PART 6: highlight ONE test at a time, then F5.
         "permission denied" is the expected result where noted.
-     4. If a test leaves an error state, run:  ROLLBACK; RESET ROLE;
+     5. If a test leaves an error state, run:  ROLLBACK; RESET ROLE;
    Do NOT run the whole file at once.
    ===================================================================== */
 
@@ -127,25 +128,39 @@ FROM PUBLIC;
 -- PART 4: Privileges (no role gets DELETE)
 -- =====================================================================
 
--- ADMIN
-GRANT SELECT, INSERT, UPDATE ON employees, items TO bne_admin;
-GRANT SELECT, INSERT ON sales, sale_items, item_returns, stock_movements, audit_logs TO bne_admin;
-GRANT SELECT, UPDATE (logout_at) ON employee_sessions TO bne_admin;
+-- Runtime roles read tables directly; procedures own all application writes.
+GRANT SELECT ON employees, items, sales, sale_items, item_returns,
+    stock_movements, audit_logs, employee_sessions TO bne_admin;
 GRANT SELECT ON v_inventory_health, v_employee_daily_performance, v_item_warranty_status TO bne_admin;
-GRANT USAGE ON SEQUENCE employee_id_seq, items_item_id_seq, sales_sale_id_seq,
-    sale_items_sale_item_id_seq, item_returns_return_id_seq,
-    stock_movements_movement_id_seq, audit_logs_audit_id_seq TO bne_admin;
 
 -- CASHIER
 GRANT SELECT (employee_id, full_name, username, role, phone, photo_url, is_active, created_at)
     ON employees TO bne_cashier;                      -- no password_hash
-GRANT SELECT ON items TO bne_cashier;
-GRANT UPDATE (updated_at) ON items TO bne_cashier;    -- needed to lock rows at checkout
-GRANT SELECT, INSERT ON sales, sale_items, item_returns TO bne_cashier;
-GRANT SELECT, UPDATE (logout_at) ON employee_sessions TO bne_cashier;
-GRANT INSERT ON audit_logs TO bne_cashier;            -- can add, cannot view
-GRANT USAGE ON SEQUENCE sales_sale_id_seq, sale_items_sale_item_id_seq,
-    item_returns_return_id_seq, audit_logs_audit_id_seq TO bne_cashier;
+GRANT SELECT ON items, sales, sale_items, item_returns, employee_sessions TO bne_cashier;
+
+-- Only administrators receive the inventory and employee mutation procedures.
+DO $$
+DECLARE
+    v_proc RECORD;
+BEGIN
+    FOR v_proc IN
+        SELECT p.proname, oidvectortypes(p.proargtypes) AS arguments
+          FROM pg_proc p
+          JOIN pg_namespace n ON n.oid = p.pronamespace
+         WHERE n.nspname = 'public' AND p.prokind = 'p' AND p.proname LIKE 'sp\_%' ESCAPE '\'
+    LOOP
+        EXECUTE format('GRANT EXECUTE ON PROCEDURE public.%I(%s) TO bne_admin',
+                       v_proc.proname, v_proc.arguments);
+        IF v_proc.proname IN (
+            'sp_write_audit', 'sp_start_employee_session', 'sp_end_employee_session',
+            'sp_create_sale', 'sp_create_return'
+        ) THEN
+            EXECUTE format('GRANT EXECUTE ON PROCEDURE public.%I(%s) TO bne_cashier',
+                           v_proc.proname, v_proc.arguments);
+        END IF;
+    END LOOP;
+END;
+$$;
 
 
 -- =====================================================================
@@ -159,25 +174,47 @@ SET ROLE bne_cashier; UPDATE items SET retail_price = 1 WHERE item_id = 1;      
 SET ROLE bne_cashier; UPDATE items SET stock_qty = 999 WHERE item_id = 1;             -- denied
 SET ROLE bne_cashier; DELETE FROM sales WHERE sale_id = 1;                            -- denied
 
--- A cashier sale works and stock goes down (rolled back, nothing is saved)
--- A cashier sale works and stock goes down (rolled back, nothing is saved)
-
--- STEP 1: Stock BEFORE (highlight and run)
-SELECT item_id, item_name, stock_qty FROM items
-WHERE item_id = (SELECT MIN(item_id) FROM items WHERE stock_qty > 1 AND is_deleted = FALSE);
-
--- STEP 2: Sell one as cashier; the result is the stock AFTER (highlight and run)
+-- A cashier sale works and stock goes down (rolled back, nothing is saved).
 BEGIN;
 SET LOCAL ROLE bne_cashier;
-INSERT INTO sales (receipt_no, processed_by, subtotal, total_amount, payment_method)
-VALUES ('999999999', 'EMP-002', 100, 100, 'Cash');
-INSERT INTO sale_items (sale_id, item_id, price_tier, quantity, unit_price, line_total)
-SELECT currval('sales_sale_id_seq'), item_id, 'Retail', 1, retail_price, retail_price
-FROM items WHERE stock_qty > 1 AND is_deleted = FALSE ORDER BY item_id LIMIT 1;
-SELECT item_id, item_name, stock_qty FROM items
-WHERE item_id = (SELECT item_id FROM sale_items WHERE sale_id = currval('sales_sale_id_seq'));
+DO $$
+DECLARE
+    v_item RECORD;
+    v_employee VARCHAR(20);
+    v_subtotal NUMERIC(12, 2);
+    v_total NUMERIC(12, 2);
+    v_receipt VARCHAR(30);
+    v_sale_id INTEGER;
+    v_token UUID;
+    v_created_at TIMESTAMPTZ;
+BEGIN
+    SELECT employee_id INTO v_employee
+      FROM employees WHERE role = 'Cashier' AND is_active
+     ORDER BY employee_id LIMIT 1;
+    SELECT item_id, retail_price, discount_percent, warranty_days
+      INTO v_item
+      FROM items WHERE stock_qty > 1 AND is_deleted = FALSE
+     ORDER BY item_id LIMIT 1;
+    v_subtotal := v_item.retail_price;
+    v_total := round(v_subtotal * (100 - v_item.discount_percent) / 100, 2);
 
--- STEP 3: Undo the test sale (highlight and run)
+    CALL sp_create_sale(
+        v_employee, v_subtotal, round(v_subtotal - v_total, 2),
+        round(v_total - v_total / 1.12, 2), v_total, 'Cash',
+        ceil(v_total / 100) * 100, ceil(v_total / 100) * 100 - v_total, NULL,
+        jsonb_build_array(jsonb_build_object(
+            'item_id', v_item.item_id, 'quantity', 1, 'price_tier', 'Retail',
+            'unit_price', v_item.retail_price, 'line_total', v_total,
+            'discount_percent', v_item.discount_percent,
+            'warranty_duration_days', v_item.warranty_days,
+            'warranty_end', NOW() + v_item.warranty_days * INTERVAL '1 day'
+        )),
+        v_receipt, v_sale_id, v_token, v_created_at
+    );
+    RAISE NOTICE 'Test sale % created; stock deduction is rolled back with this transaction.', v_receipt;
+END;
+$$;
+
 ROLLBACK;
 
 
@@ -188,7 +225,8 @@ RESET ROLE;
 SET ROLE bne_admin; SELECT * FROM audit_logs ORDER BY audit_id DESC LIMIT 5;          -- works
 SET ROLE bne_admin; UPDATE audit_logs SET details = 'x' WHERE audit_id = 1;           -- denied
 SET ROLE bne_admin; DELETE FROM employees WHERE employee_id = 'EMP-004';              -- denied
-BEGIN; SET LOCAL ROLE bne_admin; UPDATE items SET retail_price = 150 WHERE item_id = 1; ROLLBACK;  -- works
+SET ROLE bne_admin; UPDATE items SET retail_price = 150 WHERE item_id = 1;            -- denied
+BEGIN; SET LOCAL ROLE bne_admin; CALL sp_set_item_discount(1, 10); ROLLBACK;           -- works
 RESET ROLE;
 
 -- Proof of the grants

@@ -28,18 +28,6 @@ function findEmployee($pdo, $id) {
     return $stmt->fetch();
 }
 
-// Next Employee ID: EMP-001, EMP-002, ... (paused employees keep their ID, so numbers are never reused)
-function nextEmployeeId($pdo) {
-    $biggest = 0;
-    foreach ($pdo->query("SELECT employee_id FROM employees")->fetchAll() as $row) {
-        $number = (int)substr($row['employee_id'], 4);
-        if ($number > $biggest) {
-            $biggest = $number;
-        }
-    }
-    return 'EMP-' . str_pad($biggest + 1, 3, '0', STR_PAD_LEFT);
-}
-
 // Checks the form. Returns an error message, or '' when everything is fine.
 // $self = the employee being edited (null when adding)
 function checkEmployee($pdo, $name, $phone, $role, $password, $self, $limit) {
@@ -188,14 +176,16 @@ if ($method === 'POST') {
         $phone = null;
     }
 
-    $newId = nextEmployeeId($pdo);
     $pdo->beginTransaction();
-    $sql = "INSERT INTO employees (employee_id, full_name, username, password_hash, role, phone, photo_url)
-            VALUES (:id, :name, :username, :hash, :role, :phone, :photo)";
-    $pdo->prepare($sql)->execute([
-        ':id' => $newId, ':name' => $name, ':username' => strtolower($newId), ':hash' => password_hash($password, PASSWORD_DEFAULT),
+    $stmt = $pdo->prepare(
+        "CALL sp_create_employee(:name, :hash, :role, :phone, :photo, NULL)"
+    );
+    $stmt->execute([
+        ':name' => $name, ':hash' => password_hash($password, PASSWORD_DEFAULT),
         ':role' => $role, ':phone' => $phone, ':photo' => $photo
     ]);
+    $newId = (string)$stmt->fetchColumn();
+    $stmt->closeCursor();
     writeAudit($pdo, 'Create', 'Employee', 'Added a new employee', '', $name . ' (' . $newId . ')');
     $pdo->commit();
     sendJson(["success" => true, "data" => makeEmployee(findEmployee($pdo, $newId))], 201);
@@ -224,11 +214,8 @@ if ($method === 'PUT') {
         }
         $active = ($action === 'resume');
         $pdo->beginTransaction();
-        $pdo->prepare("UPDATE employees SET is_active = :a WHERE employee_id = :id")->execute([':a' => $active ? 'true' : 'false', ':id' => $id]);
-        if (!$active) {
-            // a paused employee is logged out
-            $pdo->prepare("UPDATE employee_sessions SET logout_at = NOW() WHERE employee_id = :id AND logout_at IS NULL")->execute([':id' => $id]);
-        }
+        $pdo->prepare("CALL sp_set_employee_active(:id, :active)")
+            ->execute([':active' => $active ? 'true' : 'false', ':id' => $id]);
         $word = 'Paused';
         $before = 'Active';
         if ($active) {
@@ -281,9 +268,12 @@ if ($method === 'PUT') {
     }
 
     $pdo->beginTransaction();
-    $sql = "UPDATE employees SET full_name = :name, phone = :phone, role = :role, photo_url = :photo, password_hash = :hash
-            WHERE employee_id = :id";
-    $pdo->prepare($sql)->execute([':name' => $name, ':phone' => $newPhone, ':role' => $role, ':photo' => $photo, ':hash' => $hash, ':id' => $id]);
+    $pdo->prepare(
+        "CALL sp_update_employee(:id, :name, :role, :phone, :photo, :hash)"
+    )->execute([
+        ':id' => $id, ':name' => $name, ':phone' => $newPhone,
+        ':role' => $role, ':photo' => $photo, ':hash' => $hash
+    ]);
 
     $oldPhone = (string)$row['phone'];
     if ($oldPhone === '') {
