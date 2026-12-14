@@ -24,6 +24,8 @@ php tools/create_admin.php "Your Name" "pass1234"
 php -S localhost:8000
 ```
 (On Windows PowerShell write each variable like `$env:DB_NAME="bne_db"`.)
+Set `DB_PASS` to the password created for the PostgreSQL `postgres` account; an empty
+password will not work with the default `scram-sha-256` authentication configuration.
 
 Open http://localhost:8000 → Start → Admin tab → log in with the ID the tool printed (EMP-001)
 and your password. **Every password is exactly 8 characters.**
