@@ -14,14 +14,8 @@ if (isset($_GET['token'])) {
     if (!preg_match('/^[0-9a-f-]{36}$/i', $token)) {
         sendJson(["success" => false, "message" => "Receipt not found"], 404);
     }
-    $sql = "SELECT s.receipt_no, s.created_at, s.total_amount, s.payment_method, s.payment_ref, e.full_name AS cashier,
-                   i.item_name, si.quantity, si.unit_price, si.line_total, si.discount_percent, si.warranty_duration_days, si.warranty_end
-            FROM sales s
-            JOIN employees e ON e.employee_id = s.processed_by
-            JOIN sale_items si ON si.sale_id = s.sale_id
-            JOIN items i ON i.item_id = si.item_id
-            WHERE s.receipt_token = :token
-            ORDER BY si.sale_item_id";
+    // fn_get_receipt() is in database/BnE_db_functions.sql
+    $sql = "SELECT * FROM fn_get_receipt(CAST(:token AS UUID))";
     $stmt = $pdo->prepare($sql);
     $stmt->execute([':token' => $token]);
     $rows = $stmt->fetchAll();

@@ -2,45 +2,92 @@
 // api/reports/index.php
 // The numbers on the Dashboard. Returned items are never counted as sales.
 // Admins see the whole store; cashiers only see their own sales.
+// The numbers come from the stored functions in database/BnE_db_functions.sql.
+//
+//   (nothing)                          the Dashboard numbers
+//   ?report=low_stock                  items at or below their low-stock limit        (admin)
+//   ?report=dead_stock[&days=90]       in stock, but not sold for N days              (admin)
+//   ?report=top_items&from=&to=[&limit=10&order=revenue|units]                        (admin)
+//   ?report=employee_sales&from=&to=   sales of every employee                        (admin)
+//   ?report=sales_by_period&from=&to=[&group=day|week|month|year]                     (admin)
+//   ?report=returns&from=&to=          approved / refused returns per item            (admin)
+//   ?report=alerts                     open stock and transaction alerts (triggers)   (admin)
+//   from / to are dates written like 2026-12-31 (default: this month).
 require_once __DIR__ . '/../config/db.php';
 
 $user = requireLogin();
 $pdo = getDB();
 $isAdmin = ($user['role'] === 'Admin');
 
-// A sold line counts unless its return was approved
-$notReturned = "(r.return_id IS NULL OR r.outcome = 'Refused')";
-$from = "FROM sale_items si
-         JOIN sales s ON s.sale_id = si.sale_id
-         LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id";
+// ---------- admin reports (one stored function each) ----------
+if (isset($_GET['report'])) {
+    if (!$isAdmin) {
+        sendJson(["success" => false, "message" => "Admin access only."], 403);
+    }
+    $from = (string)($_GET['from'] ?? date('Y-m-01'));
+    $to = (string)($_GET['to'] ?? date('Y-m-d'));
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) || $to < $from) {
+        sendJson(["success" => false, "message" => "Choose a valid date range."], 400);
+    }
+    $range = [':f' => $from, ':t' => $to];
 
-// Only for cashiers: just their own sales
-$only = '';
-$params = [];
-if (!$isAdmin) {
-    $only = " AND s.processed_by = :me";
-    $params[':me'] = $user['employee_id'];
+    switch ($_GET['report']) {
+        case 'low_stock':
+            $sql = "SELECT * FROM fn_report_low_stock()";
+            $args = [];
+            break;
+        case 'dead_stock':
+            $sql = "SELECT * FROM fn_report_dead_stock(CAST(:d AS INTEGER))";
+            $args = [':d' => max(1, (int)($_GET['days'] ?? 90))];
+            break;
+        case 'top_items':
+            $order = (($_GET['order'] ?? '') === 'units') ? 'units' : 'revenue';
+            $sql = "SELECT * FROM fn_report_top_items(CAST(:f AS DATE), CAST(:t AS DATE), CAST(:n AS INTEGER), :o)";
+            $args = $range + [':n' => min(200, max(1, (int)($_GET['limit'] ?? 10))), ':o' => $order];
+            break;
+        case 'employee_sales':
+            $sql = "SELECT * FROM fn_report_employee_sales(CAST(:f AS DATE), CAST(:t AS DATE))";
+            $args = $range;
+            break;
+        case 'sales_by_period':
+            $group = (string)($_GET['group'] ?? 'day');
+            if (!in_array($group, ['day', 'week', 'month', 'year'], true)) {
+                $group = 'day';
+            }
+            $sql = "SELECT * FROM fn_report_sales_by_period(CAST(:f AS DATE), CAST(:t AS DATE), :g, NULL)";
+            $args = $range + [':g' => $group];
+            break;
+        case 'returns':
+            $sql = "SELECT * FROM fn_report_returns(CAST(:f AS DATE), CAST(:t AS DATE))";
+            $args = $range;
+            break;
+        case 'alerts':
+            $sql = "SELECT * FROM fn_get_open_alerts()";   // from database/BnE_db_triggers.sql
+            $args = [];
+            break;
+        default:
+            sendJson(["success" => false, "message" => "Unknown report."], 404);
+    }
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($args);
+    sendJson(["success" => true, "data" => $stmt->fetchAll()]);
 }
 
-// Money and number of sold lines in a time range
-function sumLines($pdo, $from, $notReturned, $only, $params, $where) {
-    $stmt = $pdo->prepare("SELECT COUNT(*) AS lines, SUM(si.line_total) AS income $from WHERE $where AND $notReturned $only");
-    $stmt->execute($params);
-    $row = $stmt->fetch();
-    return ['count' => (int)$row['lines'], 'income' => (float)$row['income']];
-}
-
+// ---------- Dashboard ----------
 $monthStart = date('Y-m-01');
-$lastMonthStart = date('Y-m-01', strtotime('-1 month', strtotime($monthStart)));
-$yearStart = date('Y-01-01');
 
-$today = sumLines($pdo, $from, $notReturned, $only, $params, "DATE(s.created_at) = CURRENT_DATE");
-$month = sumLines($pdo, $from, $notReturned, $only, $params, "s.created_at >= '$monthStart'");
+// Today, this month and last month in ONE call. Returned items are never counted.
+// Cashiers pass their own ID, so they only see their own sales (NULL = whole store).
+$stmt = $pdo->prepare("SELECT * FROM fn_dashboard_summary(CAST(:me AS VARCHAR))");
+$stmt->execute([':me' => $isAdmin ? null : $user['employee_id']]);
+$sum = $stmt->fetch();
 
-$productCount = $pdo->query("SELECT COUNT(*) FROM items WHERE is_deleted = FALSE")->fetchColumn();
+$today = ['count' => (int)$sum['today_lines'], 'income' => (float)$sum['today_income']];
+$month = ['count' => (int)$sum['month_lines'], 'income' => (float)$sum['month_income']];
+$productCount = (int)$sum['products'];
 
 $result = [
-    'products' => (int)$productCount,
+    'products' => $productCount,
     'today' => $today,
     'month' => $month,
     'monthly' => [], 'sales_count' => 0, 'last_month_income' => 0
@@ -48,22 +95,19 @@ $result = [
 
 // The charts and the analytics are for admins only
 if ($isAdmin) {
-    // Sales of each month this year
-    $stmt = $pdo->query("SELECT EXTRACT(MONTH FROM s.created_at) AS m, SUM(si.line_total) AS income
-                         $from WHERE s.created_at >= '$yearStart' AND $notReturned GROUP BY m");
+    // Sales of each month this year (always 12 values)
+    $stmt = $pdo->query("SELECT month_no, income FROM fn_monthly_sales(NULL, NULL) ORDER BY month_no");
     $monthly = array_fill(0, 12, 0);
     foreach ($stmt->fetchAll() as $row) {
-        $monthly[(int)$row['m'] - 1] = (float)$row['income'];
+        $monthly[(int)$row['month_no'] - 1] = (float)$row['income'];
     }
     $result['monthly'] = $monthly;
 
     // How many separate sales were made this month (for the average sale)
-    $stmt = $pdo->query("SELECT COUNT(DISTINCT s.sale_id) $from WHERE s.created_at >= '$monthStart' AND $notReturned");
-    $result['sales_count'] = (int)$stmt->fetchColumn();
+    $result['sales_count'] = (int)$sum['month_sales_count'];
 
     // Last month's sales (to see if this month is doing better)
-    $stmt = $pdo->query("SELECT SUM(si.line_total) $from WHERE s.created_at >= '$lastMonthStart' AND s.created_at < '$monthStart' AND $notReturned");
-    $result['last_month_income'] = (float)$stmt->fetchColumn();
+    $result['last_month_income'] = (float)$sum['last_month_income'];
 }
 
 // Seasonal demand: what sold this month, product by product

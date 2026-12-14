@@ -59,6 +59,10 @@ function getDB() {
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]);
         $pdo->exec("SET TIME ZONE 'Asia/Manila'");
+        // Tell the database who is logged in. The triggers in database/BnE_db_triggers.sql
+        // save this ID as "changed_by" in db_audit_trail.
+        $pdo->prepare("SELECT set_config('bne.employee_id', :e, false)")
+            ->execute([':e' => (string)($_SESSION['employee_id'] ?? '')]);
         return $pdo;
     } catch (PDOException $e) {
         error_log('[BnE] DB connect failed: ' . $e->getMessage());

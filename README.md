@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="static/BnE_TrackPOS_Logo.svg" alt="BnE TrackPOS" width="320">
-</p>
-
 <h1 align="center">BnE TrackPOS</h1>
 
 <p align="center">
@@ -113,6 +109,26 @@ Then, in **pgAdmin**, run these one part at a time (highlight the part, press F5
 ### 2. Run the app
 
 ```bash
+psql -1 -U postgres -d bne_db -f database/BnE_db_functions.sql
+psql    -U postgres -d bne_db -f database/BnE_db_triggers.sql
+```
+Run these files in this order. The migration adds the extra columns the screens need,
+updates price constraints and removes the replaced legacy price columns. Install the procedures
+after the migration and before starting the app; the PHP API uses them for all application writes.
+`BnE_db_functions.sql` adds the stored functions for lookups, searches, calculations and reports
+(`fn_list_items`, `fn_search_transactions`, `fn_dashboard_summary`, `fn_report_*` ...). The Dashboard,
+the public receipt page and the new admin reports (`api/reports/index.php?report=...`) call them.
+`BnE_db_triggers.sql` adds the triggers (row audit trail, validation, automatic VAT / change / warranty end,
+low-stock alerts, transaction monitoring) and ends with three self-testing blocks that roll back, so nothing is saved;
+read their NOTICE messages. If you load the items after it, run its last part again.
+To enforce procedure-only writes with PostgreSQL permissions, install
+`database/BnE_db_access_control.sql` after the procedures and connect with a non-superuser role;
+the default `postgres` account bypasses table permission restrictions.
+
+## 2. Create the first admin and run the app
+Open a terminal in this folder:
+
+```
 export DB_NAME=bne_db DB_USER=postgres DB_PASS=yourpassword DB_HOST=127.0.0.1
 php -S localhost:8000
 ```
@@ -154,6 +170,27 @@ php tools/create_admin.php "Full Name" "pass1234"
 - Employee IDs (`EMP-001`...) are generated and never reused. At most 2 admins. Names, phone numbers, item names and Model numbers must be unique.
 - Login before 8:00 AM is Early, exactly 8:00 AM is On time, after 8:00 AM is Late. Logout after 5:00 PM is O.T.
 - Held POS orders are saved in the browser (`localStorage`).
+Open http://localhost:8000 → Start → Admin tab → log in with the ID the tool printed (EMP-001)
+and your password. **Every password is exactly 8 characters.**
+Add cashiers on the Employee page (Admin only).
+
+## Rules built into the app
+* Prices include 12% VAT. The server works out every price, discount, VAT and change (the browser cannot change them).
+* Every product has a retail and wholesale price. POS uses the wholesale price when the quantity reaches the item's minimum; the item discount is taken off after that.
+* The All / Retail / Wholesale controls on POS, Inventory and Transaction show both prices or the selected price for every listed product; they do not filter products or transactions.
+* Warranty is saved in DAYS only (`items.warranty_days`, `sale_items.warranty_duration_days`). The screens show it in easy words:
+  365 = 1 year, 150 = 5 months, 30 = 1 month, 7 = 1 week, 3 = 3 days (1 year = 365 days, 1 month = 30 days, 1 week = 7 days;
+  any other number stays in days, for example 100 = 100 days).
+* An item's category can be Retail, Wholesale or Both.
+* Low stock = 10 pieces or fewer. Dead stock = in stock but not sold for 3 months.
+* Returns are allowed only while the warranty is active, after a staff check (pass or fail).
+  Returned sales are not counted as sales.
+* At most 2 admins. Employee names, contact numbers, item names and Model numbers must be unique.
+* Everything important is saved in the Audit page, including failed logins.
+* The database itself also checks every sale (totals, VAT, cash change), blocks hard deletes of sales, items and
+  employees, keeps a row-level audit trail (`db_audit_trail`), and raises low-stock and unusual-transaction alerts
+  (`stock_alerts`, `transaction_alerts`).
+* Held POS orders are saved in the browser (localStorage).
 
 ## Deployment and Security
 
