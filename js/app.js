@@ -93,24 +93,80 @@ function warLabel(days) {
 function say(element, text, isError) {
     element.textContent = text;
     element.classList.toggle('error', !!isError);
+    if (text) {
+        toast(text, !!isError);   // the same message also shows at the top of the screen, where it is easy to see
+    }
 }
 
-// A small message that appears at the bottom of the screen for a few seconds
-function toast(text, isError) {
-    let box = $id('toastBox');
-    if (!box) {
-        box = document.createElement('div');
-        box.id = 'toastBox';
-        box.setAttribute('role', 'status');
-        box.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:3000;' +
-            'padding:10px 18px;border-radius:10px;color:#fff;font-size:.9rem;box-shadow:0 4px 16px rgba(0,0,0,.25)';
-        document.body.appendChild(box);
+// A message at the TOP of the screen that tells the person if something worked or failed.
+// kind: true or 'error' = red (failed), 'info' = orange (notice), anything else = green (success).
+// It stays long enough to read (about 4.5 seconds plus a little per letter, errors 40% longer),
+// waits while the mouse is over it, and can be closed with the x button.
+function toast(text, kind) {
+    text = String(text || '').trim();
+    if (text === '') {
+        return;
     }
-    box.textContent = text;
-    box.style.background = isError ? '#8E2217' : '#361929';
-    box.style.display = 'block';
-    clearTimeout(box.timer);
-    box.timer = setTimeout(function () { box.style.display = 'none'; }, 3500);
+    const type = (kind === true || kind === 'error') ? 'error' : (kind === 'info' ? 'info' : 'success');
+    let holder = $id('toastBox');
+    if (!holder) {
+        holder = document.createElement('div');
+        holder.id = 'toastBox';
+        holder.setAttribute('aria-live', 'polite');
+        document.body.appendChild(holder);
+    }
+
+    // the same message again: keep one copy and give it fresh time
+    const same = Array.from(holder.children).find(function (t) { return t.dataset.text === text && t.dataset.type === type; });
+    if (same) {
+        same.restart();
+        return;
+    }
+
+    const box = document.createElement('div');
+    box.className = 'toast-msg is-' + type;
+    box.dataset.text = text;
+    box.dataset.type = type;
+    box.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    const icons = { error: 'bi-x-lg', info: 'bi-exclamation-lg', success: 'bi-check-lg' };
+    const titles = { error: 'Failed', info: 'Notice', success: 'Success' };
+    // a ring around the icon empties while the message waits to close
+    box.innerHTML = '<span class="toast-ring"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="toast-ring-track" cx="24" cy="24" r="19"></circle>' +
+        '<circle class="toast-ring-fill" cx="24" cy="24" r="19"></circle></svg><i class="bi ' + icons[type] + '" aria-hidden="true"></i></span>' +
+        '<div class="toast-body"><b>' + titles[type] + '</b><span>' + esc(text) + '</span></div>' +
+        '<button type="button" class="toast-x" aria-label="Dismiss message">&times;</button>';
+    holder.appendChild(box);
+
+    const bar = box.querySelector('.toast-ring-fill');
+    const total = Math.min(type === 'error' ? 20000 : 12000, Math.round((4500 + text.length * 55) * (type === 'error' ? 1.4 : 1)));
+    let left = total;
+    let startedAt = 0;
+    let timer = 0;
+    function run() {
+        startedAt = Date.now();
+        clearTimeout(timer);
+        timer = setTimeout(remove, left);
+        bar.style.animation = 'none';
+        bar.getBoundingClientRect();
+        bar.style.animation = 'toastring ' + (left / 1000) + 's linear forwards';
+    }
+    function pause() {   // while the mouse is over it (or it has focus) the timer waits
+        clearTimeout(timer);
+        left -= Date.now() - startedAt;
+        bar.style.animationPlayState = 'paused';
+    }
+    function remove() {
+        clearTimeout(timer);
+        box.classList.add('is-out');
+        setTimeout(function () { box.remove(); }, 250);
+    }
+    box.restart = function () { left = total; run(); };
+    box.addEventListener('mouseenter', pause);
+    box.addEventListener('mouseleave', run);
+    box.addEventListener('focusin', pause);
+    box.addEventListener('focusout', run);
+    box.querySelector('.toast-x').addEventListener('click', remove);
+    run();
 }
 
 // Bootstrap pop-ups ("modals")
@@ -371,12 +427,102 @@ async function startApp(user, restoreView) {
         if (storedView && VIEWS && VIEWS[storedView]) {
             savedView = storedView;
         }
+    } else if (!isAdmin()) {
+        savedView = 'pos';   // a cashier starting a shift opens on the POS (admins open on the dashboard)
     }
-    showView(savedView);
+    const opened = showView(savedView);
     login.classList.remove('active');
     document.body.classList.remove('session-checking');
     dashboard.classList.add('active');
+    if (!restoreView) {
+        opened.then(showWelcome);   // welcome pop up: only on a real login, not on a page refresh
+    }
 }
+
+// ----- Welcome pop up (greeting, what is pending, daily reminders) -----
+// Edit these lines to change the daily reminders.
+const DAILY_REMINDERS = {
+    admin: [
+        'Check the Audit page for any failed changes from yesterday.',
+        'Review dead stock and set clearance prices where needed.',
+        'Make sure every cashier logged out of yesterday’s shift.'
+    ],
+    cashier: [
+        'Count the cash drawer before the first sale.',
+        'Check the GCash reference number before you finalize a GCash sale.',
+        'Check the warranty date before accepting any return.'
+    ]
+};
+function pendingItems() {
+    const list = [];
+    let out = 0;
+    let low = 0;
+    for (let i = 0; i < items.length; i++) {
+        if (items[i].stock === 0) {
+            out++;
+        } else if (items[i].stock <= LOW_STOCK) {
+            low++;
+        }
+    }
+    if (out > 0) {
+        list.push({ icon: 'bi-x-octagon-fill', view: 'inventory', cta: 'Open Inventory', text: out + (out === 1 ? ' item is' : ' items are') + ' out of stock.' });
+    }
+    if (low > 0) {
+        list.push({ icon: 'bi-bell-fill', view: 'inventory', cta: 'Open Inventory', text: low + (low === 1 ? ' item is' : ' items are') + ' low on stock.' });
+    }
+    if (held.length > 0) {
+        list.push({ icon: 'bi-pause-circle-fill', view: 'pos', cta: 'Open POS', text: held.length + (held.length === 1 ? ' held order is' : ' held orders are') + ' waiting to be recalled.' });
+    }
+    if (isAdmin()) {
+        const cutoff = new Date();
+        cutoff.setMonth(cutoff.getMonth() - 3);
+        let dead = 0;
+        for (let i = 0; i < items.length; i++) {
+            const last = lastSale(items[i]);
+            if (items[i].stock > 0 && (last === null || last < cutoff)) {
+                dead++;
+            }
+        }
+        if (dead > 0) {
+            list.push({ icon: 'bi-box-seam-fill', view: 'dashboard', cta: 'See dead stock', text: dead + (dead === 1 ? ' item has' : ' items have') + ' not sold in the last 3 months.' });
+        }
+    }
+    return list;
+}
+function showWelcome() {
+    if (me === null) {
+        return;
+    }
+    const hour = new Date().getHours();
+    const greeting = hour < 12 ? 'Good morning' : (hour < 18 ? 'Good afternoon' : 'Good evening');
+    const first = me.name.trim().split(/\s+/)[0];
+    const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    $id('wlTitle').textContent = greeting + ', ' + first + '!';
+    $id('wlSub').textContent = me.role + ' · ' + today;
+
+    let html = '';
+    pendingItems().forEach(function (item) {
+        html = html + '<li class="wl-item"><i class="bi ' + item.icon + '" aria-hidden="true"></i><span>' + esc(item.text) +
+            '</span><button type="button" class="wl-go" data-view="' + item.view + '">' + esc(item.cta) + '</button></li>';
+    });
+    $id('wlPending').innerHTML = html || '<li class="wl-empty">Nothing pending right now. You’re all caught up.</li>';
+
+    html = '';
+    DAILY_REMINDERS[isAdmin() ? 'admin' : 'cashier'].forEach(function (line) {
+        html = html + '<li class="wl-item"><i class="bi bi-check2-circle" aria-hidden="true"></i><span>' + esc(line) + '</span></li>';
+    });
+    $id('wlDaily').innerHTML = html;
+    modal('welcomeModal').show();
+}
+$id('wlPending').addEventListener('click', function (event) {
+    const go = event.target.closest('.wl-go');
+    if (!go) {
+        return;
+    }
+    modal('welcomeModal').hide();
+    showView(go.dataset.view);
+});
+$id('welcomeModal').addEventListener('shown.bs.modal', function () { $id('wlStart').focus(); });
 
 // Back to the login screen (also used when the session ends)
 function clearAfterLogout() {
@@ -405,6 +551,7 @@ $id('logoutBtn').addEventListener('click', async function () {
     clearAfterLogout();
     await transition(dashboard, login, circleReveal, { duration: time(800), easing: 'cubic-bezier(.7, 0, .3, 1)' });
     dashboard.scrollTop = 0;
+    toast('You have been logged out.');
 });
 // The server says we are not logged in any more
 onSessionEnded = function () {
@@ -1360,8 +1507,12 @@ function inCart(itemId) {
 function renderPosProducts() {
     const search = $id('posSearch').value.trim().toLowerCase();
     let html = '';
-    for (let i = 0; i < items.length; i++) {
-        const item = items[i];
+    // A to Z by product name (numbers count as numbers, so 14 comes before 16 and 100 after 20)
+    const sorted = items.slice().sort(function (a, b) {
+        return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+    });
+    for (let i = 0; i < sorted.length; i++) {
+        const item = sorted[i];
         const words = (item.name + ' ' + item.model + ' ' + item.eqm + ' ' + item.tierId).toLowerCase();
         if (search !== '' && words.indexOf(search) === -1) {
             continue;
@@ -1676,11 +1827,13 @@ $id('posHold').addEventListener('click', function () {
         say($id('posMsg'), 'Nothing to hold.', true);
         return;
     }
-    held.push({ no: heldNo || nextHoldNo(), time: new Date().toISOString(), cart: cart });
+    const holdNo = heldNo || nextHoldNo();
+    held.push({ no: holdNo, time: new Date().toISOString(), cart: cart });
     saveHeldOrders();
     cart = [];
     resetPayment();
     renderCart();
+    toast('Order ' + holdLabel(holdNo) + ' is on hold. Use Recall to bring it back.');
 });
 $id('posRecall').addEventListener('click', function () {
     if (held.length === 0) {
@@ -1719,6 +1872,7 @@ $id('posHeldList').addEventListener('click', function (event) {
     resetPayment();
     renderCart();
     modal('posHeld').hide();
+    toast('Order ' + holdLabel(order.no) + ' was recalled.');
 });
 $id('posVoid').addEventListener('click', function () {
     if (cart.length === 0) {
@@ -1730,6 +1884,7 @@ $id('posVoid').addEventListener('click', function () {
 $id('posVoidConfirm').addEventListener('click', async function () {
     try {
         await api.voidOrder(nextOrderNo, cart.length, posSum().total);   // saved in the Audit log
+        toast('Order voided.');
     } catch (error) {
         toast(error.message, true);
     }
@@ -2172,6 +2327,7 @@ $id('txDecConfirm').addEventListener('click', async function () {
     }
     try {
         await api.decideReturn(txCurrent.id, txResult, reason, restockChoice ? restockChoice.value === 'yes' : false);
+        toast(refused ? 'Return refused. The decision was saved.' : 'Return approved. The decision was saved.');
         const id = txCurrent.id;
         await loadTransactions();
         await loadItems();
@@ -2264,6 +2420,7 @@ $id('empRows').addEventListener('click', async function (event) {
 async function setPaused(employee, paused) {
     try {
         await api.editEmployee({ id: employee.id, action: paused ? 'pause' : 'resume' });
+        toast(employee.name + (paused ? ' was paused.' : ' was resumed.'));
         await loadEmployees();
     } catch (error) {
         toast(error.message, true);

@@ -2491,9 +2491,16 @@ td .tx-status.refused {
 
 .pos-price {
     display: flex;
-    gap: 12px;
+    gap: 0;
     font-family: 'Cal Sans', 'Inter', sans-serif;
     font-size: 1.3rem;
+}
+
+/* Line between the Retail and Wholesale price */
+.pos-price>*+* {
+    margin-left: 12px;
+    padding-left: 12px;
+    border-left: 2px solid var(--line);
 }
 
 .tx-price {
@@ -3513,4 +3520,254 @@ body.cust-receipt > *:not(#receiptView) {
     margin: 6px 0 0;
     color: var(--muted);
     overflow-wrap: anywhere;
+}
+
+/* ==== MESSAGES (top centre), SLOW WARNING, WELCOME POP UP ====
+   Timer card: plum (#361929) card, cream text, a ring around the icon that empties as the message times out. */
+
+#toastBox {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(420px, calc(100vw - 24px));
+    pointer-events: none;
+}
+
+body.has-slow #toastBox {
+    top: 92px;
+}
+
+.toast-msg {
+    --tc: #6FCF97;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 8px 12px 14px;
+    border-radius: 16px;
+    background: #361929;
+    color: #F7F4F2;
+    box-shadow: 0 12px 30px rgba(54, 25, 41, 0.35);
+    pointer-events: auto;
+    animation: toastin 0.25s ease-out;
+    transition: opacity 0.25s, transform 0.25s;
+}
+
+.toast-msg.is-error {
+    --tc: #FF8F80;
+}
+
+.toast-msg.is-info {
+    --tc: #F0A040;
+}
+
+.toast-msg.is-out {
+    opacity: 0;
+    transform: translateY(-14px);
+}
+
+/* Ring + icon */
+.toast-ring {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    color: var(--tc);
+    font-size: 1.35rem;
+}
+
+.toast-ring svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.toast-ring circle {
+    fill: none;
+    stroke-width: 3;
+}
+
+.toast-ring-track {
+    stroke: rgba(247, 244, 242, 0.18);
+}
+
+.toast-ring-fill {
+    stroke: var(--tc);
+    stroke-linecap: round;
+    stroke-dasharray: 119.4;
+    stroke-dashoffset: 0;
+}
+
+.toast-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.toast-body b {
+    color: var(--tc);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.toast-body span {
+    font-size: 0.95rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.toast-x {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(247, 244, 242, 0.12);
+    color: #F7F4F2;
+    font-size: 1.4rem;
+    line-height: 1;
+}
+
+.toast-x:hover {
+    background: rgba(247, 244, 242, 0.22);
+}
+
+@keyframes toastring {
+    from {
+        stroke-dashoffset: 0;
+    }
+
+    to {
+        stroke-dashoffset: 119.4;
+    }
+}
+
+@keyframes toastin {
+    from {
+        opacity: 0;
+        transform: translateY(-16px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Slow / large data warning: a bar across the very top */
+#slowBar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2001;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    background: var(--plum);
+    color: var(--cream);
+    border-radius: 0 0 14px 14px;
+    box-shadow: 0 6px 20px rgba(54, 25, 41, 0.35);
+}
+
+#slowBar[hidden] {
+    display: none;
+}
+
+#slowBar b {
+    display: block;
+}
+
+#slowBar span:not(.slow-spin) {
+    font-size: 0.9rem;
+}
+
+.slow-spin {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border: 3px solid rgba(247, 244, 242, 0.25);
+    border-top-color: var(--orange);
+    border-radius: 50%;
+    animation: slowspin 0.8s linear infinite;
+}
+
+@keyframes slowspin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+body.has-slow {
+    cursor: progress;
+}
+
+/* Welcome pop up */
+.wl-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 6px 0 18px;
+    padding: 0;
+    list-style: none;
+}
+
+.wl-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.wl-item>i {
+    flex: none;
+    color: var(--orange);
+    font-size: 1.1rem;
+}
+
+.wl-item>span {
+    flex: 1;
+}
+
+.wl-plain .wl-item {
+    border-style: dashed;
+}
+
+.wl-empty {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--soft);
+    color: var(--muted, #6B5262);
+}
+
+.wl-go {
+    flex: none;
+    padding: 4px 12px;
+    border: 1px solid var(--plum);
+    border-radius: 99px;
+    background: transparent;
+    color: var(--plum);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.wl-go:hover {
+    background: var(--plum);
+    color: var(--cream);
 }

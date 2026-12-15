@@ -1221,6 +1221,29 @@
         </div>
     </div>
 
+    <!-- Welcome pop up: shows once each time someone logs in (admin and cashier) -->
+    <div class="modal fade inv-modal emp-modal wl-modal" id="welcomeModal" tabindex="-1" aria-labelledby="wlTitle"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <h2 class="inv-title" id="wlTitle">Welcome</h2>
+                    <p class="emp-sub" id="wlSub"></p>
+
+                    <h3 class="inv-subtitle">Pending today</h3>
+                    <ul class="wl-list" id="wlPending"></ul>
+
+                    <h3 class="inv-subtitle">Daily reminders</h3>
+                    <ul class="wl-list wl-plain" id="wlDaily"></ul>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-bne btn-bne-orange w-100" id="wlStart"
+                        data-bs-dismiss="modal">Start my shift</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
@@ -1235,8 +1258,9 @@
     <script src="js/app.js"></script>
 
     <!-- UI fixes. This runs AFTER js/app.js and only adds to it:
-         1 logout confirmation | 2 hover tips | 3 transaction price used | 4 cashier opens on POS
-         5 customer receipt page (QR scan) -->
+         1 logout confirmation | 2 hover tips | 3 transaction price used | 4 customer receipt page (QR scan)
+         5 slow / large data warning. (Top messages, welcome pop up, cashier opening on POS and the A to Z
+         product order now live in js/app.js.) -->
     <script>
         (function () {
             'use strict';
@@ -1340,29 +1364,7 @@
             }
             txWatch.observe(txBody, { childList: true });
 
-            /* ---------- 4. Cashiers open on the POS after logging in (admins still open on the dashboard) ---------- */
-            if (typeof startApp === 'function' && typeof showView === 'function') {
-                const openApp = startApp;
-                const openView = showView;
-                let freshLogin = false;
-                startApp = async function (user, restoreView) {
-                    freshLogin = !restoreView;   // a page refresh keeps the page the person was on
-                    try {
-                        return await openApp.apply(this, arguments);
-                    } finally {
-                        freshLogin = false;
-                    }
-                };
-                showView = function (name) {
-                    if (freshLogin && name === 'dashboard' && !isAdmin()) {
-                        name = 'pos';
-                    }
-                    freshLogin = false;
-                    return openView.call(this, name);
-                };
-            }
-
-            /* ---------- 5. Customer receipt page (opened by scanning the QR code) ----------
+            /* ---------- 4. Customer receipt page (opened by scanning the QR code) ----------
                Uses the same receipt layout as the "View receipt" pop up in Transaction. */
             const receiptToken = new URLSearchParams(location.search).get('token');
 
@@ -1453,6 +1455,76 @@
                     }
                 });
                 waitForPage.observe(document.body, { childList: true });
+            }
+
+            /* ---------- 5. Warn about slow requests (very large data, e.g. 1 million transactions) ---------- */
+            const slowBar = document.createElement('div');
+            slowBar.id = 'slowBar';
+            slowBar.setAttribute('role', 'status');
+            slowBar.setAttribute('aria-live', 'polite');
+            slowBar.hidden = true;
+            slowBar.innerHTML = '<span class="slow-spin" aria-hidden="true"></span>' +
+                '<div><b id="slowTitle"></b><span id="slowText"></span></div>';
+            document.body.appendChild(slowBar);
+
+            let slowJobs = 0;
+            let slowSince = 0;
+            let slowTick = 0;
+
+            function slowRefresh() {
+                const waited = (Date.now() - slowSince) / 1000;
+                document.getElementById('slowTitle').textContent = waited < 12
+                    ? 'This is taking longer than usual'
+                    : 'Still working\u2026 please keep waiting';
+                document.getElementById('slowText').textContent = waited < 12
+                    ? 'We\u2019re going through a very large amount of data (over 1 million transactions). Please keep this page open and avoid clicking again.'
+                    : 'Very large reports can take a minute or more. Your request has not been lost. Don\u2019t refresh or close the page.';
+            }
+            function slowUpdate() {
+                if (slowJobs > 0 && slowBar.hidden) {
+                    slowSince = Date.now();
+                    slowRefresh();
+                    slowBar.hidden = false;
+                    document.body.classList.add('has-slow');
+                    slowTick = setInterval(slowRefresh, 1000);
+                } else if (slowJobs === 0 && !slowBar.hidden) {
+                    slowBar.hidden = true;
+                    document.body.classList.remove('has-slow');
+                    clearInterval(slowTick);
+                }
+            }
+            function isNetworkError(error) {
+                return error instanceof TypeError || /network|failed to fetch|timeout|timed out|offline/i.test(String(error && error.message));
+            }
+            function trackRequest(promise) {
+                if (!promise || typeof promise.then !== 'function') { return; }
+                let slow = false;
+                const timer = setTimeout(function () { slow = true; slowJobs++; slowUpdate(); }, 2000);
+                function finish() {
+                    clearTimeout(timer);
+                    if (slow) { slowJobs = Math.max(0, slowJobs - 1); slowUpdate(); }
+                }
+                promise.then(finish, function (error) {
+                    finish();
+                    if (isNetworkError(error) && typeof toast === 'function') {
+                        toast('Can\u2019t reach the server. Check your connection and try again.', true);
+                    }
+                });
+            }
+            if (typeof api === 'object' && api) {   // watch every call that api.js makes to the server
+                Object.keys(api).forEach(function (name) {
+                    const original = api[name];
+                    if (typeof original !== 'function') { return; }
+                    try {
+                        api[name] = function () {
+                            const result = original.apply(this, arguments);
+                            trackRequest(result);
+                            return result;
+                        };
+                    } catch (error) {
+                        // if api is read only, the app still works without the slow warning
+                    }
+                });
             }
         })();
     </script>
