@@ -161,6 +161,7 @@ if ($orderNo <= 0) {
     $extra = ['page' => $page, 'pages' => $pages, 'per_page' => $perPage, 'total' => $total,
               'sales' => (float)$totals['sales'], 'returned' => (int)$totals['returned']];
 }
+
 $dir = $reverse ? 'ASC' : 'DESC';
 $sql = "SELECT si.sale_item_id, s.sale_id, s.receipt_no, s.receipt_token, s.created_at, s.payment_method, s.payment_ref,
                s.amount_received, s.change_amount,

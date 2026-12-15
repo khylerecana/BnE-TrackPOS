@@ -356,7 +356,15 @@ async function startApp(user, restoreView) {
     document.querySelector('.tx-sub').textContent = isAdmin() ? 'Every sale, newest first' : 'Your sales only, newest first';
     paintUser();
     cart = [];
+    heldNo = null;
     held = loadHeldOrders();
+    // orders held before this update have no number yet
+    held.forEach(function (order) {
+        if (!order.no) {
+            order.no = nextHoldNo();
+            saveHeldOrders();
+        }
+    });
     let savedView = 'dashboard';
     if (restoreView) {
         const storedView = localStorage.getItem('bneLastView');
@@ -858,17 +866,11 @@ $id('deadForm').addEventListener('submit', async function (event) {
 });
 
 // ----- Low stock alerts (the bell) -----
-// Clicking an alert hides it. It comes back only if that item's stock changes again.
-const alertSeen = {};
+// Clicking an alert opens that product's details. The alert stays until the item is restocked.
 function renderLowStock() {
-    for (let i = 0; i < items.length; i++) {
-        if (items[i].stock > LOW_STOCK) {
-            delete alertSeen[items[i].eqm];   // restocked: forget the dismissal
-        }
-    }
     const low = [];
     for (let i = 0; i < items.length; i++) {
-        if (items[i].stock <= LOW_STOCK && alertSeen[items[i].eqm] !== items[i].stock) {
+        if (items[i].stock <= LOW_STOCK) {
             low.push(items[i]);
         }
     }
@@ -878,9 +880,9 @@ function renderLowStock() {
     $id('alertBadge').textContent = low.length;
     let html = '<h6 class="dropdown-header">Low stock alerts</h6>';
     if (low.length === 0) {
-        html = html + '<p class="alert-none">No new alerts.</p>';
+        html = html + '<p class="alert-none">No low stock items.</p>';
     } else {
-        html = html + '<p class="alert-hint">Click an alert to dismiss it.</p>';
+        html = html + '<p class="alert-hint">Click an alert to view the product.</p>';
     }
     for (let i = 0; i < low.length; i++) {
         const st = stockStatus(low[i]);
@@ -890,18 +892,15 @@ function renderLowStock() {
     }
     $id('alertMenu').innerHTML = html;
 }
-$id('alertMenu').addEventListener('click', function (event) {
+$id('alertMenu').addEventListener('click', async function (event) {
     const row = event.target.closest('[data-alert]');
     if (!row) {
         return;
     }
-    event.stopPropagation();   // keep the menu open
-    for (let i = 0; i < items.length; i++) {
-        if (items[i].eqm === row.dataset.alert) {
-            alertSeen[items[i].eqm] = items[i].stock;
-        }
+    const found = items.find(function (item) { return item.eqm === row.dataset.alert; });
+    if (found) {
+        await viewProduct(found.item_id);
     }
-    renderLowStock();
 });
 
 /* ============================================================
@@ -951,8 +950,11 @@ function renderInventory() {
     // the product cards
     html = '';
     const search = $id('invSearch').value.trim().toLowerCase();
-    for (let i = 0; i < items.length; i++) {
-        const item = items[i];
+    const sorted = items.slice().sort(function (a, b) {   // A to Z by product name
+        return a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true });
+    });
+    for (let i = 0; i < sorted.length; i++) {
+        const item = sorted[i];
         // skip items that do not match the search box (name, model, equipment ID, tier ID)
         const words = (item.name + ' ' + item.model + ' ' + item.eqm + ' ' + (item.tierId || '')).toLowerCase();
         if (search !== '' && words.indexOf(search) === -1) {
@@ -1028,52 +1030,102 @@ async function showAuditHistory() {
         for (let i = 0; i < answer.data.length; i++) {
             const a = answer.data[i];
             const difference = a.counted - a.expected;
-            let result = 'matched';
+            let result = 'No change';
             if (difference < 0) {
-                result = (-difference) + ' missing';
+                result = 'Removed ' + (-difference) + ' pcs';
             } else if (difference > 0) {
-                result = difference + ' extra';
+                result = 'Added ' + difference + ' pcs';
             }
-            html = html + '<li><b>' + longDate(a.date) + '</b> by ' + esc(a.by) + '<br>Counted ' + a.counted + ' of ' + a.expected + ', ' + result + '</li>';
+            html = html + '<li><b>' + longDate(a.date) + '</b> by ' + esc(a.by) + '<br>' + result + ' (' + a.expected + ' → ' + a.counted + ')</li>';
         }
         $id('invDAudits').innerHTML = html || '<li>No audits yet.</li>';
     } catch (error) {
         $id('invDAudits').innerHTML = '<li>Could not load the audit history.</li>';
     }
 }
-$id('invGrid').addEventListener('click', function (event) {
-    const button = event.target.closest('[data-id]');
-    if (!button) {
+// Opens the View details pop-up of one product
+function openDetails(itemId) {
+    const item = findItem(itemId);
+    if (!item) {
+        toast('That product is no longer in the inventory.', true);
         return;
     }
-    current = findItem(Number(button.dataset.id));
+    current = item;
     $id('invAuditForm').hidden = true;
     renderDetails();
     if (isAdmin()) {
         showAuditHistory();
     }
     modal('invDetails').show();
+}
+// Goes to the Inventory page, scrolls to the product and opens its details (used by the bell and "Item added")
+async function viewProduct(itemId) {
+    const bell = document.querySelector('[data-bs-toggle="dropdown"][aria-expanded="true"]');
+    if (bell) {
+        bootstrap.Dropdown.getOrCreateInstance(bell).hide();
+    }
+    $id('invSearch').value = '';   // so the product is not hidden by an old search
+    await showView('inventory');
+    renderInventory();
+    const button = $id('invGrid').querySelector('[data-id="' + itemId + '"]');
+    if (button) {
+        button.closest('.inv-card').scrollIntoView({ block: 'center' });
+    }
+    openDetails(itemId);
+}
+$id('invGrid').addEventListener('click', function (event) {
+    const button = event.target.closest('[data-id]');
+    if (button) {
+        openDetails(Number(button.dataset.id));
+    }
 });
 
-// Stock count ("Start audit")
+// New stock ("Start audit"): the quantity typed here is ADDED to the stock the item already has
+function showNewTotal() {
+    const added = Number($id('invCount').value);
+    $id('invAuditTotal').textContent = Number.isInteger(added) && added > 0
+        ? current.stock + ' + ' + added + ' = ' + (current.stock + added) + ' pcs' : '';
+}
+$id('invCount').addEventListener('input', function () {
+    showNewTotal();
+    $id('invAuditForm').scrollIntoView({ block: 'end' });
+});
 $id('invAuditBtn').addEventListener('click', function () {
     $id('invAuditForm').hidden = false;
     say($id('invAuditMsg'), '', false);
     $id('invCount').value = '';
+    $id('invAuditTotal').textContent = '';
     $id('invCount').focus();
+    $id('invAuditForm').scrollIntoView({ block: 'end' });
 });
 $id('invAuditForm').addEventListener('submit', async function (event) {
     event.preventDefault();
+    const added = Number($id('invCount').value);
+    if (!Number.isInteger(added) || added < 1) {
+        say($id('invAuditMsg'), 'Enter a whole number of 1 or more.', true);
+        return;
+    }
+    const itemId = current.item_id;
+    const button = $id('invAuditSave');
+    button.disabled = true;   // a double click must not add the stock twice
+    say($id('invAuditMsg'), '', false);
     try {
-        await api.editItem({ item_id: current.item_id, counted: $id('invCount').value });
+        await loadItems();   // get the latest stock first, in case something was just sold
+        const latest = findItem(itemId);
+        if (!latest) {
+            throw new Error('That product is no longer in the inventory.');
+        }
+        await api.editItem({ item_id: itemId, counted: latest.stock + added });
         await loadItems();
-        current = findItem(current.item_id);
+        current = findItem(itemId);
         $id('invAuditForm').hidden = true;
         renderDetails();
         showAuditHistory();
+        toast('Stock updated: ' + current.stock + ' pcs.');
     } catch (error) {
         say($id('invAuditMsg'), error.message, true);
     }
+    button.disabled = false;
 });
 
 // Delete a product
@@ -1191,15 +1243,32 @@ $id('invForm').addEventListener('submit', async function (event) {
         if (editing) {
             form.item_id = editing.item_id;
             await api.editItem(form);
-        } else {
-            await api.addItem(form);
+            modal('invFormModal').hide();
+            toast('Item updated.');
+            await loadItems();
+            return;
         }
-        modal('invFormModal').hide();
-        toast(editing ? 'Item updated.' : 'Item added.');
+        const oldIds = items.map(function (item) { return item.item_id; });
+        await api.addItem(form);
         await loadItems();
+        // the new product is the one whose ID was not in the list before
+        const fresh = items.filter(function (item) { return oldIds.indexOf(item.item_id) === -1; });
+        const added = fresh.find(function (item) { return item.name === form.name.trim(); }) || fresh[0];
+        if (!added) {
+            modal('invFormModal').hide();
+            toast('Item added.');
+            return;
+        }
+        addedId = added.item_id;
+        $id('invAddedName').textContent = added.name + ' · ' + added.eqm;
+        swapModal('invFormModal', function () { modal('invAddedModal').show(); });
     } catch (error) {
         say($id('invFormMsg'), error.message, true);
     }
+});
+let addedId = null;   // the product shown in the "Item added" pop-up
+$id('invAddedView').addEventListener('click', function () {
+    swapModal('invAddedModal', function () { viewProduct(addedId); });
 });
 
 /* ============================================================
@@ -1207,7 +1276,8 @@ $id('invForm').addEventListener('submit', async function (event) {
    ============================================================ */
 
 let cart = [];              // [{ id: item_id, qty: 2 }, ...]
-let held = [];              // orders put on hold: [{ time: ..., cart: [...] }]
+let held = [];              // orders put on hold: [{ no: 1, time: ..., cart: [...] }]
+let heldNo = null;          // the held-order number of a recalled order (kept if it is held again)
 let posFilter = 'All';
 let payMethod = 'Cash';     // 'Cash' or 'GCash'
 
@@ -1225,6 +1295,24 @@ function saveHeldOrders() {
     } catch (error) {
         // storage is full or blocked; the order stays in memory only
     }
+}
+
+// Every held order gets its own number (H-001, H-002, ...). The sale's order number is given when it is paid.
+function nextHoldNo() {
+    let last = 0;
+    for (let i = 0; i < held.length; i++) {
+        last = Math.max(last, held[i].no || 0);
+    }
+    try {
+        last = Math.max(last, Number(localStorage.getItem('bne_hold_counter_' + me.id)) || 0);
+        localStorage.setItem('bne_hold_counter_' + me.id, last + 1);
+    } catch (error) {
+        // storage is blocked; numbering still works while the page is open
+    }
+    return last + 1;
+}
+function holdLabel(no) {
+    return 'H-' + String(no).padStart(3, '0');
 }
 
 // ----- Prices (the server uses the same rules when the sale is saved) -----
@@ -1304,6 +1392,9 @@ function renderCart() {
         }
     }
     cart = kept;
+    if (cart.length === 0) {
+        heldNo = null;   // paid, voided or emptied: the next order starts fresh
+    }
 
     $id('posOrderNo').textContent = '#' + nextOrderNo;
     $id('posCount').textContent = cart.length + (cart.length === 1 ? ' item' : ' items');
@@ -1490,7 +1581,11 @@ $id('posMethods').addEventListener('click', function (event) {
     say($id('posMsg'), '', false);
 });
 $id('posReceived').addEventListener('input', renderPayment);
-$id('posWalletRef').addEventListener('input', renderPayment);
+$id('posWalletRef').addEventListener('input', function (event) {
+    // digits only, up to 13 (this also cleans pasted text such as "1234 567 890123")
+    event.target.value = event.target.value.replace(/\D/g, '').slice(0, 13);
+    renderPayment();
+});
 
 // Checks the payment. Returns { error } or { received, change } or { ref }.
 function paymentInfo(total) {
@@ -1504,6 +1599,9 @@ function paymentInfo(total) {
     const reference = $id('posWalletRef').value.trim();
     if (reference === '') {
         return { error: 'Enter the GCash reference number.' };
+    }
+    if (!/^\d{1,13}$/.test(reference)) {
+        return { error: 'The GCash reference number must be digits only, up to 13.' };
     }
     return { ref: reference };
 }
@@ -1578,7 +1676,7 @@ $id('posHold').addEventListener('click', function () {
         say($id('posMsg'), 'Nothing to hold.', true);
         return;
     }
-    held.push({ time: new Date().toISOString(), cart: cart });
+    held.push({ no: heldNo || nextHoldNo(), time: new Date().toISOString(), cart: cart });
     saveHeldOrders();
     cart = [];
     resetPayment();
@@ -1602,7 +1700,8 @@ $id('posRecall').addEventListener('click', function () {
                 names.push(held[i].cart[j].qty + ' × ' + esc(item.name));
             }
         }
-        html = html + '<li><span>Held at ' + clockTime(held[i].time) + '<small class="d-block">' + names.join(', ') +
+        html = html + '<li><span><b class="pos-held-no">Order ' + holdLabel(held[i].no) + '</b>' +
+            '<small class="d-block">Held at ' + clockTime(held[i].time) + '</small><small class="d-block">' + names.join(', ') +
             '</small></span><button type="button" class="btn inv-btn-line" data-held="' + i + '">Recall</button></li>';
     }
     $id('posHeldList').innerHTML = html;
@@ -1616,6 +1715,7 @@ $id('posHeldList').addEventListener('click', function (event) {
     const order = held.splice(Number(button.dataset.held), 1)[0];
     saveHeldOrders();
     cart = order.cart;
+    heldNo = order.no;
     resetPayment();
     renderCart();
     modal('posHeld').hide();
