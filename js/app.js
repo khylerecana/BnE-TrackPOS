@@ -1645,6 +1645,57 @@ function renderPosProducts() {
     $id('posGrid').innerHTML = html || '<p>No products found.</p>';
 }
 
+// ----- Phone / tablet cart (the order form opens from the cart button) -----
+var prevCartPieces = 0;   // var on purpose, so it can be used before this line runs
+
+function cartPieces() {
+    let n = 0;
+    for (let i = 0; i < cart.length; i++) {
+        n += cart[i].qty;
+    }
+    return n;
+}
+
+function openCart() {
+    $id('viewPos').classList.add('cart-open');
+    $id('posCartBtn').setAttribute('aria-expanded', 'true');
+}
+
+function closeCart() {
+    $id('viewPos').classList.remove('cart-open');
+    $id('posCartBtn').setAttribute('aria-expanded', 'false');
+}
+
+// Updates the number on the cart button. Closes the cart when the order becomes empty
+// (sale finished, held or voided).
+function updateCartFab() {
+    const pieces = cartPieces();
+    const badge = $id('posFabCount');
+    const fab = $id('posCartBtn');
+    badge.textContent = pieces;
+    badge.hidden = (pieces === 0);
+    fab.setAttribute('aria-label', 'Open cart, ' + pieces + (pieces === 1 ? ' piece' : ' pieces'));
+    if (pieces > prevCartPieces) {
+        fab.classList.remove('bump');
+        void fab.offsetWidth;          // restart the little pop animation
+        fab.classList.add('bump');
+    }
+    if (pieces === 0 && prevCartPieces > 0) {
+        closeCart();
+    }
+    prevCartPieces = pieces;
+}
+
+$id('posCartBtn').addEventListener('click', openCart);
+$id('posCartClose').addEventListener('click', closeCart);
+$id('posScrim').addEventListener('click', closeCart);
+document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && $id('viewPos').classList.contains('cart-open')
+        && !document.querySelector('.modal.show')) {
+        closeCart();
+    }
+});
+
 function renderCart() {
     // remove lines whose item is gone, and never keep more than the stock
     const kept = [];
@@ -1663,6 +1714,7 @@ function renderCart() {
     $id('posOrderNo').textContent = '#' + nextOrderNo;
     $id('posCount').textContent = cart.length + (cart.length === 1 ? ' item' : ' items');
     $id('posRecall').textContent = held.length ? 'Recall (' + held.length + ')' : 'Recall';
+    updateCartFab();
 
     let html = '';
     for (let i = 0; i < cart.length; i++) {
@@ -1734,6 +1786,8 @@ function addToCart(item) {
 function openPos() {
     const now = new Date().toLocaleString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
     $id('posCashier').textContent = 'Cashier: ' + me.name + ' (' + me.role + '), ' + now;
+    closeCart();
+    prevCartPieces = cartPieces();
     renderCart();
 }
 
@@ -2876,7 +2930,7 @@ async function showCustomerReceipt(token) {
     // The receipt page has its own small style. The rest of the app is hidden.
     const style = document.createElement('style');
     style.textContent = 'body > *:not(#receiptView) { display: none !important; }' +
-        'body { margin: 0; background: #F7F4F2 !important; }' +
+        'body { margin: 0; background: #F7F4F2 !important; overflow-x: hidden; overflow-y: auto !important; }' +
         '#receiptView { max-width: 420px; margin: 24px auto; padding: 0 12px; font-family: Inter, system-ui, sans-serif; color: #361929; }' +
         '#receiptPaper { padding: 24px; background: #fff; border-radius: 12px; }' +
         '#receiptView h1 { margin: 0 0 4px; font-size: 1.3rem; text-align: center; }' +
@@ -2918,7 +2972,7 @@ async function showCustomerReceipt(token) {
     }
 }
 
-// The download buttons load their helper libraries only when they are needed
+// The download buttons load their helper libraries (html2canvas, jsPDF) from a CDN
 const loadedScripts = {};
 function loadScript(src) {
     if (!loadedScripts[src]) {
@@ -2926,51 +2980,165 @@ function loadScript(src) {
             const tag = document.createElement('script');
             tag.src = src;
             tag.onload = resolve;
-            tag.onerror = reject;
+            tag.onerror = function () {
+                delete loadedScripts[src];   // so the next tap can try again
+                tag.remove();
+                reject(new Error('Could not load ' + src));
+            };
             document.head.appendChild(tag);
         });
     }
     return loadedScripts[src];
 }
+
+// Gives a file to the browser. A blob link is more reliable on phones than a data: link.
+function saveBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+}
+
 function setupReceiptDownloads(orderNo) {
     const fileName = 'receipt-' + orderNo;
-    async function takePicture() {
-        await loadScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
-        return html2canvas($id('receiptPaper'), { scale: 2, backgroundColor: '#ffffff' });
+    const HTML2CANVAS = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+    const JSPDF = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+    // Settings tried in order, until one gives a real picture
+    const ATTEMPTS = [
+        { scale: 2 },
+        { scale: 1 },
+        { scale: 1, foreignObjectRendering: true }
+    ];
+    let picture = null;   // the receipt picture: made once, then reused
+
+    function canvasIsGood(canvas) {
+        return !!canvas && canvas.width > 1 && canvas.height > 1 &&
+            canvas.toDataURL('image/png').length > 1000;   // an empty canvas gives only "data:,"
     }
+
+    // html2canvas draws a copy of the page inside a hidden iframe. Two things look different there:
+    // 1) The logo is an inline SVG. html2canvas redraws inline SVGs badly (it came out enlarged,
+    //    shifted right and cut off), so in the copy each SVG is swapped for an <img> of the same
+    //    SVG, sized to match the live one. An <img> is drawn exactly like the screen shows it.
+    // 2) The phone browser enlarges the text in that copy ("text autosizing"), which pushes the lines apart.
+    function fixClone(doc) {
+        const live = $id('receiptPaper').querySelectorAll('svg');
+        const copy = doc.getElementById('receiptPaper').querySelectorAll('svg');
+        for (let i = 0; i < copy.length && i < live.length; i++) {
+            const box = live[i].getBoundingClientRect();
+            const svg = live[i].cloneNode(true);
+            svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+            svg.setAttribute('width', box.width);
+            svg.setAttribute('height', box.height);
+            const img = doc.createElement('img');
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+            img.alt = '';
+            img.width = box.width;
+            img.height = box.height;
+            img.style.cssText = 'display:block;margin:0 auto 10px;width:' + box.width + 'px;height:' + box.height + 'px';
+            copy[i].replaceWith(img);
+        }
+        doc.documentElement.style.webkitTextSizeAdjust = '100%';
+        doc.documentElement.style.textSizeAdjust = '100%';
+    }
+
+    async function makePicture() {
+        await loadScript(HTML2CANVAS);
+        if (document.fonts && document.fonts.ready) {
+            await document.fonts.ready;
+        }
+        let last = 'nothing';
+        for (let i = 0; i < ATTEMPTS.length; i++) {
+            try {
+                const options = Object.assign({ backgroundColor: '#ffffff', onclone: fixClone, scrollX: -window.scrollX, scrollY: -window.scrollY }, ATTEMPTS[i]);
+                const canvas = await html2canvas($id('receiptPaper'), options);
+                last = canvas ? (canvas.width + 'x' + canvas.height) : 'no canvas';
+                if (canvasIsGood(canvas)) {
+                    return { canvas: canvas, scale: ATTEMPTS[i].scale };
+                }
+            } catch (error) {
+                last = (error && error.message) || String(error);
+            }
+        }
+        throw new Error('Empty picture (' + last + ')');
+    }
+
+    function takePicture() {
+        if (!picture) {
+            picture = makePicture();
+            picture.catch(function () { picture = null; });   // allow a retry
+        }
+        return picture;   // resolves to { canvas, scale }
+    }
+
+    function canvasToBlob(canvas) {
+        return new Promise(function (resolve, reject) {
+            canvas.toBlob(function (blob) {
+                if (blob) {
+                    resolve(blob);
+                    return;
+                }
+                try {   // some phones return nothing here: build the file from the data link instead
+                    const bin = atob(canvas.toDataURL('image/png').split(',')[1]);
+                    const bytes = new Uint8Array(bin.length);
+                    for (let i = 0; i < bin.length; i++) {
+                        bytes[i] = bin.charCodeAt(i);
+                    }
+                    resolve(new Blob([bytes], { type: 'image/png' }));
+                } catch (error) {
+                    reject(new Error('Could not make the picture'));
+                }
+            }, 'image/png');
+        });
+    }
+
     async function run(button, job) {
         button.disabled = true;
         $id('dlMsg').textContent = 'Preparing your receipt...';
         try {
             await job();
-            $id('dlMsg').textContent = 'Saved to your device.';
+            $id('dlMsg').textContent = 'Saved to your device. Check your Downloads folder.';
         } catch (error) {
-            $id('dlMsg').textContent = 'Could not save the receipt. Check your connection and try again.';
+            console.error('Receipt download failed:', error);
+            if (error && String(error.message).indexOf('Could not load') === 0) {
+                $id('dlMsg').textContent = 'Could not load the download tool. Check your internet connection and try again.';
+            } else {
+                $id('dlMsg').textContent = 'Could not create the file. Please try again. (' +
+                    ((error && (error.name + ': ' + error.message)) || String(error)) + ')';
+            }
         }
         button.disabled = false;
     }
+
     $id('dlPng').addEventListener('click', function (event) {
         run(event.currentTarget, async function () {
-            const canvas = await takePicture();
-            const link = document.createElement('a');
-            link.href = canvas.toDataURL('image/png');
-            link.download = fileName + '.png';
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
+            const shot = await takePicture();
+            saveBlob(await canvasToBlob(shot.canvas), fileName + '.png');
         });
     });
+
     $id('dlPdf').addEventListener('click', function (event) {
         run(event.currentTarget, async function () {
-            const canvas = await takePicture();
-            await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
-            const width = canvas.width / 2;
-            const height = canvas.height / 2;
+            const shot = await takePicture();
+            await loadScript(JSPDF);
+            const width = shot.canvas.width / shot.scale;
+            const height = shot.canvas.height / shot.scale;
             const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: [width, height], orientation: width > height ? 'l' : 'p' });
-            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, width, height);
-            pdf.save(fileName + '.pdf');
+            pdf.addImage(shot.canvas.toDataURL('image/png'), 'PNG', 0, 0, width, height);
+            saveBlob(pdf.output('blob'), fileName + '.pdf');
         });
     });
+
+    // Get everything ready in the background, so the download starts right when the button is tapped
+    setTimeout(function () {
+        takePicture().catch(function () { /* the button shows the message if it still fails */ });
+        loadScript(JSPDF).catch(function () { });
+    }, 500);
 }
 
 /* ============================================================

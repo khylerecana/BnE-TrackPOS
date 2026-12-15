@@ -561,7 +561,7 @@ body.session-checking .screen {
     padding-left: 20px;
 }
 
-#viewHelp .help-steps li + li {
+#viewHelp .help-steps li+li {
     margin-top: 6px;
 }
 
@@ -1536,7 +1536,8 @@ body.session-checking .screen {
 }
 
 .inv-photo {
-    position: relative;   /* keeps the badges on their own product photo */
+    position: relative;
+    /* keeps the badges on their own product photo */
     width: 100%;
     height: 180px;
     overflow: hidden;
@@ -1550,7 +1551,7 @@ body.session-checking .screen {
     height: 260px;
 }
 
-.inv-photo > div,
+.inv-photo>div,
 #invDPhoto {
     width: 100%;
     height: 100%;
@@ -1564,7 +1565,8 @@ body.session-checking .screen {
 .inv-drop img {
     width: 100%;
     height: 100%;
-    object-fit: contain; /* change since "cover" would crop the image */
+    object-fit: contain;
+    /* change since "cover" would crop the image */
     display: block;
 }
 
@@ -1607,7 +1609,7 @@ body.session-checking .screen {
     font-size: 1.35rem;
 }
 
-.price-view > span {
+.price-view>span {
     display: flex;
     flex-direction: column;
 }
@@ -3234,29 +3236,251 @@ td .tx-status.refused {
 }
 
 /* Tablet and phone: order panel goes below the products */
+/* ===== POS on phone / tablet: products first, order form opens from the cart button ===== */
+.pos-cart-close,
+.pos-fab,
+.pos-scrim {
+    display: none;
+}
+
 @media (max-width: 991.98px) {
     .pos {
-        grid-template-columns: minmax(0, 1fr);
+        display: block;
         height: auto;
     }
 
-    .pos-left,
-    .pos-order {
+    .pos-left {
         overflow: visible;
-        padding: 16px;
-    }
-
-    .pos-order {
-        border-left: 0;
-        border-top: 1px solid var(--line);
+        padding: 12px 12px 88px;
+        /* space so the cart button never covers a card */
     }
 
     .pos-search {
         flex-basis: 100%;
     }
 
+    .pos-head h1 {
+        font-size: 1.25rem;
+    }
+
+    /* --- product cards: smaller text, 2 columns --- */
+    .pos-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .pos-card {
+        border-radius: 10px;
+    }
+
+    .pos-card .inv-photo {
+        height: 96px;
+    }
+
+    .pos-card .inv-off,
+    .pos-card .pos-in {
+        top: 6px;
+        padding: 2px 8px;
+        font-size: 0.6rem;
+    }
+
+    .pos-card .inv-status {
+        padding: 1px 8px;
+        font-size: 0.6rem;
+    }
+
+    .pos-info {
+        gap: 2px;
+        padding: 8px;
+    }
+
+    .pos-name {
+        margin-top: 2px;
+        font-size: 0.78rem;
+        line-height: 1.25;
+    }
+
+    .pos-meta {
+        font-size: 0.65rem;
+        overflow-wrap: anywhere;
+    }
+
+    .pos-price {
+        flex-wrap: wrap;
+        row-gap: 2px;
+        font-size: 0.95rem;
+    }
+
+    .pos-price>*+* {
+        margin-left: 8px;
+        padding-left: 8px;
+        border-left-width: 1px;
+    }
+
+    .pos-price small {
+        font-size: 0.62rem;
+    }
+
+    .pos-stock {
+        font-size: 0.68rem;
+    }
+
+    /* --- order form becomes a bottom sheet (portrait) --- */
+    .pos-order {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1030;
+        /* below Bootstrap modals (1055) */
+        max-height: 88vh;
+        max-height: 88dvh;
+        overflow-y: auto;
+        padding: 16px;
+        border: 0;
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -8px 30px rgba(54, 25, 41, 0.25);
+        transform: translateY(105%);
+        visibility: hidden;
+        transition: transform 0.25s ease, visibility 0s 0.25s;
+    }
+
+    .pos.cart-open .pos-order {
+        transform: none;
+        visibility: visible;
+        transition: transform 0.25s ease;
+    }
+
+    .pos-order h2 {
+        font-size: 1.25rem;
+    }
+
+    .pos-order-head {
+        gap: 10px;
+    }
+
+    .pos-count {
+        margin-left: auto;
+    }
+
+    .pos-cart-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--soft);
+        color: var(--plum);
+    }
+
+    .pos-scrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1020;
+        background: rgba(54, 25, 41, 0.55);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+    }
+
+    .pos.cart-open .pos-scrim {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    /* --- cart button --- */
+    .pos-fab {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: fixed;
+        right: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        z-index: 1010;
+        width: 56px;
+        height: 56px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--orange);
+        color: var(--plum);
+        font-size: 1.4rem;
+        box-shadow: 0 4px 14px rgba(54, 25, 41, 0.35);
+    }
+
+    .pos-fab-badge {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 22px;
+        height: 22px;
+        padding: 0 6px;
+        border-radius: 11px;
+        background: var(--plum);
+        color: #fff;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.72rem;
+        font-weight: 700;
+    }
+
+    .pos-fab-badge[hidden] {
+        display: none;
+    }
+
+    .pos-fab.bump {
+        animation: posBump 0.3s ease;
+    }
+}
+
+@keyframes posBump {
+    50% {
+        transform: scale(1.18);
+    }
+}
+
+/* --- phone in landscape: the order form is a drawer from the right --- */
+@media (max-width: 991.98px) and (orientation: landscape) {
     .pos-grid {
         grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    }
+
+    .pos-card .inv-photo {
+        height: 72px;
+    }
+
+    .pos-order {
+        left: auto;
+        top: 0;
+        width: min(380px, 100%);
+        height: 100%;
+        max-height: none;
+        border-radius: 0;
+        transform: translateX(105%);
+    }
+
+    .pos.cart-open .pos-order {
+        transform: none;
+    }
+
+    .pos-fab {
+        width: 48px;
+        height: 48px;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .pos-order,
+    .pos-scrim,
+    .pos-fab.bump {
+        transition: none;
+        animation: none;
     }
 }
 
@@ -3651,11 +3875,11 @@ td .tx-status.refused {
 /* ==== UI FIXES ==== */
 
 /* Inventory: a | between the retail and wholesale prices */
-#invGrid .price-view > span + span {
+#invGrid .price-view>span+span {
     position: relative;
 }
 
-#invGrid .price-view > span + span::before {
+#invGrid .price-view>span+span::before {
     content: "|";
     position: absolute;
     left: -9px;
@@ -3712,7 +3936,8 @@ td .tx-status.refused {
     margin: 0 0 12px;
     padding: 10px 0;
     background: none;
-    pointer-events: none;   /* clicks pass through the empty part of the strip */
+    pointer-events: none;
+    /* clicks pass through the empty part of the strip */
 }
 
 .pos-searchbar .pos-search {
@@ -3738,12 +3963,22 @@ td .tx-status.refused {
     }
 }
 
+/* Stops the phone browser from enlarging text (it did this inside the receipt download picture) */
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
 /* Customer receipt page (opened from the QR code): same look as the View receipt pop up */
 body.cust-receipt {
     background: var(--cream) !important;
+    overflow-x: hidden;
+    overflow-y: auto;                 /* the receipt page can scroll */
+    -webkit-overflow-scrolling: touch;
+    min-height: 100vh;
 }
 
-body.cust-receipt > *:not(#receiptView) {
+body.cust-receipt>*:not(#receiptView):not(iframe) {   /* html2canvas draws in a hidden iframe on body: it must not be hidden */
     display: none !important;
 }
 
@@ -3751,7 +3986,7 @@ body.cust-receipt > *:not(#receiptView) {
     --ok: #1E6B3A;
     --muted: #6B5262;
     max-width: 460px;
-    padding: 24px 12px 32px;
+    padding: 24px 12px calc(40px + env(safe-area-inset-bottom, 0px));
     color: var(--plum);
 }
 
@@ -4082,4 +4317,66 @@ body.has-slow {
 .wl-go:hover {
     background: var(--plum);
     color: var(--cream);
+}
+
+/* ==== RECEIPT SPACING (pop up, customer page and downloaded image/PDF) ==== */
+.pos-paper .pos-logo {
+    margin: 4px auto 18px;
+}
+
+.pos-paper .pos-store {
+    margin-top: 0;
+    gap: 6px;
+    line-height: 1.45;
+}
+
+.pos-paper .pos-store b {
+    margin-bottom: 2px;
+}
+
+.pos-paper .pos-center {
+    margin: 14px 0 18px;
+}
+
+.pos-paper .pos-rule {
+    margin-bottom: 18px;
+    padding-bottom: 18px;
+}
+
+.pos-paper .pos-pay div,
+.pos-paper .pos-totals div {
+    padding: 5px 0;
+}
+
+.pos-paper .pos-summary li {
+    padding: 14px 0;
+    line-height: 1.5;
+}
+
+.pos-paper .pos-summary small {
+    margin-top: 2px;
+}
+
+.pos-paper #rcTotals {
+    margin-bottom: 18px;
+}
+
+.pos-paper #rcTotals .pos-total {
+    margin-top: 10px;
+    padding-top: 6px;
+}
+
+.pos-paper h3 {
+    margin: 0 0 12px;
+}
+
+.pos-paper #rcWarranty p {
+    margin-bottom: 12px;
+    line-height: 1.5;
+}
+
+.pos-paper .pos-rule > small {
+    display: block;
+    margin-top: 4px;
+    line-height: 1.5;
 }

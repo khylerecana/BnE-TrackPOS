@@ -323,6 +323,9 @@
                 <div class="pos-order-head">
                     <h2>Order <small id="posOrderNo"></small></h2>
                     <span class="pos-count" id="posCount">0 items</span>
+                    <button type="button" class="pos-cart-close" id="posCartClose" aria-label="Close cart">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
                 </div>
 
                 <ul class="pos-lines" id="posLines"></ul>
@@ -377,6 +380,13 @@
                 <button type="button" class="btn pos-main w-100" id="posFinalize" data-shortcut="checkout"
                     title="Review and pay">Finalize Sale</button>
             </aside>
+
+            <!-- Phone / tablet: cart button + backdrop -->
+            <div class="pos-scrim" id="posScrim"></div>
+            <button type="button" class="pos-fab" id="posCartBtn" aria-label="Open cart" aria-expanded="false">
+                <i class="bi bi-cart-fill" aria-hidden="true"></i>
+                <span class="pos-fab-badge" id="posFabCount" hidden>0</span>
+            </button>
         </div>
 
         <!-- Inventory Content -->
