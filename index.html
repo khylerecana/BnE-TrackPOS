@@ -136,6 +136,7 @@
                         class="bi bi-person-vcard-fill"></i>Employee</a>
                 <a class="nav-item" href="#" data-view="audit" data-access="admin"><i
                         class="bi bi-clipboard-check-fill"></i>Audit</a>
+                <a class="nav-item" href="#" data-view="help"><i class="bi bi-question-circle-fill"></i>Help</a>
             </nav>
 
             <div class="user">
@@ -519,6 +520,39 @@
             </div>
             <p class="tx-foot" id="auFoot" aria-live="polite"></p>
         </div>
+
+        <!-- Help Content -->
+        <div class="dash-main" id="viewHelp" hidden>
+            <div class="help-container">
+                <div class="help-header">
+                    <span class="help-role" id="helpRole">Portal</span>
+                    <h1 class="page-title" id="helpTitle">Help Center</h1>
+                    <label class="visually-hidden" for="helpSearchInput">Search help articles</label>
+                    <input type="search" id="helpSearchInput" class="field-input help-search"
+                        placeholder="Search FAQs, guides, troubleshooting, or policies" autocomplete="off">
+                </div>
+
+                <div class="help-tabs" role="tablist" aria-label="Help topics">
+                    <button type="button" class="help-tab active" role="tab" aria-selected="true"
+                        aria-controls="help-faqs" data-help-tab="faqs">Self-Service FAQs</button>
+                    <button type="button" class="help-tab" role="tab" aria-selected="false"
+                        aria-controls="help-guides" data-help-tab="guides">How-To Guides</button>
+                    <button type="button" class="help-tab" role="tab" aria-selected="false"
+                        aria-controls="help-troubleshooting" data-help-tab="troubleshooting">Troubleshooting</button>
+                    <button type="button" class="help-tab" role="tab" aria-selected="false"
+                        aria-controls="help-policies" data-help-tab="policies">Account &amp; Policy Info</button>
+                </div>
+
+                <div class="help-sections" id="helpSections">
+                    <section class="help-section active" id="help-faqs" role="tabpanel"></section>
+                    <section class="help-section" id="help-guides" role="tabpanel" hidden></section>
+                    <section class="help-section" id="help-troubleshooting" role="tabpanel" hidden></section>
+                    <section class="help-section" id="help-policies" role="tabpanel" hidden></section>
+                </div>
+                <p class="help-empty" id="helpEmpty" hidden>No help articles match your search.</p>
+            </div>
+        </div>
+
 
         <!-- My Profile Content (opens from the user card at the bottom of the sidebar) -->
         <div class="dash-main" id="viewProfile" hidden>
@@ -1255,6 +1289,7 @@
 
     <!-- Our code: js/api.js talks to the PHP backend, js/app.js runs the screens -->
     <script src="js/api.js"></script>
+    <script src="js/help.js"></script>
     <script src="js/app.js"></script>
 
     <!-- UI fixes. This runs AFTER js/app.js and only adds to it:
