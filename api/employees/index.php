@@ -133,7 +133,7 @@ if ($method === 'GET') {
     }
     // Number of orders and money sold today, for each employee
     $sql = "SELECT processed_by, COUNT(*) AS orders, SUM(total_amount) AS sales
-            FROM sales WHERE DATE(created_at) = CURRENT_DATE GROUP BY processed_by";
+            FROM sales WHERE created_at >= CURRENT_DATE AND created_at < CURRENT_DATE + 1 GROUP BY processed_by";
     foreach ($pdo->query($sql)->fetchAll() as $row) {
         $employees[$row['processed_by']]['orders'] = (int)$row['orders'];
         $employees[$row['processed_by']]['sales'] = (float)$row['sales'];
@@ -143,7 +143,7 @@ if ($method === 'GET') {
             FROM sale_items si
             JOIN sales s ON s.sale_id = si.sale_id
             JOIN item_returns r ON r.sale_item_id = si.sale_item_id
-            WHERE DATE(s.created_at) = CURRENT_DATE AND r.outcome = 'Approved'
+            WHERE s.created_at >= CURRENT_DATE AND s.created_at < CURRENT_DATE + 1 AND r.outcome = 'Approved'
             GROUP BY s.processed_by";
     foreach ($pdo->query($sql)->fetchAll() as $row) {
         $employees[$row['processed_by']]['sales'] = $employees[$row['processed_by']]['sales'] - (float)$row['amount'];

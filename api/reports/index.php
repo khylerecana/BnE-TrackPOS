@@ -110,36 +110,27 @@ if ($isAdmin) {
     $result['last_month_income'] = (float)$sum['last_month_income'];
 }
 
-// Seasonal demand: what sold this month, product by product
-$sql = "SELECT si.item_id, i.item_name, si.quantity, si.line_total, s.sale_id, r.outcome
-        FROM sale_items si
-        JOIN sales s ON s.sale_id = si.sale_id
+// Seasonal demand: the database adds up each product
+$sql = "SELECT si.item_id, i.item_name,
+          COALESCE(SUM(si.quantity) FILTER (WHERE r.outcome IS DISTINCT FROM 'Approved'), 0) AS units,
+          COUNT(DISTINCT si.sale_id) FILTER (WHERE r.outcome IS DISTINCT FROM 'Approved') AS orders,
+          COALESCE(SUM(si.line_total) FILTER (WHERE r.outcome IS DISTINCT FROM 'Approved'), 0) AS revenue,
+          COUNT(*) FILTER (WHERE r.outcome = 'Approved') AS ret_count,
+          COALESCE(SUM(si.quantity) FILTER (WHERE r.outcome = 'Approved'), 0) AS ret_units
+        FROM sales s
+        JOIN sale_items si ON si.sale_id = s.sale_id
         JOIN items i ON i.item_id = si.item_id
         LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id
-        WHERE s.created_at >= '$monthStart'";
-$products = [];
-foreach ($pdo->query($sql)->fetchAll() as $row) {
-    $id = $row['item_id'];
-    if (!isset($products[$id])) {
-        $products[$id] = ['item_id' => (int)$id, 'name' => $row['item_name'], 'units' => 0, 'orders' => [],
-                          'revenue' => 0, 'ret_count' => 0, 'ret_units' => 0];
-    }
-    if ($row['outcome'] === 'Approved') {
-        $products[$id]['ret_count']++;
-        $products[$id]['ret_units'] += $row['quantity'];
-    } else {
-        $products[$id]['units'] += $row['quantity'];
-        $products[$id]['orders'][$row['sale_id']] = true;
-        $products[$id]['revenue'] += $row['line_total'];
-    }
-}
+        WHERE s.created_at >= '$monthStart'
+        GROUP BY si.item_id, i.item_name";
 $demand = [];
-foreach ($products as $p) {
-    $p['orders'] = count($p['orders']);
-    if (!$isAdmin) {
-        $p['revenue'] = 0; // revenue is for admins only
-    }
-    $demand[] = $p;
+foreach ($pdo->query($sql)->fetchAll() as $row) {
+    $demand[] = [
+        'item_id' => (int)$row['item_id'], 'name' => $row['item_name'],
+        'units' => (int)$row['units'], 'orders' => (int)$row['orders'],
+        'revenue' => $isAdmin ? (float)$row['revenue'] : 0,
+        'ret_count' => (int)$row['ret_count'], 'ret_units' => (int)$row['ret_units']
+    ];
 }
 $result['demand'] = $demand;
 

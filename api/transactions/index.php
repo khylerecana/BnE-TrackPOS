@@ -107,14 +107,21 @@ $extra = [];
 $reverse = false;
 if ($orderNo <= 0) {
     $perPage = 50;
-    // join sales only when the filter needs it
-    $countFrom = "FROM sale_items si"
-        . (strpos($whereSql, 's.processed_by') !== false ? " JOIN sales s ON s.sale_id = si.sale_id" : "")
-        . " LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id";
-    $stmt = $pdo->prepare("SELECT COUNT(*) AS total,
-            SUM(si.line_total) FILTER (WHERE r.outcome IS DISTINCT FROM 'Approved') AS sales,
-            COUNT(*) FILTER (WHERE r.outcome = 'Approved') AS returned
-            $countFrom $whereSql");
+        if (trim((string)($_GET['q'] ?? '')) === '') {
+        // no search: read the totals from the summary
+        $stmt = $pdo->prepare("SELECT COALESCE(SUM(line_count + returned_count), 0) AS total,
+                COALESCE(SUM(income), 0) AS sales,
+                COALESCE(SUM(returned_count), 0) AS returned
+                FROM daily_sales" . ($user['role'] !== 'Admin' ? " WHERE employee_id = :me" : ""));
+    } else {
+        $countFrom = "FROM sale_items si"
+            . (strpos($whereSql, 's.processed_by') !== false ? " JOIN sales s ON s.sale_id = si.sale_id" : "")
+            . " LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id";
+        $stmt = $pdo->prepare("SELECT COUNT(*) AS total,
+                SUM(si.line_total) FILTER (WHERE r.outcome IS DISTINCT FROM 'Approved') AS sales,
+                COUNT(*) FILTER (WHERE r.outcome = 'Approved') AS returned
+                $countFrom $whereSql");
+    }
     $stmt->execute($params);
     $totals = $stmt->fetch();
 
