@@ -602,11 +602,6 @@ $id('logoutBtn').addEventListener('click', async function () {
     toast('You have been logged out.');
 });
 
-window.addEventListener('pagehide', function () {
-    if (me && navigator.sendBeacon) {
-        navigator.sendBeacon('api/auth/logout.php');
-    }
-});
 // The server says we are not logged in any more
 onSessionEnded = function () {
     if (me === null) {
