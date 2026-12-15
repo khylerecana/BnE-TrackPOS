@@ -112,7 +112,10 @@ const api = {
         return request('employees/index.php', 'GET');
     },
     getSessions: function (employeeId) {
-        return request('employees/index.php?sessions=' + employeeId, 'GET');
+        return request('employees/index.php?sessions=' + encodeURIComponent(employeeId), 'GET');
+    },
+    getAllSessions: function () {
+        return request('employees/index.php?sessions=ALL', 'GET');
     },
     addEmployee: function (form) {
         return request('employees/index.php', 'POST', form);
