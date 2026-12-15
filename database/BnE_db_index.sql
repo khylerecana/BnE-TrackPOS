@@ -306,7 +306,6 @@ LIMIT 50;
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT MAX(CAST(receipt_no AS INTEGER)) FROM sales;
 
-
 -- =====================================================================
 -- PART 7: Proof of the indexes
 -- =====================================================================
@@ -316,7 +315,6 @@ FROM pg_indexes
 WHERE schemaname = 'public'
   AND tablename IN ('sales', 'sale_items', 'item_returns')
 ORDER BY tablename, indexname;
-
 
 /* =====================================================================
    HOW TO RUN THIS FILE (pgAdmin)
@@ -352,4 +350,136 @@ ORDER BY tablename, indexname;
    Notes:
      - A Seq Scan on items or employees is normal (small tables).
      - The app's search is not faster until the PHP is updated too.
+   ===================================================================== */
+
+   --
+-- ===== PART A: stored monthly totals (run once) =====
+CREATE MATERIALIZED VIEW IF NOT EXISTS mv_monthly_sales AS
+SELECT date_trunc('month', s.created_at AT TIME ZONE 'Asia/Manila')::DATE AS month_start,
+       SUM(si.line_total) AS income
+FROM sales s
+JOIN sale_items si ON si.sale_id = s.sale_id
+LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id
+WHERE r.return_id IS NULL OR r.outcome = 'Refused'
+GROUP BY 1;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_monthly_sales ON mv_monthly_sales (month_start);
+GRANT SELECT ON mv_monthly_sales TO bne_admin, bne_cashier;
+
+
+-- ===== PART B: fn_monthly_sales (same signature, the PHP does not change) =====
+CREATE OR REPLACE FUNCTION fn_monthly_sales(
+    p_year INTEGER DEFAULT NULL, p_employee_id VARCHAR DEFAULT NULL)
+RETURNS TABLE (month_no INTEGER, income NUMERIC)
+LANGUAGE plpgsql STABLE
+AS $$
+DECLARE
+    v_yr        INTEGER := COALESCE(p_year, EXTRACT(YEAR FROM now() AT TIME ZONE 'Asia/Manila')::INTEGER);
+    v_m0        DATE := date_trunc('month', now() AT TIME ZONE 'Asia/Manila')::DATE;
+    v_y_from    TIMESTAMPTZ := make_date(v_yr, 1, 1)::TIMESTAMP AT TIME ZONE 'Asia/Manila';
+    v_y_to      TIMESTAMPTZ := make_date(v_yr + 1, 1, 1)::TIMESTAMP AT TIME ZONE 'Asia/Manila';
+    v_live_from TIMESTAMPTZ;
+BEGIN
+    -- whole store: finished months come from the stored totals, only this month is live
+    IF p_employee_id IS NULL THEN
+        v_live_from := GREATEST(v_y_from, v_m0::TIMESTAMP AT TIME ZONE 'Asia/Manila');
+    ELSE
+        v_live_from := v_y_from;
+    END IF;
+
+    RETURN QUERY
+    WITH past AS (
+        SELECT EXTRACT(MONTH FROM v.month_start)::INTEGER AS m, v.income AS amt
+          FROM mv_monthly_sales v
+         WHERE p_employee_id IS NULL
+           AND v.month_start >= make_date(v_yr, 1, 1)
+           AND v.month_start <  LEAST(make_date(v_yr + 1, 1, 1), v_m0)
+    ), live AS (
+        SELECT EXTRACT(MONTH FROM s.created_at AT TIME ZONE 'Asia/Manila')::INTEGER AS m,
+               si.line_total AS amt
+          FROM sales s
+          JOIN sale_items si ON si.sale_id = s.sale_id
+          LEFT JOIN item_returns x ON x.sale_item_id = si.sale_item_id
+         WHERE s.created_at >= v_live_from
+           AND s.created_at <  v_y_to
+           AND (x.return_id IS NULL OR x.outcome = 'Refused')
+           AND (p_employee_id IS NULL OR s.processed_by = p_employee_id)
+    ), allm AS (
+        SELECT m, amt FROM past UNION ALL SELECT m, amt FROM live
+    )
+    SELECT g.m, COALESCE(SUM(a.amt), 0)
+      FROM generate_series(1, 12) AS g(m)
+      LEFT JOIN allm a ON a.m = g.m
+     GROUP BY g.m
+     ORDER BY g.m;
+END;
+$$;
+
+
+-- ===== PART C: fn_dashboard_summary (same columns) =====
+CREATE OR REPLACE FUNCTION fn_dashboard_summary(p_employee_id VARCHAR DEFAULT NULL)
+RETURNS TABLE (
+    products INTEGER, today_lines BIGINT, today_income NUMERIC,
+    month_lines BIGINT, month_income NUMERIC, month_sales_count BIGINT,
+    last_month_income NUMERIC
+)
+LANGUAGE plpgsql STABLE
+AS $$
+DECLARE
+    v_now        TIMESTAMP := now() AT TIME ZONE 'Asia/Manila';
+    v_today_from TIMESTAMPTZ := date_trunc('day', v_now) AT TIME ZONE 'Asia/Manila';
+    v_month_from TIMESTAMPTZ := date_trunc('month', v_now) AT TIME ZONE 'Asia/Manila';
+    v_last_from  TIMESTAMPTZ := (date_trunc('month', v_now) - INTERVAL '1 month') AT TIME ZONE 'Asia/Manila';
+BEGIN
+    RETURN QUERY
+    SELECT (SELECT COUNT(*)::INTEGER FROM items WHERE is_deleted = FALSE),
+           COUNT(*) FILTER (WHERE s.created_at >= v_today_from),
+           COALESCE(SUM(si.line_total) FILTER (WHERE s.created_at >= v_today_from), 0),
+           COUNT(*) FILTER (WHERE s.created_at >= v_month_from),
+           COALESCE(SUM(si.line_total) FILTER (WHERE s.created_at >= v_month_from), 0),
+           COUNT(DISTINCT s.sale_id) FILTER (WHERE s.created_at >= v_month_from),
+           COALESCE(SUM(si.line_total) FILTER (WHERE s.created_at < v_month_from), 0)
+      FROM sales s
+      JOIN sale_items si ON si.sale_id = s.sale_id
+      LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id
+     WHERE s.created_at >= v_last_from
+       AND (r.return_id IS NULL OR r.outcome = 'Refused')
+       AND (p_employee_id IS NULL OR s.processed_by = p_employee_id);
+END;
+$$;
+
+-------------
+SET TIME ZONE 'Asia/Manila';
+EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM fn_dashboard_summary(NULL);
+EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM fn_monthly_sales(NULL, NULL);
+SELECT * FROM fn_monthly_sales(NULL, NULL);   -- compare the numbers with the old output
+
+-------------
+SELECT SUM(si.line_total)
+FROM sales s
+JOIN sale_items si ON si.sale_id = s.sale_id
+LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id
+WHERE s.created_at >= '2026-01-01' AND s.created_at < '2026-02-01'
+  AND (r.return_id IS NULL OR r.outcome = 'Refused');
+
+  /* =====================================================================
+   BnE_db_performance.sql
+   Dashboard performance: stored monthly totals + faster summary
+
+   WHAT IT DOES
+     - mv_monthly_sales: stored income per month (returns excluded)
+     - fn_monthly_sales: reads stored totals for finished months,
+       and only calculates the current month live
+     - fn_dashboard_summary: month boundaries are computed first, so
+       the planner uses idx_sales_created
+
+   RUN ORDER
+     schema > migration > functions > procedures > triggers >
+     generate data > BnE_db_index.sql > THIS FILE
+
+   HOW TO RUN IT (pgAdmin)
+     1. Run PART A, then PART B, then PART C, one at a time.
+     2. PART D: check that the numbers match.
+     3. After any return on an older month, or after re-running the
+        generate script, run PART E.
    ===================================================================== */
