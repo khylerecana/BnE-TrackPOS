@@ -2526,6 +2526,7 @@ async function loadEmployees() {
     const answer = await api.getEmployees();
     employees = answer.data;
     renderEmployees();
+    await loadWeeklyAttendance();
 }
 function empAvatar(e) {
     if (e.photo) {
@@ -2691,64 +2692,502 @@ $id('empForm').addEventListener('submit', async function (event) {
     }
 });
 
-// ----- Login / logout history -----
-// Turns the server's list into table rows: [date, login time, login status, logout time, duration, logout status]
+// ----- Login / logout history, Live Session Timer, Weekly Matrix & Activity Calendar -----
 let sessionList = [];
-function formatDuration(seconds) {   // 8:05:09 -> "08:05:09"
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor(seconds % 3600 / 60);
-    const s = Math.floor(seconds % 60);
+let allSessionsCache = [];
+let pfSessionCache = [];
+let serverClockOffsetMs = 0;   // server_now - Date.now() to prevent client clock drift
+let liveTickTimer = null;
+
+function syncServerClock(answer) {
+    if (answer && answer.server_now) {
+        const srv = toDate(answer.server_now).getTime();
+        if (!Number.isNaN(srv)) {
+            serverClockOffsetMs = srv - Date.now();
+        }
+    }
+}
+function syncedNowMs() {
+    return Date.now() + serverClockOffsetMs;
+}
+function manilaDateKey(value) {   // "YYYY-MM-DD" in Asia/Manila
+    const d = toDate(value);
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(d);
+    const map = {};
+    parts.forEach(function (p) { map[p.type] = p.value; });
+    return map.year + '-' + map.month + '-' + map.day;
+}
+function formatDuration(seconds) {   // 29109 -> "08:05:09"
+    const total = Math.max(0, Math.floor(seconds));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
     return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
 }
-function sessionRows(list) {
-    const rows = [];
-    for (let i = 0; i < list.length; i++) {
-        const s = list[i];
-        const active = (s.logout_at === null);
-        const seconds = active ? Math.floor((Date.now() - toDate(s.login_at).getTime()) / 1000) : s.seconds;
-        rows.push([
-            longDate(s.login_at), clockTime(s.login_at), s.login_status, active ? 'Active' : clockTime(s.logout_at),
-            formatDuration(Math.max(0, seconds)), s.logout_status || '-'
-        ]);
-    }
-    return rows;
+
+// Client-side fallback grouping if backend hasn't tagged SHIFT CONT. / MID-SHIFT / AUTO-CLOSED yet
+function normalizeSessions(rawList) {
+    const list = (rawList || []).map(function (s) {
+        return Object.assign({}, s, {
+            _workDate: s.work_date || manilaDateKey(s.login_at),
+            _startMs: toDate(s.login_at).getTime(),
+            _endMs: s.logout_at ? toDate(s.logout_at).getTime() : null
+        });
+    });
+
+    const byEmpDay = {};
+    list.forEach(function (s) {
+        const key = (s.employee_id || '') + '|' + s._workDate;
+        if (!byEmpDay[key]) { byEmpDay[key] = []; }
+        byEmpDay[key].push(s);
+    });
+
+    Object.keys(byEmpDay).forEach(function (key) {
+        const daySessions = byEmpDay[key].slice().sort(function (a, b) { return a._startMs - b._startMs; });
+        const firstId = daySessions[0].session_id || daySessions[0]._startMs;
+        const lastSession = daySessions[daySessions.length - 1];
+        const lastId = lastSession.session_id || lastSession._startMs;
+        const anyActive = daySessions.some(function (x) { return x.logout_at === null; });
+
+        daySessions.forEach(function (s) {
+            const id = s.session_id || s._startMs;
+            const durSec = s._endMs !== null ? Math.round((s._endMs - s._startMs) / 1000) : null;
+
+            if (id !== firstId) {
+                s._loginStatus = 'SHIFT CONT.';
+            } else {
+                s._loginStatus = s.login_status || 'ON TIME';
+            }
+
+            if (s.logout_at === null) {
+                s._logoutStatus = 'ACTIVE';
+            } else if (durSec !== null && durSec < 1) {
+                s._logoutStatus = 'AUTO-CLOSED';
+            } else if (anyActive || id !== lastId) {
+                s._logoutStatus = 'MID-SHIFT';
+            } else {
+                s._logoutStatus = s.logout_status || 'ON TIME';
+            }
+        });
+    });
+
+    return list;
 }
-const CHIP_CLASS = { 'EARLY': 'early', 'ON TIME': 'ontime', 'LATE': 'late', 'O.T.': 'late' };
+
+function sessionRows(list) {
+    const normalized = normalizeSessions(list);
+    return normalized.map(function (s) {
+        const active = (s.logout_at === null);
+        const seconds = active
+            ? Math.max(0, Math.floor((syncedNowMs() - s._startMs) / 1000))
+            : Math.max(0, Number(s.seconds || 0));
+        return {
+            workDate: s._workDate,
+            dateLabel: longDate(s.login_at),
+            loginTime: clockTime(s.login_at),
+            loginStatus: s._loginStatus,
+            logoutTime: active ? 'Active' : clockTime(s.logout_at),
+            duration: formatDuration(seconds),
+            logoutStatus: s._logoutStatus,
+            active: active,
+            startMs: s._startMs
+        };
+    });
+}
+
+const CHIP_CLASS = {
+    'EARLY': 'early',
+    'ON TIME': 'ontime',
+    'LATE': 'late',
+    'O.T.': 'late',
+    'EARLY OUT': 'late',
+    'ACTIVE': 'active-chip',
+    'SHIFT CONT.': 'cont',
+    'MID-SHIFT': 'cont',
+    'AUTO-CLOSED': 'autoclosed'
+};
+
 function statusChip(status) {
-    if (status === '-') {
+    if (!status || status === '-') {
         return '-';
     }
-    return '<span class="emp-chip ' + CHIP_CLASS[status] + '">' + status + '</span>';
+    const cls = CHIP_CLASS[status] || 'cont';
+    return '<span class="emp-chip ' + cls + '">' + esc(status) + '</span>';
 }
+
 function sessionTable(rows) {
     let html = '';
     for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
-        const live = (r[3] === 'Active');
-        html = html + '<tr class="' + (live ? 'emp-active' : '') + '"><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + statusChip(r[2]) + '</td><td>' +
-            (live ? '<b class="emp-live">ACTIVE</b>' : r[3]) + '</td><td>' + r[4] + '</td><td>' + statusChip(r[5]) + '</td></tr>';
+        html += '<tr class="' + (r.active ? 'emp-active' : '') + '">' +
+            '<td>' + r.dateLabel + '</td>' +
+            '<td>' + r.loginTime + '</td>' +
+            '<td>' + statusChip(r.loginStatus) + '</td>' +
+            '<td>' + (r.active ? '<b class="emp-live">ACTIVE</b>' : r.logoutTime) + '</td>' +
+            '<td' + (r.active ? ' class="emp-dur-live" data-live-start="' + r.startMs + '"' : '') + '>' + r.duration + '</td>' +
+            '<td>' + statusChip(r.logoutStatus) + '</td>' +
+            '</tr>';
     }
-    return html || '<tr><td colspan="6" class="emp-empty">No sessions yet.</td></tr>';
+    return html || '<tr><td colspan="6" class="emp-empty">No matching sessions.</td></tr>';
 }
-function downloadSessions(fileName) {
-    const head = ['Date', 'Login time', 'Login status', 'Logout time', 'Duration', 'Logout status'];
-    downloadCsv(fileName, [head].concat(sessionRows(sessionList)));
+
+function renderProfileSessions() {
+    const dateFilter = $id('pfDateFilter').value;
+    const statusFilter = $id('pfStatusFilter').value;
+    let rows = sessionRows(pfSessionCache);
+    if (dateFilter) {
+        rows = rows.filter(function (r) { return r.workDate === dateFilter; });
+    }
+    if (statusFilter !== 'ALL') {
+        rows = rows.filter(function (r) {
+            return statusFilter === 'ACTIVE'
+                ? r.active
+                : r.loginStatus === statusFilter || r.logoutStatus === statusFilter;
+        });
+    }
+    $id('pfRows').innerHTML = sessionTable(rows);
+    $id('pfFilterReset').hidden = !dateFilter && statusFilter === 'ALL';
+    startSessionTickerIfNeeded();
 }
-async function openEmpHistory(employee) {
-    $id('empHistSub').textContent = employee.name + ' · ' + employee.id + ' · Login and logout';
+$id('pfDateFilter').addEventListener('change', renderProfileSessions);
+$id('pfStatusFilter').addEventListener('change', renderProfileSessions);
+$id('pfFilterReset').addEventListener('click', function () {
+    $id('pfDateFilter').value = '';
+    $id('pfStatusFilter').value = 'ALL';
+    renderProfileSessions();
+});
+
+// ----- Live 1-second session ticker with clean lifecycle -----
+function stopSessionTicker() {
+    if (liveTickTimer !== null) {
+        clearInterval(liveTickTimer);
+        liveTickTimer = null;
+    }
+    const badge = $id('pfLiveBadge');
+    if (badge) { badge.hidden = true; }
+}
+
+function updateLiveTimers() {
+    const cells = document.querySelectorAll('[data-live-start]');
+    const onProfile = VIEWS.profile && !VIEWS.profile.hidden;
+    const modalOpen = $id('empHistModal') && $id('empHistModal').classList.contains('show');
+
+    if (cells.length === 0 || (!onProfile && !modalOpen)) {
+        stopSessionTicker();
+        return;
+    }
+
+    const now = syncedNowMs();
+    let ownActiveStart = null;
+    cells.forEach(function (cell) {
+        const startMs = Number(cell.dataset.liveStart);
+        if (!Number.isNaN(startMs)) {
+            cell.textContent = formatDuration((now - startMs) / 1000);
+            if (cell.closest('#pfRows') && ownActiveStart === null) {
+                ownActiveStart = startMs;
+            }
+        }
+    });
+
+    const badge = $id('pfLiveBadge');
+    const timerEl = $id('pfLiveTimer');
+    if (badge && timerEl) {
+        if (onProfile && ownActiveStart !== null) {
+            badge.hidden = false;
+            timerEl.textContent = formatDuration((now - ownActiveStart) / 1000);
+        } else {
+            badge.hidden = true;
+        }
+    }
+}
+
+function startSessionTickerIfNeeded() {
+    stopSessionTicker();
+    const cells = document.querySelectorAll('[data-live-start]');
+    if (cells.length > 0) {
+        updateLiveTimers();
+        liveTickTimer = setInterval(updateLiveTimers, 1000);
+    }
+}
+
+// Clean up timer when Employee History modal closes
+if ($id('empHistModal')) {
+    $id('empHistModal').addEventListener('hidden.bs.modal', function () {
+        $id('empHistRows').innerHTML = '';
+        startSessionTickerIfNeeded();
+    });
+}
+
+// ----- CSV Export (syncs with updated columns & live durations) -----
+function downloadSessions(fileName, list) {
+    const head = ['Date', 'Login time', 'Arrival status', 'Logout time', 'Duration', 'Departure status'];
+    const body = sessionRows(list || sessionList).map(function (r) {
+        return [r.dateLabel, r.loginTime, r.loginStatus, r.logoutTime, r.duration, r.logoutStatus];
+    });
+    downloadCsv(fileName, [head].concat(body));
+}
+
+async function openEmpHistory(employee, filterDate) {
+    const sub = employee.name + ' · ' + employee.id + (filterDate ? ' · ' + longDate(filterDate + 'T00:00:00+08:00') : ' · Login and logout');
+    $id('empHistSub').textContent = sub;
     $id('empHistRows').innerHTML = '<tr><td colspan="6">Loading...</td></tr>';
     modal('empHistModal').show();
     try {
         const answer = await api.getSessions(employee.id);
-        sessionList = answer.data;
-        $id('empHistRows').innerHTML = sessionTable(sessionRows(sessionList));
+        syncServerClock(answer);
+        sessionList = answer.data || [];
+        let rows = sessionRows(sessionList);
+        if (filterDate) {
+            rows = rows.filter(function (r) { return r.workDate === filterDate; });
+        }
+        $id('empHistRows').innerHTML = sessionTable(rows);
+        startSessionTickerIfNeeded();
     } catch (error) {
         $id('empHistRows').innerHTML = '<tr><td colspan="6">' + esc(error.message) + '</td></tr>';
     }
 }
 $id('empDownload').addEventListener('click', function () {
-    downloadSessions(empTarget.id + '-session-history.csv');
+    downloadSessions(empTarget.id + '-session-history.csv', sessionList);
 });
+
+// ----- Admin Mon–Fri Weekly Table & Tinted Activity Calendar -----
+let attSelectedDate = manilaDateKey(new Date());
+let attWeekMonday = getMondayOf(attSelectedDate);
+let attCalYear = Number(attSelectedDate.slice(0, 4));
+let attCalMonth = Number(attSelectedDate.slice(5, 7)) - 1;
+
+function parseYmd(ymd) {
+    const p = ymd.split('-').map(Number);
+    return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12, 0, 0));
+}
+function formatYmd(dateObj) {
+    return dateObj.toISOString().slice(0, 10);
+}
+function addDaysYmd(ymd, days) {
+    const d = parseYmd(ymd);
+    d.setUTCDate(d.getUTCDate() + days);
+    return formatYmd(d);
+}
+function getMondayOf(ymd) {
+    const d = parseYmd(ymd);
+    const day = d.getUTCDay(); // 0=Sun..6=Sat
+    const diff = (day === 0) ? -6 : (1 - day);
+    d.setUTCDate(d.getUTCDate() + diff);
+    return formatYmd(d);
+}
+
+async function loadWeeklyAttendance() {
+    if (!isAdmin() || !$id('attMatrixRows')) {
+        return;
+    }
+    try {
+        const answer = await api.getAllSessions();
+        syncServerClock(answer);
+        allSessionsCache = normalizeSessions(answer.data || []);
+    } catch (error) {
+        allSessionsCache = [];
+    }
+    renderWeeklyMatrix();
+    renderActivityCalendar();
+}
+
+function renderWeeklyMatrix() {
+    if (!isAdmin() || !$id('attMatrixRows')) {
+        return;
+    }
+    const days = [];
+    const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    for (let i = 0; i < 5; i++) {
+        days.push(addDaysYmd(attWeekMonday, i));
+    }
+
+    const startD = parseYmd(days[0]).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
+    const endD = parseYmd(days[4]).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
+    $id('attWeekLabel').textContent = startD + ' – ' + endD;
+
+    // Header columns with selected-date cue
+    let headHtml = '<th scope="col" class="text-start">Employee</th>';
+    for (let i = 0; i < 5; i++) {
+        const dObj = parseYmd(days[i]);
+        const shortNum = dObj.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'numeric', day: 'numeric' });
+        const selCls = (days[i] === attSelectedDate) ? ' class="is-selected-col"' : '';
+        headHtml += '<th scope="col"' + selCls + '>' + dayNames[i] + ' <small class="d-block fw-normal">' + shortNum + '</small></th>';
+    }
+    $id('attMatrixHead').innerHTML = headHtml;
+
+    // Index sessions by employee_id + workDate
+    const map = {};
+    allSessionsCache.forEach(function (s) {
+        const k = s.employee_id + '|' + s._workDate;
+        if (!map[k]) { map[k] = []; }
+        map[k].push(s);
+    });
+
+    if (employees.length === 0) {
+        $id('attMatrixRows').innerHTML = '<tr><td colspan="6" class="emp-empty">No employees found.</td></tr>';
+        return;
+    }
+
+    let bodyHtml = '';
+    employees.forEach(function (emp) {
+        bodyHtml += '<tr><td class="text-start"><button type="button" class="att-emp-btn" data-att-emp="' + esc(emp.id) + '">' +
+            esc(emp.name) + '</button><small class="d-block text-muted">' + esc(emp.id) + ' · ' + esc(emp.role) + '</small></td>';
+
+        for (let i = 0; i < 5; i++) {
+            const dateStr = days[i];
+            const selCls = (dateStr === attSelectedDate) ? ' class="is-selected-col"' : '';
+            const list = (map[emp.id + '|' + dateStr] || []).slice().sort(function (a, b) { return a._startMs - b._startMs; });
+
+            if (list.length === 0) {
+                bodyHtml += '<td' + selCls + '><button type="button" class="att-cell-btn" data-att-emp="' + esc(emp.id) +
+                    '" data-att-date="' + dateStr + '"><span class="emp-chip cont">Off</span></button></td>';
+                continue;
+            }
+
+            const first = list[0];
+            const last = list[list.length - 1];
+            const active = list.some(function (x) { return x.logout_at === null; });
+            const inStr = clockTime(first.login_at);
+            const outStr = active ? 'Now' : clockTime(last.logout_at);
+            const badge = active ? 'ACTIVE' : (first._loginStatus || 'ON TIME');
+
+            bodyHtml += '<td' + selCls + '><button type="button" class="att-cell-btn" data-att-emp="' + esc(emp.id) +
+                '" data-att-date="' + dateStr + '" title="Inspect sessions for ' + dateStr + '">' +
+                '<span class="att-cell-time">' + inStr + ' – ' + outStr + '</span>' +
+                statusChip(badge) + '</button></td>';
+        }
+        bodyHtml += '</tr>';
+    });
+    $id('attMatrixRows').innerHTML = bodyHtml;
+}
+
+function renderActivityCalendar() {
+    if (!isAdmin() || !$id('attCalGrid')) {
+        return;
+    }
+    const monthDate = new Date(Date.UTC(attCalYear, attCalMonth, 1, 12, 0, 0));
+    $id('attCalMonth').textContent = monthDate.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+
+    // Collect recorded & active dates
+    const recordedDates = {};
+    const activeDates = {};
+    allSessionsCache.forEach(function (s) {
+        recordedDates[s._workDate] = true;
+        if (s.logout_at === null) {
+            activeDates[s._workDate] = true;
+        }
+    });
+
+    const firstWeekday = monthDate.getUTCDay(); // 0..6
+    const startCellDate = new Date(Date.UTC(attCalYear, attCalMonth, 1 - firstWeekday, 12, 0, 0));
+    let html = '';
+
+    for (let i = 0; i < 42; i++) {
+        const d = new Date(startCellDate);
+        d.setUTCDate(startCellDate.getUTCDate() + i);
+        const ymd = formatYmd(d);
+        const inMonth = (d.getUTCMonth() === attCalMonth);
+        const classes = ['att-cal-day'];
+        if (!inMonth) { classes.push('is-outside'); }
+        if (activeDates[ymd]) { classes.push('has-active'); }
+        else if (recordedDates[ymd]) { classes.push('has-session'); }
+        if (ymd === attSelectedDate) { classes.push('is-selected'); }
+
+        html += '<button type="button" class="' + classes.join(' ') + '" data-cal-date="' + ymd +
+            '" aria-pressed="' + (ymd === attSelectedDate) + '">' + d.getUTCDate() + '</button>';
+    }
+    $id('attCalGrid').innerHTML = html;
+    $id('attCalPopover').hidden = true;
+}
+
+function showActivityPopup(ymd) {
+    const sessions = allSessionsCache.filter(function (s) { return s._workDate === ymd; });
+    const employeeIds = {};
+    let active = 0;
+    sessions.forEach(function (s) {
+        employeeIds[s.employee_id] = true;
+        if (s.logout_at === null) {
+            active++;
+        }
+    });
+    const present = Object.keys(employeeIds).length;
+    const dateLabel = parseYmd(ymd).toLocaleDateString('en-US', {
+        timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric'
+    });
+    const content = sessions.length === 0
+        ? '<p class="att-popover-empty">No recorded sessions for this date.</p>'
+        : '<div class="att-popover-stats">' +
+            '<div class="att-popover-stat"><strong>' + present + '</strong><span>Employees</span></div>' +
+            '<div class="att-popover-stat"><strong>' + sessions.length + '</strong><span>Sessions</span></div>' +
+            '<div class="att-popover-stat"><strong>' + active + '</strong><span>Active</span></div>' +
+            '</div>';
+
+    $id('attCalPopover').innerHTML =
+        '<div class="att-popover-head"><strong>' + dateLabel + '</strong>' +
+        '<button type="button" class="att-popover-close" id="attCalPopoverClose" aria-label="Close activity details">&times;</button></div>' +
+        content;
+    $id('attCalPopover').hidden = false;
+    $id('attCalPopoverClose').addEventListener('click', function () {
+        $id('attCalPopover').hidden = true;
+    });
+}
+
+if ($id('attPrevWeek')) {
+    $id('attPrevWeek').addEventListener('click', function () {
+        attWeekMonday = addDaysYmd(attWeekMonday, -7);
+        attSelectedDate = attWeekMonday;
+        attCalYear = Number(attSelectedDate.slice(0, 4));
+        attCalMonth = Number(attSelectedDate.slice(5, 7)) - 1;
+        renderWeeklyMatrix();
+        renderActivityCalendar();
+    });
+    $id('attNextWeek').addEventListener('click', function () {
+        attWeekMonday = addDaysYmd(attWeekMonday, 7);
+        attSelectedDate = attWeekMonday;
+        attCalYear = Number(attSelectedDate.slice(0, 4));
+        attCalMonth = Number(attSelectedDate.slice(5, 7)) - 1;
+        renderWeeklyMatrix();
+        renderActivityCalendar();
+    });
+    $id('attThisWeek').addEventListener('click', function () {
+        attSelectedDate = manilaDateKey(new Date());
+        attWeekMonday = getMondayOf(attSelectedDate);
+        attCalYear = Number(attSelectedDate.slice(0, 4));
+        attCalMonth = Number(attSelectedDate.slice(5, 7)) - 1;
+        renderWeeklyMatrix();
+        renderActivityCalendar();
+    });
+    $id('attCalPrev').addEventListener('click', function () {
+        attCalMonth--;
+        if (attCalMonth < 0) { attCalMonth = 11; attCalYear--; }
+        renderActivityCalendar();
+    });
+    $id('attCalNext').addEventListener('click', function () {
+        attCalMonth++;
+        if (attCalMonth > 11) { attCalMonth = 0; attCalYear++; }
+        renderActivityCalendar();
+    });
+    $id('attCalGrid').addEventListener('click', function (event) {
+        const btn = event.target.closest('[data-cal-date]');
+        if (!btn) { return; }
+        attSelectedDate = btn.dataset.calDate;
+        attWeekMonday = getMondayOf(attSelectedDate);
+        attCalYear = Number(attSelectedDate.slice(0, 4));
+        attCalMonth = Number(attSelectedDate.slice(5, 7)) - 1;
+        renderWeeklyMatrix();
+        renderActivityCalendar();
+        showActivityPopup(attSelectedDate);
+    });
+    $id('attMatrixRows').addEventListener('click', function (event) {
+        const btn = event.target.closest('[data-att-emp]');
+        if (!btn) { return; }
+        empTarget = findEmployee(btn.dataset.attEmp);
+        if (!empTarget) { return; }
+        openEmpHistory(empTarget, btn.dataset.attDate || null);
+    });
+}
 
 /* ============================================================
    8. AUDIT LOG (admin only)
@@ -2851,8 +3290,10 @@ async function fillProfile() {
     say($id('pfMsg'), '', false);
     try {
         const answer = await api.getSessions(me.id);
-        sessionList = answer.data;
-        $id('pfRows').innerHTML = sessionTable(sessionRows(sessionList));
+        syncServerClock(answer);
+        pfSessionCache = answer.data || [];
+        sessionList = pfSessionCache;
+        renderProfileSessions();
     } catch (error) {
         $id('pfRows').innerHTML = '<tr><td colspan="6">' + esc(error.message) + '</td></tr>';
     }
@@ -2910,7 +3351,7 @@ $id('pfForm').addEventListener('submit', async function (event) {
     }
 });
 $id('pfDownload').addEventListener('click', function () {
-    downloadSessions(me.id + '-session-history.csv');
+    downloadSessions(me.id + '-session-history.csv', pfSessionCache);
 });
 
 /* ============================================================

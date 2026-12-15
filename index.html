@@ -449,6 +449,65 @@
                     <tbody id="empRows"></tbody>
                 </table>
             </div>
+
+            <!-- Admin Attendance: Mon–Fri Weekly Matrix + Tinted Activity Calendar -->
+            <section class="panel mt-4" id="empAttendancePanel" data-access="admin" aria-labelledby="attTitle">
+                <div class="panel-head d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h2 class="m-0 fs-6" id="attTitle">Weekly Attendance &amp; Activity Calendar</h2>
+                    <div class="att-week-nav" role="group" aria-label="Week navigation">
+                        <button type="button" class="btn inv-btn-line btn-sm" id="attPrevWeek" title="Previous week">&lsaquo; Prev</button>
+                        <button type="button" class="btn inv-btn-line btn-sm" id="attThisWeek">This Week</button>
+                        <button type="button" class="btn inv-btn-line btn-sm" id="attNextWeek" title="Next week">Next &rsaquo;</button>
+                    </div>
+                </div>
+                <div class="panel-body p-3 p-md-4">
+                    <div class="row g-4 align-items-start">
+                        <!-- Left: Mon–Fri All-Employees Weekly Table -->
+                        <div class="col-12 col-xl-8">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <strong class="att-range-label" id="attWeekLabel"></strong>
+                                <span class="inv-hint m-0">Click any employee or day cell to inspect exact sessions.</span>
+                            </div>
+                            <div class="emp-hist-wrap table-responsive">
+                                <table class="emp-hist att-matrix">
+                                    <thead>
+                                        <tr id="attMatrixHead">
+                                            <th scope="col" class="text-start">Employee</th>
+                                            <th scope="col">Mon</th>
+                                            <th scope="col">Tue</th>
+                                            <th scope="col">Wed</th>
+                                            <th scope="col">Thu</th>
+                                            <th scope="col">Fri</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="attMatrixRows"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Right: Tinted Activity Calendar -->
+                        <div class="col-12 col-xl-4">
+                            <div class="att-cal-card">
+                                <div class="att-cal-head">
+                                    <button type="button" class="att-cal-nav" id="attCalPrev" aria-label="Previous month">&lsaquo;</button>
+                                    <strong id="attCalMonth"></strong>
+                                    <button type="button" class="att-cal-nav" id="attCalNext" aria-label="Next month">&rsaquo;</button>
+                                </div>
+                                <div class="att-cal-weekdays" aria-hidden="true">
+                                    <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                                </div>
+                                <div class="att-cal-grid" id="attCalGrid"></div>
+                                <div class="att-cal-popover" id="attCalPopover" hidden aria-live="polite"></div>
+                                <div class="att-cal-legend">
+                                    <span><i class="att-dot has-session"></i> Recorded</span>
+                                    <span><i class="att-dot has-active"></i> Active</span>
+                                    <span><i class="att-dot is-selected"></i> Selected</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </div>
 
         <!-- Transaction Content -->
@@ -708,21 +767,49 @@
             <!-- Login and logout history -->
             <section class="panel pf-hist">
                 <div class="panel-head d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <h2 class="m-0 fs-6">Login &amp; Logout History</h2>
+                    <div class="d-flex align-items-center gap-2">
+                        <h2 class="m-0 fs-6">Login &amp; Logout History</h2>
+                        <span class="pf-live-pill" id="pfLiveBadge" hidden>
+                            <span class="pf-live-dot" aria-hidden="true"></span>Shift Live: <strong id="pfLiveTimer">00:00:00</strong>
+                        </span>
+                    </div>
                     <button type="button" class="pf-download" id="pfDownload" title="Save as CSV">Download Session
                         History</button>
                 </div>
                 <div class="panel-body">
+                    <!-- Filter bar -->
+                    <div class="row g-2 mb-3 align-items-center">
+                        <div class="col-6 col-sm-4 col-md-3">
+                            <label class="visually-hidden" for="pfDateFilter">Filter by date</label>
+                            <input type="date" class="field-input pf-filter-input" id="pfDateFilter">
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3">
+                            <label class="visually-hidden" for="pfStatusFilter">Filter by status</label>
+                            <select class="field-input pf-filter-input" id="pfStatusFilter">
+                                <option value="ALL">All statuses</option>
+                                <option value="ACTIVE">Active</option>
+                                <option value="ON TIME">On Time</option>
+                                <option value="EARLY">Early</option>
+                                <option value="LATE">Late</option>
+                                <option value="O.T.">Overtime (O.T.)</option>
+                                <option value="AUTO-CLOSED">Auto-closed</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-4 col-md-auto">
+                            <button type="button" class="btn inv-btn-line btn-sm" id="pfFilterReset" hidden>Clear filters</button>
+                        </div>
+                    </div>
+
                     <div class="emp-hist-wrap table-responsive">
                         <table class="emp-hist">
                             <thead>
                                 <tr>
                                     <th scope="col">Date</th>
                                     <th scope="col">Login time</th>
-                                    <th scope="col">Status</th>
+                                    <th scope="col">Arrival</th>
                                     <th scope="col">Logout time</th>
                                     <th scope="col">Duration</th>
-                                    <th scope="col">Status</th>
+                                    <th scope="col">Departure</th>
                                 </tr>
                             </thead>
                             <tbody id="pfRows"></tbody>
@@ -992,10 +1079,10 @@
                                 <tr>
                                     <th scope="col">Date</th>
                                     <th scope="col">Login time</th>
-                                    <th scope="col">Status</th>
+                                    <th scope="col">Arrival</th>
                                     <th scope="col">Logout time</th>
                                     <th scope="col">Duration</th>
-                                    <th scope="col">Status</th>
+                                    <th scope="col">Departure</th>
                                 </tr>
                             </thead>
                             <tbody id="empHistRows"></tbody>

@@ -105,24 +105,62 @@ if ($method === 'GET') {
     // Login / logout history
     if (isset($_GET['sessions'])) {
         $id = strtoupper(trim($_GET['sessions']));
-        if ($user['role'] !== 'Admin' && $id !== $user['employee_id']) {
+        if ($id === 'ALL' && $user['role'] !== 'Admin') {
+            sendJson(["success" => false, "message" => "Only admins can see all history."], 403);
+        }
+        if ($id !== 'ALL' && $user['role'] !== 'Admin' && $id !== $user['employee_id']) {
             sendJson(["success" => false, "message" => "You can only see your own history."], 403);
         }
-        $stmt = $pdo->prepare("SELECT login_at, logout_at FROM employee_sessions WHERE employee_id = :id ORDER BY login_at DESC LIMIT 200");
-        $stmt->execute([':id' => $id]);
-        $list = [];
-        foreach ($stmt->fetchAll() as $row) {
-            $login = strtotime($row['login_at']);
-            $item = ['login_at' => $row['login_at'], 'logout_at' => $row['logout_at'], 'login_status' => loginStatus($login),
-                     'logout_status' => null, 'seconds' => time() - $login];
-            if ($row['logout_at'] !== null) {
-                $logout = strtotime($row['logout_at']);
-                $item['logout_status'] = logoutStatus($logout);
-                $item['seconds'] = $logout - $login;
-            }
-            $list[] = $item;
-        }
-        sendJson(["success" => true, "data" => $list]);
+        $employeeId = ($id === 'ALL') ? null : $id;
+        $stmt = $pdo->prepare(
+            "WITH daily_bounds AS (
+                SELECT
+                    session_id,
+                    employee_id,
+                    login_at,
+                    logout_at,
+                    (login_at AT TIME ZONE 'Asia/Manila')::date AS work_date,
+                    FIRST_VALUE(login_at) OVER (
+                        PARTITION BY employee_id, (login_at AT TIME ZONE 'Asia/Manila')::date
+                        ORDER BY login_at ASC
+                    ) AS first_login_at,
+                    LAST_VALUE(logout_at) OVER (
+                        PARTITION BY employee_id, (login_at AT TIME ZONE 'Asia/Manila')::date
+                        ORDER BY login_at ASC
+                        ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+                    ) AS last_logout_at,
+                    BOOL_OR(logout_at IS NULL) OVER (
+                        PARTITION BY employee_id, (login_at AT TIME ZONE 'Asia/Manila')::date
+                    ) AS has_active_session
+                FROM employee_sessions
+                WHERE ($1::varchar IS NULL OR employee_id = $1)
+            )
+            SELECT
+                session_id,
+                employee_id,
+                to_char(login_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS login_at,
+                to_char(logout_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS logout_at,
+                work_date::text AS work_date,
+                CASE
+                    WHEN login_at <> first_login_at THEN 'SHIFT CONT.'
+                    WHEN (first_login_at AT TIME ZONE 'Asia/Manila')::time < TIME '07:50:00' THEN 'EARLY'
+                    WHEN (first_login_at AT TIME ZONE 'Asia/Manila')::time <= TIME '08:05:00' THEN 'ON TIME'
+                    ELSE 'LATE'
+                END AS login_status,
+                CASE
+                    WHEN logout_at IS NULL THEN NULL
+                    WHEN EXTRACT(EPOCH FROM (logout_at - login_at)) < 1 THEN 'AUTO-CLOSED'
+                    WHEN has_active_session OR logout_at <> last_logout_at THEN 'MID-SHIFT'
+                    WHEN (last_logout_at AT TIME ZONE 'Asia/Manila')::time < TIME '17:00:00' THEN 'EARLY OUT'
+                    WHEN (last_logout_at AT TIME ZONE 'Asia/Manila')::time > TIME '17:30:00' THEN 'O.T.'
+                    ELSE 'ON TIME'
+                END AS logout_status,
+                GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(logout_at, NOW()) - login_at)))::integer AS seconds
+            FROM daily_bounds
+            ORDER BY login_at DESC"
+        );
+        $stmt->execute([$employeeId]);
+        sendJson(["success" => true, "data" => $stmt->fetchAll(), "server_now" => gmdate('Y-m-d\TH:i:s\Z')]);
     }
 
     // Employee list (admin only)

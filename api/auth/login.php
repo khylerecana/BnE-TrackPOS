@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     }
 
     unset($employee['password_hash']);
-    sendJson(["success" => true, "user" => $employee]);
+    sendJson(["success" => true, "user" => $employee, "server_now" => gmdate('Y-m-d\TH:i:s\Z')]);
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -93,4 +93,4 @@ $_SESSION['session_id'] = $sessionId;
 // Send the user's details back (never the password)
 unset($employee['password_hash']);
 $employee['session_id'] = (int)$sessionId;
-sendJson(["success" => true, "user" => $employee]);
+sendJson(["success" => true, "user" => $employee, "server_now" => gmdate('Y-m-d\TH:i:s\Z')]);
