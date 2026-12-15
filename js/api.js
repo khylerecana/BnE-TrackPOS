@@ -40,6 +40,7 @@ async function request(path, method, body) {
         }
         const error = new Error(data.message || 'Request failed (' + response.status + ')');
         error.status = response.status;
+        error.code = data.code || ''; //error code from backend - optionap
         throw error;
     }
     return data;
@@ -123,5 +124,73 @@ const api = {
     // Audit
     getAudits: function (module, search) {
         return request('audit/index.php?module=' + encodeURIComponent(module) + '&q=' + encodeURIComponent(search), 'GET');
+    },
+
+    // Backup (admin only). Downloads a pg_dump custom-format file.
+    downloadBackup: async function () {
+        let response;
+        try {
+            response = await fetch(API_BASE + '/backup/download.php', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: '{}'
+            });
+        } catch (error) {
+            throw new Error('Cannot reach the server. Check your connection.');
+        }
+
+        // Errors come back as JSON; a good backup comes back as a file
+        const type = response.headers.get('Content-Type') || '';
+        if (!response.ok || type.indexOf('application/json') !== -1) {
+            let message = 'Backup failed (' + response.status + ').';
+            try {
+                const data = await response.json();
+                if (data.message) { message = data.message; }
+            } catch (error) { /* keep the default message */ }
+            if (response.status === 401 && onSessionEnded) { onSessionEnded(); }
+            throw new Error(message);
+        }
+
+        const blob = await response.blob();
+        const now = new Date();
+        const pad = function (n) { return String(n).padStart(2, '0'); };
+        const stamp = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) +
+                      '_' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'bne_backup_' + stamp + '.dump';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        return true;
     }
 };
+
+
+// "Download backup" button (Audit page). Listens on the whole page,
+// so it works even if the button is created or shown later.
+document.addEventListener('click', async function (event) {
+    const button = event.target.closest('#backupBtn');
+    if (!button || button.disabled) {
+        return;
+    }
+    const say = function (text, kind) {
+        if (typeof toast === 'function') { toast(text, kind); } else { alert(text); }
+    };
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Creating backup…';
+    say('Creating the backup. Please wait, this can take a minute.', 'info');
+    try {
+        await api.downloadBackup();
+        say('Backup downloaded.');
+    } catch (error) {
+        say(error.message, true);
+    } finally {
+        button.disabled = false;
+        button.textContent = label;
+    }
+});

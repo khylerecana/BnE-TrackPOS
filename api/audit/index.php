@@ -15,8 +15,7 @@ $sql = "SELECT a.audit_id, a.created_at, a.action_type, a.module_name, a.details
         WHERE 1 = 1";
 $params = [];
 
-if ($module === 'Inventory' || $module === 'Employee' || $module === 'Transaction') {
-    $sql = $sql . " AND a.module_name = :module";
+if ($module === 'Inventory' || $module === 'Employee' || $module === 'Transaction' || $module === 'Backup') {    $sql = $sql . " AND a.module_name = :module"; // only allow these modules to be filtered
     $params[':module'] = $module;
 }
 if ($search !== '') {

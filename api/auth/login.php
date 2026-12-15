@@ -35,7 +35,7 @@ if (($input['role'] ?? '') === 'Admin') {
 }
 
 // Saves a failed login in the audit log (the typed password is never saved), then stops.
-function loginFail($pdo, $tab, $id, $employee, $message, $code) {
+function loginFail($pdo, $tab, $id, $employee, $message, $code, $errorCode = null) {
     $details = "Failed " . strtolower($tab) . " login for " . $id . ": " . $message;
     $who = null;
     if ($employee) {
@@ -44,7 +44,11 @@ function loginFail($pdo, $tab, $id, $employee, $message, $code) {
     $sql = "CALL sp_write_audit('Login', 'Employee', :details, '', 'Access denied', 'Failed', :who)";
     $pdo->prepare($sql)->execute([':details' => $details, ':who' => $who]);
     sleep(1); // a short pause makes password guessing slower
-    sendJson(["success" => false, "message" => $message], $code);
+    $response = ["success" => false, "message" => $message];
+    if ($errorCode !== null) {
+        $response["code"] = $errorCode;
+    }
+    sendJson($response, $code);
 }
 
 if ($id === '') {
@@ -61,7 +65,7 @@ $employee = $stmt->fetch();
 
 // One message for "ID not found" and "wrong password", so nobody can find out which IDs exist
 if (!$employee || !password_verify($password, $employee['password_hash'])) {
-    loginFail($pdo, $tab, $id, $employee, 'Wrong ID or password.', 401);
+    loginFail($pdo, $tab, $id, $employee, 'Wrong ID or password.', 401, 'INVALID_CREDENTIALS');
 }
 if ($employee['role'] !== $tab) {
     if ($employee['role'] === 'Admin') {

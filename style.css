@@ -1461,11 +1461,26 @@ body.session-checking .screen {
 
 /* Stat cards */
 .inv-stat {
+    width: 100%;
     height: 100%;
     padding: 14px 16px;
     background: #fff;
     border: 1px solid var(--line);
     border-radius: 6px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.inv-stat[aria-pressed="true"] {
+    border-color: var(--orange);
+    box-shadow: 0 0 0 2px rgba(213, 118, 0, 0.18);
+}
+
+.inv-stat:focus-visible {
+    outline: 3px solid rgba(213, 118, 0, 0.45);
+    outline-offset: 2px;
 }
 
 .inv-stat p {
@@ -1673,6 +1688,59 @@ body.session-checking .screen {
     margin: 0;
 }
 
+// Login error modal
+.login-error-modal .modal-content {
+    position: relative;
+    background: #fff;
+    box-shadow: 0 16px 40px rgba(54, 25, 41, 0.2);
+}
+
+.login-error-modal .modal-body {
+    padding: 32px 28px 20px;
+}
+
+.login-error-icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 16px;
+    border-radius: 50%;
+    background: #F8E0BC;
+    color: var(--orange);
+    font-size: 1.45rem;
+}
+
+.login-error-modal .inv-title {
+    max-width: 440px;
+    padding-right: 24px;
+    font-size: 1.55rem;
+}
+
+.login-error-message {
+    margin: 12px 0 0;
+    color: #6B5262;
+    line-height: 1.6;
+}
+
+.login-error-modal .modal-footer {
+    padding: 0 28px 24px;
+}
+
+.login-error-modal button:focus-visible {
+    outline: 3px solid rgba(213, 118, 0, 0.55);
+    outline-offset: 2px;
+}
+
+@media (max-width: 575.98px) {
+    .login-error-modal .modal-body {
+        padding: 28px 22px 18px;
+    }
+
+    .login-error-modal .modal-footer {
+        padding: 0 22px 22px;
+    }
+}
 
 .inv-close {
     position: absolute;

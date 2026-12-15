@@ -303,7 +303,7 @@ BEGIN
             NEW.attendance_label := 'O.T.';
         ELSIF login_time < TIME '08:00:00' THEN
             NEW.attendance_label := 'Early';
-        ELSIF login_time <= TIME '08:15:00' THEN
+        ELSIF login_time <= TIME '08:00:00' THEN
             NEW.attendance_label := 'On time';
         ELSE
             NEW.attendance_label := 'Late';
@@ -311,7 +311,7 @@ BEGIN
     ELSE
         IF login_time < TIME '08:00:00' THEN
             NEW.attendance_label := 'Early';
-        ELSIF login_time <= TIME '08:15:00' THEN
+        ELSIF login_time <= TIME '08:00:00' THEN
             NEW.attendance_label := 'On time';
         ELSE
             NEW.attendance_label := 'Late';

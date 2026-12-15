@@ -129,14 +129,18 @@
             <nav class="nav-list">
                 <a class="nav-item active" href="#" data-view="dashboard" data-nav-index="1" aria-current="page"><i
                         class="bi bi-grid-1x2-fill"></i>Dashboard</a>
-                <a class="nav-item" href="#" data-view="pos" data-nav-index="2" data-shortcut="new-sale"><i class="bi bi-cart-fill"></i>POS</a>
-                <a class="nav-item" href="#" data-view="inventory" data-nav-index="3"><i class="bi bi-box-seam-fill"></i>Inventory</a>
-                <a class="nav-item" href="#" data-view="transaction" data-nav-index="4"><i class="bi bi-receipt"></i>Transaction</a>
+                <a class="nav-item" href="#" data-view="pos" data-nav-index="2" data-shortcut="new-sale"><i
+                        class="bi bi-cart-fill"></i>POS</a>
+                <a class="nav-item" href="#" data-view="inventory" data-nav-index="3"><i
+                        class="bi bi-box-seam-fill"></i>Inventory</a>
+                <a class="nav-item" href="#" data-view="transaction" data-nav-index="4"><i
+                        class="bi bi-receipt"></i>Transaction</a>
                 <a class="nav-item" href="#" data-view="employee" data-access="admin" data-nav-index="5"><i
                         class="bi bi-person-vcard-fill"></i>Employee</a>
                 <a class="nav-item" href="#" data-view="audit" data-access="admin" data-nav-index="6"><i
                         class="bi bi-clipboard-check-fill"></i>Audit</a>
-                <a class="nav-item" href="#" data-view="help" data-nav-index="7"><i class="bi bi-question-circle-fill"></i>Help</a>
+                <a class="nav-item" href="#" data-view="help" data-nav-index="7"><i
+                        class="bi bi-question-circle-fill"></i>Help</a>
             </nav>
 
             <div class="user">
@@ -299,8 +303,9 @@
                 <div class="pos-searchbar sticky-top">
                     <label class="pos-search">
                         <i class="bi bi-search" aria-hidden="true"></i>
-                        <input type="search" id="posSearch" data-shortcut="search" placeholder="Search product or scan ID..."
-                            aria-label="Search product or scan ID" autocomplete="off">
+                        <input type="search" id="posSearch" data-shortcut="search"
+                            placeholder="Search product or scan ID..." aria-label="Search product or scan ID"
+                            autocomplete="off">
                     </label>
                 </div>
 
@@ -362,14 +367,15 @@
                 <p class="login-msg" id="posMsg" aria-live="polite"></p>
 
                 <div class="row g-2 pos-actions">
-                    <div class="col-4"><button type="button" class="btn w-100 inv-btn-line pos-void"
-                            id="posVoid" title="Clear this order">Void</button></div>
-                    <div class="col-4"><button type="button" class="btn w-100 inv-btn-line pos-hold"
-                            id="posHold" data-shortcut="hold-order" title="Save order for later">Hold</button></div>
-                    <div class="col-4"><button type="button" class="btn w-100 inv-btn-line"
-                            id="posRecall" title="Open held orders">Recall</button></div>
+                    <div class="col-4"><button type="button" class="btn w-100 inv-btn-line pos-void" id="posVoid"
+                            title="Clear this order">Void</button></div>
+                    <div class="col-4"><button type="button" class="btn w-100 inv-btn-line pos-hold" id="posHold"
+                            data-shortcut="hold-order" title="Save order for later">Hold</button></div>
+                    <div class="col-4"><button type="button" class="btn w-100 inv-btn-line" id="posRecall"
+                            title="Open held orders">Recall</button></div>
                 </div>
-                <button type="button" class="btn pos-main w-100" id="posFinalize" data-shortcut="checkout" title="Review and pay">Finalize Sale</button>
+                <button type="button" class="btn pos-main w-100" id="posFinalize" data-shortcut="checkout"
+                    title="Review and pay">Finalize Sale</button>
             </aside>
         </div>
 
@@ -417,8 +423,7 @@
             <!-- Search (full width) -->
             <label class="visually-hidden" for="empSearch">Search an employee</label>
             <input type="search" class="field-input emp-search" id="empSearch" data-shortcut="search"
-                placeholder="Search an employee"
-                autocomplete="off">
+                placeholder="Search an employee" autocomplete="off">
 
             <!-- Employee list (rows are rendered from the "employees" array in the script) -->
             <div class="emp-wrap table-responsive">
@@ -491,10 +496,14 @@
 
         <!-- Audit Content -->
         <div class="dash-main" id="viewAudit" hidden>
-            <div class="page-head">
-                <h1 class="page-title">Audit</h1>
-                <p class="inv-sync au-sub">A record of every change made in Inventory, Employee and Transaction,
-                    whether it worked or failed, newest first.</p>
+            <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <h1 class="page-title">Audit</h1>
+                    <p class="inv-sync au-sub">A record of every change made in Inventory, Employee, Transaction
+                        and Backup, whether it worked or failed, newest first.</p>
+                </div>
+                <button type="button" class="btn btn-bne btn-bne-orange" id="backupBtn"
+                    title="Download a full copy of the database">Download backup</button>
             </div>
 
             <!-- Search + module filter -->
@@ -510,6 +519,8 @@
                         <button type="button" data-cat="Inventory" aria-pressed="false">Inventory</button>
                         <button type="button" data-cat="Employee" aria-pressed="false">Employee</button>
                         <button type="button" data-cat="Transaction" aria-pressed="false">Transaction</button>
+                        <button type="button" data-cat="Backup" aria-pressed="false">Backup</button>
+                        <!--backup button-->
                     </div>
                 </div>
             </div>
@@ -545,8 +556,8 @@
                 <div class="help-tabs" role="tablist" aria-label="Help topics">
                     <button type="button" class="help-tab active" role="tab" aria-selected="true"
                         aria-controls="help-faqs" data-help-tab="faqs">Self-Service FAQs</button>
-                    <button type="button" class="help-tab" role="tab" aria-selected="false"
-                        aria-controls="help-guides" data-help-tab="guides">How-To Guides</button>
+                    <button type="button" class="help-tab" role="tab" aria-selected="false" aria-controls="help-guides"
+                        data-help-tab="guides">How-To Guides</button>
                     <button type="button" class="help-tab" role="tab" aria-selected="false"
                         aria-controls="help-troubleshooting" data-help-tab="troubleshooting">Troubleshooting</button>
                     <button type="button" class="help-tab" role="tab" aria-selected="false"
@@ -648,7 +659,8 @@
             <section class="panel pf-hist">
                 <div class="panel-head d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h2 class="m-0 fs-6">Login &amp; Logout History</h2>
-                    <button type="button" class="pf-download" id="pfDownload" title="Save as CSV">Download Session History</button>
+                    <button type="button" class="pf-download" id="pfDownload" title="Save as CSV">Download Session
+                        History</button>
                 </div>
                 <div class="panel-body">
                     <div class="emp-hist-wrap table-responsive">
@@ -719,10 +731,12 @@
                     </form>
                 </div>
                 <div class="modal-footer inv-foot" data-access="admin">
-                    <button type="button" class="btn inv-btn-line" id="invEditBtn" title="Edit this item">Edit item</button>
-                    <button type="button" class="btn btn-bne btn-bne-orange" id="invAuditBtn" title="Add new stock">Start audit</button>
-                    <button type="button" class="btn inv-btn-del" id="invDelBtn" title="Delete this product"><i class="bi bi-trash"
-                            aria-hidden="true"></i> Delete product</button>
+                    <button type="button" class="btn inv-btn-line" id="invEditBtn" title="Edit this item">Edit
+                        item</button>
+                    <button type="button" class="btn btn-bne btn-bne-orange" id="invAuditBtn"
+                        title="Add new stock">Start audit</button>
+                    <button type="button" class="btn inv-btn-del" id="invDelBtn" title="Delete this product"><i
+                            class="bi bi-trash" aria-hidden="true"></i> Delete product</button>
                 </div>
             </div>
         </div>
@@ -736,7 +750,8 @@
                     <h2 class="inv-title mb-3" id="invFormTitle">Add item</h2>
 
                     <div class="d-flex align-items-center gap-3">
-                        <label class="inv-drop" id="invPreview" for="invFile" title="Click to upload a photo"><i class="bi bi-upload"></i></label>
+                        <label class="inv-drop" id="invPreview" for="invFile" title="Click to upload a photo"><i
+                                class="bi bi-upload"></i></label>
                         <div>
                             <label class="btn inv-btn-line" for="invFile">Upload photo</label>
                             <input type="file" class="visually-hidden" id="invFile" accept="image/png, image/jpeg">
@@ -800,7 +815,8 @@
                 </div>
                 <div class="modal-footer flex-nowrap">
                     <button type="button" class="btn inv-btn-line w-25" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-bne btn-bne-orange w-75" data-shortcut="save">Save item</button>
+                    <button type="submit" class="btn btn-bne btn-bne-orange w-75" data-shortcut="save">Save
+                        item</button>
                 </div>
             </form>
         </div>
@@ -808,7 +824,8 @@
 
     <!-- Inventory: Delete Product Pop Up -->
     <!-- Item Added Pop Up -->
-    <div class="modal fade inv-modal" id="invAddedModal" tabindex="-1" aria-labelledby="invAddedTitle" aria-hidden="true">
+    <div class="modal fade inv-modal" id="invAddedModal" tabindex="-1" aria-labelledby="invAddedTitle"
+        aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-body text-center">
@@ -853,7 +870,8 @@
 
                     <!-- Photo upload with preview -->
                     <div class="d-flex align-items-center gap-3 mb-1">
-                        <label class="inv-drop emp-drop" id="empPreview" for="empFile" title="Click to upload a photo"><i class="bi bi-upload"></i></label>
+                        <label class="inv-drop emp-drop" id="empPreview" for="empFile"
+                            title="Click to upload a photo"><i class="bi bi-upload"></i></label>
                         <div>
                             <label class="btn inv-btn-line" for="empFile">Upload photo</label>
                             <input type="file" class="visually-hidden" id="empFile" accept="image/png, image/jpeg">
@@ -936,7 +954,8 @@
                 </div>
                 <div class="modal-footer flex-nowrap">
                     <button type="button" class="btn inv-btn-line w-25" data-bs-dismiss="modal">Close</button>
-                    <button type="button" class="btn btn-bne btn-bne-orange w-75" id="empDownload" title="Save as CSV">Download session
+                    <button type="button" class="btn btn-bne btn-bne-orange w-75" id="empDownload"
+                        title="Save as CSV">Download session
                         history</button>
                 </div>
             </div>
@@ -1013,7 +1032,8 @@
                     <div class="row row-cols-2 g-2 mb-3" id="txdFacts"></div>
 
                     <!-- Click to open the receipt of this sale -->
-                    <button type="button" class="btn inv-btn-line w-100 mb-3" id="txdReceiptBtn" title="Open the receipt">
+                    <button type="button" class="btn inv-btn-line w-100 mb-3" id="txdReceiptBtn"
+                        title="Open the receipt">
                         <i class="bi bi-receipt" aria-hidden="true"></i> <span id="txdReceiptLabel"></span>
                     </button>
 
@@ -1044,7 +1064,8 @@
                                     disabled>Confirm</button>
                             </div>
                         </div>
-                        <button type="button" class="btn emp-btn-del w-100 mt-2" id="txReturnBtn" title="Return this item">Return item</button>
+                        <button type="button" class="btn emp-btn-del w-100 mt-2" id="txReturnBtn"
+                            title="Return this item">Return item</button>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -1262,7 +1283,8 @@
                 </div>
                 <div class="modal-footer flex-nowrap">
                     <button type="button" class="btn inv-btn-line w-25" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-bne btn-bne-orange w-75" data-shortcut="save">Save clearance price</button>
+                    <button type="submit" class="btn btn-bne btn-bne-orange w-75" data-shortcut="save">Save clearance
+                        price</button>
                 </div>
             </form>
         </div>
@@ -1286,6 +1308,53 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-bne btn-bne-orange w-100" id="wlStart"
                         data-bs-dismiss="modal">Start my shift</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Database connection failure -->
+    <div class="modal fade inv-modal login-error-modal" id="databaseConnectionModal" tabindex="-1"
+        aria-labelledby="databaseConnectionTitle" aria-describedby="databaseConnectionMessage" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <button type="button" class="inv-close" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+                    <span class="login-error-icon" aria-hidden="true"><i class="bi bi-database-exclamation"></i></span>
+                    <h2 class="inv-title" id="databaseConnectionTitle">We couldn’t sign you in</h2>
+                    <p class="login-error-message" id="databaseConnectionMessage">
+                        The app temporarily lost its connection. Your account details are safe. Please try again, or
+                        choose
+                        Cancel to go back. If it keeps happening, ask the admin for help.
+                    </p>
+                </div>
+                <div class="modal-footer flex-nowrap">
+                    <button type="button" class="btn inv-btn-line w-50" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-bne btn-bne-orange w-50" id="databaseConnectionRetry">Try
+                        Again</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Incorrect or unknown login details -->
+    <div class="modal fade inv-modal login-error-modal" id="credentialErrorModal" tabindex="-1"
+        aria-labelledby="credentialErrorTitle" aria-describedby="credentialErrorMessage" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <button type="button" class="inv-close" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+                    <span class="login-error-icon" aria-hidden="true"><i class="bi bi-person-exclamation"></i></span>
+                    <h2 class="inv-title" id="credentialErrorTitle">We couldn’t sign you in</h2>
+                    <p class="login-error-message" id="credentialErrorMessage">
+                        No changes were made to your account. Your Employee ID or password may be incorrect, or the
+                        account may not exist. Check your details and try again. If you need help, ask the admin.
+                    </p>
+                </div>
+                <div class="modal-footer flex-nowrap">
+                    <button type="button" class="btn inv-btn-line w-50" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-bne btn-bne-orange w-50" id="credentialErrorReview">Review
+                        Details</button>
                 </div>
             </div>
         </div>

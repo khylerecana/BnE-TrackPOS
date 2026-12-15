@@ -47,7 +47,9 @@ function getDB() {
     $dbPass = getenv('DB_PASS');
     if ($dbPass === false || $dbPass === '') {
         error_log('[BnE] DB connection failed: DB_PASS is not configured');
-        sendJson(["success" => false, "message" => "Database password is not configured."], 500);
+       //deployment error mess not user error
+        sendJson(["success" => false, "code" => "DATABASE_UNAVAILABLE", 
+                  "message" => "Database password is not configured."], 500);
     }
 
     $dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s;sslmode=%s',
@@ -66,7 +68,9 @@ function getDB() {
         return $pdo;
     } catch (PDOException $e) {
         error_log('[BnE] DB connect failed: ' . $e->getMessage());
-        sendJson(["success" => false, "message" => "Database connection failed."], 500);
+        // deployment error mess not user error
+        sendJson(["success" => false, "code" => "DATABASE_UNAVAILABLE",
+                  "message" => "Database connection failed."], 500);
     }
 }
 

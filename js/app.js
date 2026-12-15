@@ -365,6 +365,41 @@ $all('.login-link').forEach(function (link) {
 });
 
 // Sends the ID and password to the server
+let databaseRetryHandler = null;
+let databaseRetryRequested = false;
+const databaseConnectionModal = $id('databaseConnectionModal');
+
+databaseConnectionModal.addEventListener('hidden.bs.modal', function () {
+    const retry = databaseRetryRequested ? databaseRetryHandler : null;
+    databaseRetryHandler = null;
+    databaseRetryRequested = false;
+    if (retry) {
+        retry();
+    }
+});
+
+$id('databaseConnectionRetry').addEventListener('click', function () {
+    databaseRetryRequested = true;
+    modal('databaseConnectionModal').hide();
+});
+
+let credentialErrorFocus = null;
+$id('credentialErrorModal').addEventListener('hidden.bs.modal', function () {
+    if (credentialErrorFocus) {
+        credentialErrorFocus.focus();
+        credentialErrorFocus = null;
+    }
+});
+$id('credentialErrorReview').addEventListener('click', function () {
+    modal('credentialErrorModal').hide();
+});
+
+function showDatabaseConnectionDialog(retry) {
+    databaseRetryHandler = retry;
+    databaseRetryRequested = false;
+    modal('databaseConnectionModal').show();
+}
+
 async function tryLogin(role, idBox, passBox, message) {
     const id = idBox.value.trim();
     const password = passBox.value;
@@ -381,6 +416,17 @@ async function tryLogin(role, idBox, passBox, message) {
         say(message, role === 'Admin' ? 'Logged in.' : 'Shift started.', false);
         await startApp(answer.user);
     } catch (error) {
+        if (error.code === 'DATABASE_UNAVAILABLE') {
+            showDatabaseConnectionDialog(function () {
+                tryLogin(role, idBox, passBox, message);
+            });
+            return;
+        }
+        if (error.code === 'INVALID_CREDENTIALS') {
+            credentialErrorFocus = idBox;
+            modal('credentialErrorModal').show();
+            return;
+        }
         say(message, error.message, true);
     }
 }
@@ -1088,6 +1134,7 @@ $id('alertMenu').addEventListener('click', async function (event) {
    ============================================================ */
 
 let invFilter = 'All';
+let invStockFilter = 'All';
 let current = null;       // the item open in the details pop-up
 let editing = null;       // the item being edited (null = adding a new one)
 let newPhoto = '';        // the photo chosen in the form
@@ -1120,10 +1167,16 @@ function renderInventory() {
             low++;
         }
     }
-    const stats = [['Total products', items.length, ''], ['Low stock', low, 'warn'], ['Out of stock', out, 'bad']];
+    const stats = [
+        ['Total products', items.length, '', 'All'],
+        ['Low stock', low, 'warn', 'Low stock'],
+        ['Out of stock', out, 'bad', 'Out of stock']
+    ];
     let html = '';
     for (let i = 0; i < stats.length; i++) {
-        html = html + '<div class="col"><div class="inv-stat"><p>' + stats[i][0] + '</p><strong class="' + stats[i][2] + '">' + stats[i][1] + '</strong></div></div>';
+        html = html + '<div class="col"><button type="button" class="inv-stat" data-stock-filter="' +
+            stats[i][3] + '" aria-pressed="' + (invStockFilter === stats[i][3]) + '">' +
+            '<p>' + stats[i][0] + '</p><strong class="' + stats[i][2] + '">' + stats[i][1] + '</strong></button></div>';
     }
     $id('invStats').innerHTML = html;
 
@@ -1135,6 +1188,12 @@ function renderInventory() {
     });
     for (let i = 0; i < sorted.length; i++) {
         const item = sorted[i];
+        if (invStockFilter === 'Low stock' && (item.stock === 0 || item.stock > LOW_STOCK)) {
+            continue;
+        }
+        if (invStockFilter === 'Out of stock' && item.stock !== 0) {
+            continue;
+        }
         // skip items that do not match the search box (name, model, equipment ID, tier ID)
         const words = (item.name + ' ' + item.model + ' ' + item.eqm + ' ' + (item.tierId || '')).toLowerCase();
         if (search !== '' && words.indexOf(search) === -1) {
@@ -1146,13 +1205,25 @@ function renderInventory() {
             '<p class="inv-sku">' + item.eqm + ' | ' + item.tierId + '</p><p class="inv-hint inv-model">Model #: ' + esc(item.model) + '</p>' +
             priceView(item, invFilter, 'inv-price') + '<p class="inv-hint">Stock: ' + item.stock + ' pcs</p>' +
             (item.wsMin ? '<p class="inv-hint">Wholesale ' + peso(item.wsPrice) + ' each from ' + item.wsMin + ' pcs</p>' : '') +
-            '<button type="button" class="btn inv-btn-line w-100" data-id="' + item.item_id + '">View details</button></div></article></div>';
+            '<button type="button" class="btn inv-btn-line w-100" data-id="' + item.item_id + '"' +
+            (invStockFilter !== 'All' && isAdmin() ? ' data-edit-item="true">Edit item' : '>View details') +
+            '</button></div></article></div>';
     }
     if (html === '') {
         html = '<p class="col-12">No items found.</p>';
     }
     $id('invGrid').innerHTML = html;
 }
+
+$id('invStats').addEventListener('click', function (event) {
+    const stat = event.target.closest('[data-stock-filter]');
+    if (!stat) {
+        return;
+    }
+    invStockFilter = stat.dataset.stockFilter;
+    $id('invSearch').value = '';
+    renderInventory();
+});
 
 // Price display pills (All / Retail / Wholesale)
 $id('invPills').addEventListener('click', function (event) {
@@ -1165,7 +1236,7 @@ $id('invPills').addEventListener('click', function (event) {
     renderInventory();
 });
 
- $id('invSearch').addEventListener('input', renderInventory); // re-filter as the user types
+$id('invSearch').addEventListener('input', renderInventory); // re-filter as the user types
 
 // "Synced N seconds ago" and a quiet refresh every 30 seconds
 setInterval(function () {
@@ -1256,6 +1327,15 @@ async function viewProduct(itemId) {
 $id('invGrid').addEventListener('click', function (event) {
     const button = event.target.closest('[data-id]');
     if (button) {
+        if (button.dataset.editItem === 'true' && isAdmin()) {
+            const item = findItem(Number(button.dataset.id));
+            if (!item) {
+                toast('That product is no longer in the inventory.', true);
+                return;
+            }
+            openItemForm(item);
+            return;
+        }
         openDetails(Number(button.dataset.id));
     }
 });
@@ -2367,7 +2447,7 @@ $id('txDecConfirm').addEventListener('click', async function () {
         await loadReport();
         txCurrent = findTransaction(id);
         // the transaction may have been removed from the list if it was restocked and the filter is not "All"
-            if (!txCurrent) {
+        if (!txCurrent) {
             swapModal('txDecision', function () { });
             return;
         }
@@ -2900,11 +2980,19 @@ const receiptToken = new URLSearchParams(location.search).get('token');
 if (receiptToken) {
     showCustomerReceipt(receiptToken);   // a customer scanned the QR code
 } else {
-    api.checkSession().then(function (answer) {
-        return startApp(answer.user, true);
-    }).catch(function () {
-        // No valid PHP session: reveal the normal landing screen.
-        document.body.classList.remove('session-checking');
-        landing.classList.add('active');
-    });
+
+    // check if the user has a valid PHP session
+    function restoreSession() {
+        api.checkSession().then(function (answer) {
+            return startApp(answer.user, true);
+        }).catch(function (error) {
+            // No valid PHP session: reveal the normal landing screen.
+            document.body.classList.remove('session-checking');
+            landing.classList.add('active');
+            if (error.code === 'DATABASE_UNAVAILABLE') {
+                showDatabaseConnectionDialog(restoreSession);
+            }
+        });
+    }
+    restoreSession();
 }
