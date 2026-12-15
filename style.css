@@ -1630,6 +1630,15 @@ body.session-checking .screen {
     border-radius: 10px;
     overflow: hidden;
     font-size: 1.4rem;
+    cursor: pointer;
+    margin: 0;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+
+.inv-drop:hover {
+    border-color: var(--orange);
+    background: var(--soft);
+    color: var(--orange);
 }
 
 #invFile:focus-visible+.inv-hint {
@@ -3317,4 +3326,191 @@ td .tx-status.refused {
 .role-cashier [data-access="admin"],
 .role-admin [data-access="cashier"] {
     display: none !important;
+}
+
+
+/* ==== UI FIXES ==== */
+
+/* Inventory: a | between the retail and wholesale prices */
+#invGrid .price-view > span + span {
+    position: relative;
+}
+
+#invGrid .price-view > span + span::before {
+    content: "|";
+    position: absolute;
+    left: -9px;
+    bottom: 0;
+    color: #B9AAB2;
+    font-family: 'Inter', sans-serif;
+    font-size: 1.35rem;
+    font-weight: 300;
+    line-height: 1.5;
+}
+
+/* Inventory: "View details" turns plum on hover, orange while it is pressed */
+.inv-card .inv-btn-line {
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.inv-card .inv-btn-line:hover {
+    background: var(--plum);
+    border-color: var(--plum);
+    color: var(--cream);
+}
+
+.inv-card .inv-btn-line:focus {
+    box-shadow: none;
+}
+
+.inv-card .inv-btn-line:focus-visible {
+    box-shadow: 0 0 0 0.2rem rgba(213, 118, 0, 0.45);
+}
+
+.inv-card .inv-btn-line:active,
+.inv-card .inv-btn-line:hover:active {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: var(--plum);
+}
+
+/* Transaction: a row hidden by the price pills stays hidden */
+.tx-table tr[hidden] {
+    display: none;
+}
+
+/* POS: only the search box itself stays on top while the products scroll.
+   The strip around it is see-through, so the products show beside and behind it. */
+.pos-left {
+    padding-top: 0;
+}
+
+.pos-head {
+    padding-top: 28px;
+}
+
+.pos-searchbar.sticky-top {
+    margin: 0 0 12px;
+    padding: 10px 0;
+    background: none;
+    pointer-events: none;   /* clicks pass through the empty part of the strip */
+}
+
+.pos-searchbar .pos-search {
+    flex: none;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 0 0 auto;
+    pointer-events: auto;
+    box-shadow: 0 4px 14px rgba(54, 25, 41, 0.18);
+}
+
+@media (max-width: 991.98px) {
+    .pos-left {
+        padding-top: 0;
+    }
+
+    .pos-head {
+        padding-top: 16px;
+    }
+
+    .pos-searchbar .pos-search {
+        max-width: none;
+    }
+}
+
+/* Customer receipt page (opened from the QR code): same look as the View receipt pop up */
+body.cust-receipt {
+    background: var(--cream) !important;
+}
+
+body.cust-receipt > *:not(#receiptView) {
+    display: none !important;
+}
+
+#receiptView {
+    --ok: #1E6B3A;
+    --muted: #6B5262;
+    max-width: 460px;
+    padding: 24px 12px 32px;
+    color: var(--plum);
+}
+
+#receiptPaper {
+    padding: 24px;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(54, 25, 41, 0.08);
+}
+
+#receiptView h3 {
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-weight: 400;
+}
+
+#receiptView .btn {
+    min-height: 46px;
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+}
+
+#receiptView .dl-msg {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+
+/* ==== UPDATES: GCash logo, held order number, new stock, item added ==== */
+
+/* GCash logo inside the payment button (white chip keeps it readable when the button is selected) */
+.pos-seg button .pos-gcash-logo {
+    width: auto;
+    height: 20px;
+    max-width: 70px;
+    margin-right: 6px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    background: #fff;
+    object-fit: contain;
+    vertical-align: middle;
+}
+
+/* Order number in the Held orders list */
+.pos-held-no {
+    display: block;
+    font-family: 'Cal Sans', 'Inter', sans-serif;
+    font-weight: 400;
+    font-size: 1.05rem;
+}
+
+/* "80 + 50 = 130 pcs" under the New Stock box */
+.inv-new-total {
+    min-height: 20px;
+    margin: 6px 0 0;
+    color: var(--ok);
+    font-weight: 600;
+}
+
+#invAuditForm .field-input {
+    min-width: 0;
+}
+
+/* Item added pop up */
+.inv-added-icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin: 6px auto 12px;
+    border-radius: 50%;
+    background: #D6EADB;
+    color: var(--ok);
+    font-size: 1.8rem;
+}
+
+.inv-added-name {
+    margin: 6px 0 0;
+    color: var(--muted);
+    overflow-wrap: anywhere;
 }

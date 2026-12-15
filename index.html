@@ -147,7 +147,7 @@
                         <span class="user-meta"></span>
                     </span>
                 </button>
-                <button type="button" class="btn-logout" id="logoutBtn">LOG OUT</button>
+                <button type="button" class="btn-logout" id="logoutBtn" title="Log out">LOG OUT</button>
             </div>
         </aside>
 
@@ -170,7 +170,7 @@
                 <!-- Low stock alerts (bell). Click an alert to dismiss it. -->
                 <div class="dropdown alert-wrap">
                     <button type="button" class="alert-bell" data-bs-toggle="dropdown" aria-expanded="false"
-                        aria-label="Low stock alerts">
+                        aria-label="Low stock alerts" title="Low stock alerts">
                         <i class="bi bi-bell-fill" aria-hidden="true"></i>
                         <span class="alert-badge" id="alertBadge" hidden>0</span>
                     </button>
@@ -279,12 +279,16 @@
             <!-- LEFT: products -->
             <div class="pos-left">
                 <div class="pos-head">
-                    <button type="button" class="pos-back" id="posBack" aria-label="Back"><i
+                    <button type="button" class="pos-back" id="posBack" aria-label="Back" title="Go back"><i
                             class="bi bi-arrow-left"></i></button>
                     <div>
                         <h1>Point of Sale</h1>
                         <p id="posCashier"></p>
                     </div>
+                </div>
+
+                <!-- Only the search bar stays on top while the products scroll -->
+                <div class="pos-searchbar sticky-top">
                     <label class="pos-search">
                         <i class="bi bi-search" aria-hidden="true"></i>
                         <input type="search" id="posSearch" placeholder="Search product or scan ID..."
@@ -315,7 +319,9 @@
                 <span class="field-label">Payment method</span>
                 <div class="pos-seg" id="posMethods" role="group" aria-label="Payment method">
                     <button type="button" data-method="Cash" aria-pressed="true">Cash</button>
-                    <button type="button" data-method="GCash" aria-pressed="false">GCash</button>
+                    <button type="button" data-method="GCash" aria-pressed="false">
+                        <img class="pos-gcash-logo" src="static/gcash-logo.png" alt="" onerror="this.remove()">GCash
+                    </button>
                 </div>
 
                 <!-- Cash -->
@@ -340,7 +346,8 @@
                         </div>
                     </div>
                     <label class="field-label" for="posWalletRef">GCash reference number</label>
-                    <input class="field-input" id="posWalletRef" autocomplete="off">
+                    <input class="field-input" id="posWalletRef" autocomplete="off" inputmode="numeric"
+                        pattern="[0-9]{1,13}" placeholder="Up to 13 digits">
                     <p class="pos-note" id="posWalletNote"></p>
                 </div>
 
@@ -348,13 +355,13 @@
 
                 <div class="row g-2 pos-actions">
                     <div class="col-4"><button type="button" class="btn w-100 inv-btn-line pos-void"
-                            id="posVoid">Void</button></div>
+                            id="posVoid" title="Clear this order">Void</button></div>
                     <div class="col-4"><button type="button" class="btn w-100 inv-btn-line pos-hold"
-                            id="posHold">Hold</button></div>
+                            id="posHold" title="Save order for later">Hold</button></div>
                     <div class="col-4"><button type="button" class="btn w-100 inv-btn-line"
-                            id="posRecall">Recall</button></div>
+                            id="posRecall" title="Open held orders">Recall</button></div>
                 </div>
-                <button type="button" class="btn pos-main w-100" id="posFinalize">Finalize Sale</button>
+                <button type="button" class="btn pos-main w-100" id="posFinalize" title="Review and pay">Finalize Sale</button>
             </aside>
         </div>
 
@@ -365,7 +372,7 @@
                     <h1 class="page-title">Inventory</h1>
                     <p class="inv-sync">Live stock, synced <span id="invSync">0</span> seconds ago</p>
                 </div>
-                <button type="button" class="btn btn-bne btn-bne-orange" id="invAddBtn" data-access="admin">+ Add
+                <button type="button" class="btn btn-bne btn-bne-orange" id="invAddBtn" data-access="admin" title="Add a new product">+ Add
                     item</button>
             </div>
 
@@ -394,7 +401,7 @@
         <div class="dash-main" id="viewEmployee" hidden>
             <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
                 <h1 class="page-title">Employee</h1>
-                <button type="button" class="btn btn-bne btn-bne-orange" id="empAddBtn">+ Add employee</button>
+                <button type="button" class="btn btn-bne btn-bne-orange" id="empAddBtn" title="Add a new employee">+ Add employee</button>
             </div>
 
             <!-- Search (full width) -->
@@ -433,7 +440,7 @@
                         placeholder="Search item, model, ID, cashier, date, total or receipt #" autocomplete="off">
                 </div>
                 <div class="col-12 col-lg-auto">
-                    <div class="inv-pills tx-pills" id="txPills" role="group" aria-label="Show prices">
+                    <div class="inv-pills tx-pills" id="txPills" role="group" aria-label="Filter by price type">
                         <button type="button" data-price="All" aria-pressed="true">All</button>
                         <button type="button" data-price="Retail" aria-pressed="false">Retail</button>
                         <button type="button" data-price="Wholesale" aria-pressed="false">Wholesale</button>
@@ -449,7 +456,7 @@
                             <th scope="col">Equipment</th>
                             <th scope="col">Date and time</th>
                             <th scope="col" data-access="admin">Cashier / Admin</th>
-                            <th scope="col">Current prices</th>
+                            <th scope="col">Price used</th>
                             <th scope="col" class="tx-r">Total</th>
                             <th scope="col"><span class="visually-hidden">Actions</span></th>
                         </tr>
@@ -567,7 +574,7 @@
                         <p class="login-msg" id="pfMsg" aria-live="polite"></p>
 
                         <div class="pf-actions">
-                            <button type="submit" class="btn btn-bne btn-bne-plum" id="pfSave">Save
+                            <button type="submit" class="btn btn-bne btn-bne-plum" id="pfSave" title="Save your changes">Save
                                 changes</button>
                         </div>
                     </form>
@@ -596,7 +603,7 @@
             <section class="panel pf-hist">
                 <div class="panel-head d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h2 class="m-0 fs-6">Login &amp; Logout History</h2>
-                    <button type="button" class="pf-download" id="pfDownload">Download Session History</button>
+                    <button type="button" class="pf-download" id="pfDownload" title="Save as CSV">Download Session History</button>
                 </div>
                 <div class="panel-body">
                     <div class="emp-hist-wrap table-responsive">
@@ -655,18 +662,20 @@
 
                     <!-- Audit count (opens on Start audit) -->
                     <form class="mt-2" id="invAuditForm" data-access="admin" hidden novalidate>
-                        <label class="field-label" for="invCount">Counted quantity</label>
+                        <label class="field-label" for="invCount">New Stock</label>
                         <div class="pin-row">
-                            <input class="field-input" type="number" id="invCount" min="0" step="1">
-                            <button type="submit" class="btn btn-bne btn-bne-plum">Save count</button>
+                            <input class="field-input" type="number" id="invCount" min="1" step="1" inputmode="numeric"
+                                placeholder="Quantity to add">
+                            <button type="submit" class="btn btn-bne btn-bne-plum" id="invAuditSave">Save</button>
                         </div>
+                        <p class="inv-new-total" id="invAuditTotal" aria-live="polite"></p>
                         <p class="login-msg error" id="invAuditMsg" aria-live="polite"></p>
                     </form>
                 </div>
                 <div class="modal-footer inv-foot" data-access="admin">
-                    <button type="button" class="btn inv-btn-line" id="invEditBtn">Edit item</button>
-                    <button type="button" class="btn btn-bne btn-bne-orange" id="invAuditBtn">Start audit</button>
-                    <button type="button" class="btn inv-btn-del" id="invDelBtn"><i class="bi bi-trash"
+                    <button type="button" class="btn inv-btn-line" id="invEditBtn" title="Edit this item">Edit item</button>
+                    <button type="button" class="btn btn-bne btn-bne-orange" id="invAuditBtn" title="Add new stock">Start audit</button>
+                    <button type="button" class="btn inv-btn-del" id="invDelBtn" title="Delete this product"><i class="bi bi-trash"
                             aria-hidden="true"></i> Delete product</button>
                 </div>
             </div>
@@ -681,7 +690,7 @@
                     <h2 class="inv-title mb-3" id="invFormTitle">Add item</h2>
 
                     <div class="d-flex align-items-center gap-3">
-                        <div class="inv-drop" id="invPreview"><i class="bi bi-upload"></i></div>
+                        <label class="inv-drop" id="invPreview" for="invFile" title="Click to upload a photo"><i class="bi bi-upload"></i></label>
                         <div>
                             <label class="btn inv-btn-line" for="invFile">Upload photo</label>
                             <input type="file" class="visually-hidden" id="invFile" accept="image/png, image/jpeg">
@@ -752,6 +761,23 @@
     </div>
 
     <!-- Inventory: Delete Product Pop Up -->
+    <!-- Item Added Pop Up -->
+    <div class="modal fade inv-modal" id="invAddedModal" tabindex="-1" aria-labelledby="invAddedTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body text-center">
+                    <div class="inv-added-icon" aria-hidden="true"><i class="bi bi-check-lg"></i></div>
+                    <h2 class="inv-title" id="invAddedTitle">Item added</h2>
+                    <p class="inv-added-name" id="invAddedName"></p>
+                </div>
+                <div class="modal-footer flex-nowrap">
+                    <button type="button" class="btn inv-btn-line w-50" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-bne btn-bne-orange w-50" id="invAddedView">View item</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="modal fade inv-modal emp-modal" id="invDelModal" tabindex="-1" aria-labelledby="invDelTitle"
         aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -781,7 +807,7 @@
 
                     <!-- Photo upload with preview -->
                     <div class="d-flex align-items-center gap-3 mb-1">
-                        <div class="inv-drop emp-drop" id="empPreview"><i class="bi bi-upload"></i></div>
+                        <label class="inv-drop emp-drop" id="empPreview" for="empFile" title="Click to upload a photo"><i class="bi bi-upload"></i></label>
                         <div>
                             <label class="btn inv-btn-line" for="empFile">Upload photo</label>
                             <input type="file" class="visually-hidden" id="empFile" accept="image/png, image/jpeg">
@@ -863,7 +889,7 @@
                 </div>
                 <div class="modal-footer flex-nowrap">
                     <button type="button" class="btn inv-btn-line w-25" data-bs-dismiss="modal">Close</button>
-                    <button type="button" class="btn btn-bne btn-bne-orange w-75" id="empDownload">Download session
+                    <button type="button" class="btn btn-bne btn-bne-orange w-75" id="empDownload" title="Save as CSV">Download session
                         history</button>
                 </div>
             </div>
@@ -885,6 +911,24 @@
                     <button type="button" class="btn inv-btn-line w-25" data-bs-dismiss="modal">Cancel</button>
                     <button type="button" class="btn btn-bne btn-bne-orange w-75" id="empPauseConfirm">Pause
                         employee</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Log out: confirmation (admin and cashier) -->
+    <div class="modal fade inv-modal emp-modal" id="logoutModal" tabindex="-1" aria-labelledby="logoutTitle"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <h2 class="inv-title" id="logoutTitle">Log out?</h2>
+                    <p class="mb-0 mt-3">Are you sure you want to log out? You will need to log in again to continue.
+                    </p>
+                </div>
+                <div class="modal-footer flex-nowrap">
+                    <button type="button" class="btn inv-btn-line w-25" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-bne btn-bne-orange w-75" id="logoutConfirm">Log out</button>
                 </div>
             </div>
         </div>
@@ -922,7 +966,7 @@
                     <div class="row row-cols-2 g-2 mb-3" id="txdFacts"></div>
 
                     <!-- Click to open the receipt of this sale -->
-                    <button type="button" class="btn inv-btn-line w-100 mb-3" id="txdReceiptBtn">
+                    <button type="button" class="btn inv-btn-line w-100 mb-3" id="txdReceiptBtn" title="Open the receipt">
                         <i class="bi bi-receipt" aria-hidden="true"></i> <span id="txdReceiptLabel"></span>
                     </button>
 
@@ -953,7 +997,7 @@
                                     disabled>Confirm</button>
                             </div>
                         </div>
-                        <button type="button" class="btn emp-btn-del w-100 mt-2" id="txReturnBtn">Return item</button>
+                        <button type="button" class="btn emp-btn-del w-100 mt-2" id="txReturnBtn" title="Return this item">Return item</button>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -1189,6 +1233,229 @@
     <!-- Our code: js/api.js talks to the PHP backend, js/app.js runs the screens -->
     <script src="js/api.js"></script>
     <script src="js/app.js"></script>
+
+    <!-- UI fixes. This runs AFTER js/app.js and only adds to it:
+         1 logout confirmation | 2 hover tips | 3 transaction price used | 4 cashier opens on POS
+         5 customer receipt page (QR scan) -->
+    <script>
+        (function () {
+            'use strict';
+
+            function $$(selector, parent) {
+                return Array.prototype.slice.call((parent || document).querySelectorAll(selector));
+            }
+
+            /* ---------- 1. Ask before logging out (admin and cashier) ---------- */
+            const logoutBtn = document.getElementById('logoutBtn');
+            const logoutModal = document.getElementById('logoutModal');
+            let logoutPending = false;
+
+            // A real click on LOG OUT opens the pop up first.
+            // Clicks made by code (the auto logout, or the Log out button in the pop up) go straight through.
+            document.addEventListener('click', function (event) {
+                if (!event.isTrusted || !event.target.closest('#logoutBtn')) {
+                    return;
+                }
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                bootstrap.Modal.getOrCreateInstance(logoutModal).show();
+            }, true);
+
+            document.getElementById('logoutConfirm').addEventListener('click', function () {
+                logoutPending = true;
+                bootstrap.Modal.getOrCreateInstance(logoutModal).hide();
+            });
+            logoutModal.addEventListener('hidden.bs.modal', function () {
+                if (logoutPending) {
+                    logoutPending = false;
+                    logoutBtn.click();
+                }
+            });
+
+            /* ---------- 2. Hover descriptions (the browser's title="...") ----------
+               Buttons in the HTML already have title="...". Buttons that app.js draws (table rows, product cards)
+               get theirs from this list the first time the mouse reaches them. Keep every description short. */
+            const ROW_TIPS = {
+                '#txRows': { view: 'See sale details', 'return': 'Return this item' },
+                '#empRows': { history: 'See login history', edit: 'Edit this account', pause: 'Pause this account?', resume: 'Resume this account?' }
+            };
+            function tipText(el) {
+                if (el.dataset.act) {
+                    for (const table in ROW_TIPS) {
+                        if (el.closest(table)) {
+                            return ROW_TIPS[table][el.dataset.act] || '';
+                        }
+                    }
+                }
+                if (el.dataset.id && el.closest('#invGrid')) {
+                    return 'See item details';
+                }
+                return '';
+            }
+            document.addEventListener('mouseover', function (event) {
+                const el = event.target.closest ? event.target.closest('button') : null;
+                if (el && !el.title) {
+                    el.title = tipText(el);
+                }
+            });
+
+            /* ---------- 3. Transaction list: show only the price that was used (Retail OR Wholesale) ---------- */
+            const txBody = document.getElementById('txRows');
+            const txWatch = new MutationObserver(tidyTransactions);
+
+            function tidyTransactions() {
+                txWatch.disconnect();   // our own changes below must not trigger this again
+                try {
+                    const filter = (typeof txFilter === 'string') ? txFilter : 'All';
+                    let rows = 0;
+                    let shown = 0;
+                    $$('tr.tx-empty-filter', txBody).forEach(function (row) { row.remove(); });
+                    $$('tr[data-id]', txBody).forEach(function (row) {
+                        const t = transactions.find(function (x) { return String(x.id) === row.dataset.id; });
+                        if (!t) {
+                            return;
+                        }
+                        const tier = (t.cat === 'Wholesale') ? 'Wholesale' : 'Retail';
+                        const box = row.querySelector('.price-view');
+                        if (box) {
+                            box.innerHTML = '<span><small>' + tier + '</small><b>' + peso(t.unit_price) + '</b></span>';
+                        }
+                        row.hidden = (filter !== 'All' && tier !== filter);   // the pills filter by the price used
+                        rows++;
+                        if (!row.hidden) {
+                            shown++;
+                        }
+                    });
+                    if (rows > 0 && shown === 0) {
+                        txBody.insertAdjacentHTML('beforeend', '<tr class="tx-empty-filter"><td colspan="6" class="emp-empty">No ' +
+                            filter.toLowerCase() + ' sales on this page.</td></tr>');
+                    }
+                    if (filter !== 'All' && rows > 0) {
+                        document.getElementById('txFoot').textContent += ' · ' + shown + ' ' + filter.toLowerCase() + ' on this page';
+                    }
+                } catch (error) {
+                    // if app.js changes later, the table stays the way app.js drew it
+                }
+                txWatch.observe(txBody, { childList: true });
+            }
+            txWatch.observe(txBody, { childList: true });
+
+            /* ---------- 4. Cashiers open on the POS after logging in (admins still open on the dashboard) ---------- */
+            if (typeof startApp === 'function' && typeof showView === 'function') {
+                const openApp = startApp;
+                const openView = showView;
+                let freshLogin = false;
+                startApp = async function (user, restoreView) {
+                    freshLogin = !restoreView;   // a page refresh keeps the page the person was on
+                    try {
+                        return await openApp.apply(this, arguments);
+                    } finally {
+                        freshLogin = false;
+                    }
+                };
+                showView = function (name) {
+                    if (freshLogin && name === 'dashboard' && !isAdmin()) {
+                        name = 'pos';
+                    }
+                    freshLogin = false;
+                    return openView.call(this, name);
+                };
+            }
+
+            /* ---------- 5. Customer receipt page (opened by scanning the QR code) ----------
+               Uses the same receipt layout as the "View receipt" pop up in Transaction. */
+            const receiptToken = new URLSearchParams(location.search).get('token');
+
+            function dropOldReceiptStyle() {   // the small style that app.js adds to this page
+                $$('head style').forEach(function (tag) {
+                    if (tag.textContent.indexOf('#receiptView') !== -1) {
+                        tag.remove();
+                    }
+                });
+            }
+
+            function fillPaper(a) {
+                let subtotal = 0;
+                let items = '';
+                let warranty = '';
+                a.lines.forEach(function (l) {
+                    subtotal += l.unit * l.qty;
+                    items += '<li><span>' + esc(l.name) + (l.model ? '<small class="d-block">Model #: ' + esc(l.model) + '</small>' : '') +
+                        '<small class="d-block">' + l.qty + ' × ' + peso(l.unit) + (l.discount ? ', ' + l.discount + '% off' : '') +
+                        '</small></span><b>' + peso(l.net) + '</b></li>';
+                    warranty += '<p><b>' + esc(l.name) + '</b><br>' + esc(l.warranty) + '</p>';
+                });
+                const sum = {
+                    subtotal: subtotal, discount: Math.max(0, Math.round((subtotal - a.total) * 100) / 100),
+                    vat: a.total - a.total / 1.12, total: a.total
+                };
+                const date = String(a.date).replace(/, (\d{1,2}:\d{2}\s?[AP]M)$/i, ' at $1');   // same wording as the pop up
+
+                let pay = dlRows([['Payment', 'Cash']]);
+                if (/^GCash/i.test(a.payment)) {
+                    pay = payRows('GCash', 0, 0, a.payment.replace(/^GCash,\s*ref\s*/i, ''), a.total, 'Payment', 'Cash');
+                } else if (typeof a.received === 'number' && typeof a.change === 'number') {
+                    pay = payRows('Cash', a.received, a.change, '', a.total, 'Payment', 'Cash');
+                }
+
+                document.getElementById('rcStoreName').textContent = STORE.name;
+                document.getElementById('rcStoreAddr').textContent = STORE.address;
+                document.getElementById('rcStoreContact').textContent = STORE.contact;
+                document.getElementById('rcInfo').innerHTML = dlRows([['Order', '#' + a.order_no], ['Date', esc(date)], ['Cashier', esc(a.cashier)]]);
+                document.getElementById('rcLines').innerHTML = items;
+                document.getElementById('rcTotals').innerHTML = totalRows(sum, false);
+                document.getElementById('rcPay').innerHTML = pay;
+                document.getElementById('rcWarranty').innerHTML = warranty;
+            }
+
+            async function upgradeReceiptPage(view) {
+                view.classList.add('mx-auto');
+                if (!view.querySelector('#dlPng')) {   // invalid link: keep app.js message
+                    dropOldReceiptStyle();
+                    return;
+                }
+                try {
+                    const answer = await api.getReceipt(receiptToken);
+                    const paper = document.querySelector('#posReceipt .pos-paper');
+                    fillPaper(answer.receipt);
+                    paper.querySelector('.pos-qr-receipt').remove();   // no QR on the customer's own phone
+
+                    const sheet = document.createElement('div');
+                    sheet.id = 'receiptPaper';
+                    sheet.appendChild(paper);
+                    const buttons = document.createElement('div');
+                    buttons.className = 'd-flex gap-2 mt-3';
+                    buttons.innerHTML = '<button type="button" class="btn btn-bne btn-bne-orange flex-fill" id="dlPng">Download image</button>' +
+                        '<button type="button" class="btn btn-bne btn-bne-orange flex-fill" id="dlPdf">Download PDF</button>';
+                    const message = document.createElement('p');
+                    message.id = 'dlMsg';
+                    message.className = 'dl-msg';
+                    message.setAttribute('role', 'status');
+
+                    view.innerHTML = '';
+                    view.appendChild(sheet);
+                    view.appendChild(buttons);
+                    view.appendChild(message);
+                    dropOldReceiptStyle();
+                    setupReceiptDownloads(answer.receipt.order_no);
+                } catch (error) {
+                    // if anything fails, the simple receipt from app.js stays on screen
+                }
+            }
+
+            if (receiptToken) {
+                document.body.classList.add('cust-receipt');   // style.css hides the app and paints this page
+                const waitForPage = new MutationObserver(function () {
+                    const view = document.getElementById('receiptView');
+                    if (view) {
+                        waitForPage.disconnect();
+                        upgradeReceiptPage(view);
+                    }
+                });
+                waitForPage.observe(document.body, { childList: true });
+            }
+        })();
+    </script>
 </body>
 
 </html>
