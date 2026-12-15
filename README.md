@@ -97,9 +97,14 @@ psql -U postgres -c "CREATE DATABASE bne_db;"
 psql -U postgres -d bne_db -f database/BnE_db_queries.sql
 psql -U postgres -d bne_db -f database/BnE_db_migration.sql
 psql -U postgres -d bne_db -f database/BnE_db_insert_items.sql
+psql -v ON_ERROR_STOP=1 -U postgres -d bne_db -f database/BnE_db_product_images.sql  # optional product photos
 psql -1 -U postgres -d bne_db -f database/BnE_db_procedures.sql
 psql -U postgres -d bne_db -f database/BnE_db_generate.sql      # optional: 1,000,000 test lines
 ```
+
+`BnE_db_product_images.sql` embeds the product photos in the database. Run it after
+the item seed file; it can be rerun to restore the same photos. Two catalog items
+without an unambiguous matching image are left unchanged.
 
 Then, in **pgAdmin**, run these one part at a time (highlight the part, press F5). Do not run the whole file at once:
 
