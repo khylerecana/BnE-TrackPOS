@@ -193,7 +193,7 @@
                 <!-- Sales History & Analytics (admin only) -->
                 <div class="col-12" data-access="admin">
                     <section class="panel" aria-labelledby="salesTitle">
-                        <div class="panel-head d-flex justify-content-between align-items-center gap-2">
+                        <div class="panel-head dash-panel-head d-flex justify-content-between align-items-center gap-2">
                             <h2 class="m-0 fs-6" id="salesTitle">Sales History &amp; Analytics Report</h2>
                             <button type="button" class="btn inv-btn-line" data-shortcut="export-report">Export report
                                 <kbd class="sc-kbd">Alt+E</kbd></button>
@@ -247,7 +247,7 @@
                 <!-- Seasonal Demand Summary (one product per level, click a product for details) -->
                 <div class="col-12">
                     <section class="panel" aria-labelledby="demandTitle">
-                        <h2 class="panel-head" id="demandTitle">Seasonal Demand Summary</h2>
+                        <h2 class="panel-head dash-panel-head" id="demandTitle">Seasonal Demand Summary</h2>
                         <div class="panel-body">
                             <div class="demand" id="demandList"></div>
                         </div>
@@ -257,7 +257,8 @@
                 <!-- Dead stock (admin only): items nobody bought in the last 3 months -->
                 <div class="col-12" data-access="admin">
                     <section class="panel" aria-labelledby="deadTitle">
-                        <h2 class="panel-head d-flex justify-content-between align-items-center" id="deadTitle">Dead
+                        <h2 class="panel-head dash-panel-head d-flex justify-content-between align-items-center"
+                            id="deadTitle">Dead
                             stock
                             <span class="dead-count" id="deadCount"></span>
                         </h2>
@@ -404,7 +405,7 @@
             <!-- Stat cards -->
             <div class="row row-cols-2 row-cols-lg-3 g-3 mb-3" id="invStats"></div>
 
-            <!-- Search -->
+            <!-- Search (full width) -->
             <label class="pos-search inv-search">
                 <i class="bi bi-search" aria-hidden="true"></i>
                 <input type="search" id="invSearch" data-shortcut="search" placeholder="Search item, model or ID..."
@@ -455,9 +456,11 @@
                 <div class="panel-head d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h2 class="m-0 fs-6" id="attTitle">Weekly Attendance &amp; Activity Calendar</h2>
                     <div class="att-week-nav" role="group" aria-label="Week navigation">
-                        <button type="button" class="btn inv-btn-line btn-sm" id="attPrevWeek" title="Previous week">&lsaquo; Prev</button>
+                        <button type="button" class="btn inv-btn-line btn-sm" id="attPrevWeek"
+                            title="Previous week">&lsaquo; Prev</button>
                         <button type="button" class="btn inv-btn-line btn-sm" id="attThisWeek">This Week</button>
-                        <button type="button" class="btn inv-btn-line btn-sm" id="attNextWeek" title="Next week">Next &rsaquo;</button>
+                        <button type="button" class="btn inv-btn-line btn-sm" id="attNextWeek" title="Next week">Next
+                            &rsaquo;</button>
                     </div>
                 </div>
                 <div class="panel-body p-3 p-md-4">
@@ -466,7 +469,8 @@
                         <div class="col-12 col-xl-8">
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                                 <strong class="att-range-label" id="attWeekLabel"></strong>
-                                <span class="inv-hint m-0">Click any employee or day cell to inspect exact sessions.</span>
+                                <span class="inv-hint m-0">Click any employee or day cell to inspect exact
+                                    sessions.</span>
                             </div>
                             <div class="emp-hist-wrap table-responsive">
                                 <table class="emp-hist att-matrix">
@@ -489,9 +493,11 @@
                         <div class="col-12 col-xl-4">
                             <div class="att-cal-card">
                                 <div class="att-cal-head">
-                                    <button type="button" class="att-cal-nav" id="attCalPrev" aria-label="Previous month">&lsaquo;</button>
+                                    <button type="button" class="att-cal-nav" id="attCalPrev"
+                                        aria-label="Previous month">&lsaquo;</button>
                                     <strong id="attCalMonth"></strong>
-                                    <button type="button" class="att-cal-nav" id="attCalNext" aria-label="Next month">&rsaquo;</button>
+                                    <button type="button" class="att-cal-nav" id="attCalNext"
+                                        aria-label="Next month">&rsaquo;</button>
                                 </div>
                                 <div class="att-cal-weekdays" aria-hidden="true">
                                     <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
@@ -575,39 +581,46 @@
                 <div class="bk-wrap">
                     <button type="button" class="btn btn-bne btn-bne-orange bk-trigger" id="backupMenuBtn"
                         aria-haspopup="true" aria-expanded="false" aria-controls="backupMenu">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M12 4v11" /><path d="M7 11l5 5 5-5" /><path d="M5 20h14" />
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 4v11" />
+                            <path d="M7 11l5 5 5-5" />
+                            <path d="M5 20h14" />
                         </svg>
                         <span id="backupMenuLabel">Backup</span>
-                        <svg class="bk-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg class="bk-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
                             <path d="M6 9l6 6 6-6" />
                         </svg>
                     </button>
                     <div class="bk-menu" id="backupMenu" role="menu" aria-label="Save a copy of your store data" hidden>
                         <button type="button" class="bk-option" id="backupBtn" role="menuitem">
                             <span class="bk-icon bk-icon-full" aria-hidden="true">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                    stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" /><path d="M9 12l2 2 4-4" />
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" />
+                                    <path d="M9 12l2 2 4-4" />
                                 </svg>
                             </span>
                             <span class="bk-text">
                                 <span class="bk-title">Full safety backup <span class="bk-tag">Recommended</span></span>
-                                <span class="bk-desc">Everything in the system. Use it to bring your data back if something goes wrong.</span>
+                                <span class="bk-desc">Everything in the system. Use it to bring your data back if
+                                    something goes wrong.</span>
                             </span>
                         </button>
                         <button type="button" class="bk-option" id="backupXlsxBtn" role="menuitem">
                             <span class="bk-icon bk-icon-excel" aria-hidden="true">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                    stroke-linecap="round" stroke-linejoin="round">
-                                    <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 4v16" />
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                                    <path d="M3 10h18M9 4v16" />
                                 </svg>
                             </span>
                             <span class="bk-text">
                                 <span class="bk-title">Excel spreadsheet</span>
-                                <span class="bk-desc">For reports and checking your numbers. Reading only, it cannot bring your data back.</span>
+                                <span class="bk-desc">For reports and checking your numbers. Reading only, it cannot
+                                    bring your data back.</span>
                             </span>
                         </button>
                         <p class="bk-note">Can take a few minutes if you have lots of sales.</p>
@@ -629,7 +642,6 @@
                         <button type="button" data-cat="Employee" aria-pressed="false">Employee</button>
                         <button type="button" data-cat="Transaction" aria-pressed="false">Transaction</button>
                         <button type="button" data-cat="Backup" aria-pressed="false">Backup</button>
-                        <!--backup button-->
                     </div>
                 </div>
             </div>
@@ -770,7 +782,8 @@
                     <div class="d-flex align-items-center gap-2">
                         <h2 class="m-0 fs-6">Login &amp; Logout History</h2>
                         <span class="pf-live-pill" id="pfLiveBadge" hidden>
-                            <span class="pf-live-dot" aria-hidden="true"></span>Shift Live: <strong id="pfLiveTimer">00:00:00</strong>
+                            <span class="pf-live-dot" aria-hidden="true"></span>Shift Live: <strong
+                                id="pfLiveTimer">00:00:00</strong>
                         </span>
                     </div>
                     <button type="button" class="pf-download" id="pfDownload" title="Save as CSV">Download Session
@@ -796,7 +809,8 @@
                             </select>
                         </div>
                         <div class="col-12 col-sm-4 col-md-auto">
-                            <button type="button" class="btn inv-btn-line btn-sm" id="pfFilterReset" hidden>Clear filters</button>
+                            <button type="button" class="btn inv-btn-line btn-sm" id="pfFilterReset" hidden>Clear
+                                filters</button>
                         </div>
                     </div>
 
@@ -1512,10 +1526,6 @@
     <script src="js/app.js"></script>
     <script src="js/shortcut.js"></script>
 
-    <!-- UI fixes. This runs AFTER js/app.js and only adds to it:
-         1 logout confirmation | 2 hover tips | 3 transaction price used | 4 customer receipt page (QR scan)
-         5 slow / large data warning. (Top messages, welcome pop up, cashier opening on POS and the A to Z
-         product order now live in js/app.js.) -->
     <script>
         (function () {
             'use strict';
@@ -1530,7 +1540,6 @@
             let logoutPending = false;
 
             // A real click on LOG OUT opens the pop up first.
-            // Clicks made by code (the auto logout, or the Log out button in the pop up) go straight through.
             document.addEventListener('click', function (event) {
                 if (!event.isTrusted || !event.target.closest('#logoutBtn')) {
                     return;
@@ -1551,9 +1560,7 @@
                 }
             });
 
-            /* ---------- 2. Hover descriptions (the browser's title="...") ----------
-               Buttons in the HTML already have title="...". Buttons that app.js draws (table rows, product cards)
-               get theirs from this list the first time the mouse reaches them. Keep every description short. */
+            /* ---------- 2. Hover descriptions (the browser's title="...") ----------*/
             const ROW_TIPS = {
                 '#txRows': { view: 'See sale details', 'return': 'Return this item' },
                 '#empRows': { history: 'See login history', edit: 'Edit this account', pause: 'Pause this account?', resume: 'Resume this account?' }
@@ -1583,7 +1590,7 @@
             const txWatch = new MutationObserver(tidyTransactions);
 
             function tidyTransactions() {
-                txWatch.disconnect();   // our own changes below must not trigger this again
+                txWatch.disconnect();
                 try {
                     const filter = (typeof txFilter === 'string') ? txFilter : 'All';
                     let rows = 0;
@@ -1599,7 +1606,7 @@
                         if (box) {
                             box.innerHTML = '<span><small>' + tier + '</small><b>' + peso(t.unit_price) + '</b></span>';
                         }
-                        row.hidden = (filter !== 'All' && tier !== filter);   // the pills filter by the price used
+                        row.hidden = (filter !== 'All' && tier !== filter);
                         rows++;
                         if (!row.hidden) {
                             shown++;
@@ -1613,17 +1620,15 @@
                         document.getElementById('txFoot').textContent += ' · ' + shown + ' ' + filter.toLowerCase() + ' on this page';
                     }
                 } catch (error) {
-                    // if app.js changes later, the table stays the way app.js drew it
                 }
                 txWatch.observe(txBody, { childList: true });
             }
             txWatch.observe(txBody, { childList: true });
 
-            /* ---------- 4. Customer receipt page (opened by scanning the QR code) ----------
-               Uses the same receipt layout as the "View receipt" pop up in Transaction. */
+            /* ---------- 4. Customer receipt page (opened by scanning the QR code) ---------- */
             const receiptToken = new URLSearchParams(location.search).get('token');
 
-            function dropOldReceiptStyle() {   // the small style that app.js adds to this page
+            function dropOldReceiptStyle() {
                 $$('head style').forEach(function (tag) {
                     if (tag.textContent.indexOf('#receiptView') !== -1) {
                         tag.remove();
@@ -1646,8 +1651,7 @@
                     subtotal: subtotal, discount: Math.max(0, Math.round((subtotal - a.total) * 100) / 100),
                     vat: a.total - a.total / 1.12, total: a.total
                 };
-                const date = String(a.date).replace(/, (\d{1,2}:\d{2}\s?[AP]M)$/i, ' at $1');   // same wording as the pop up
-
+                const date = String(a.date).replace(/, (\d{1,2}:\d{2}\s?[AP]M)$/i, ' at $1');
                 let pay = dlRows([['Payment', 'Cash']]);
                 if (/^GCash/i.test(a.payment)) {
                     pay = payRows('GCash', 0, 0, a.payment.replace(/^GCash,\s*ref\s*/i, ''), a.total, 'Payment', 'Cash');
@@ -1667,7 +1671,7 @@
 
             async function upgradeReceiptPage(view) {
                 view.classList.add('mx-auto');
-                if (!view.querySelector('#dlPng')) {   // invalid link: keep app.js message
+                if (!view.querySelector('#dlPng')) {
                     dropOldReceiptStyle();
                     return;
                 }
@@ -1675,7 +1679,7 @@
                     const answer = await api.getReceipt(receiptToken);
                     const paper = document.querySelector('#posReceipt .pos-paper');
                     fillPaper(answer.receipt);
-                    paper.querySelector('.pos-qr-receipt').remove();   // no QR on the customer's own phone
+                    paper.querySelector('.pos-qr-receipt').remove();
 
                     const sheet = document.createElement('div');
                     sheet.id = 'receiptPaper';
@@ -1696,12 +1700,11 @@
                     dropOldReceiptStyle();
                     setupReceiptDownloads(answer.receipt.order_no);
                 } catch (error) {
-                    // if anything fails, the simple receipt from app.js stays on screen
                 }
             }
 
             if (receiptToken) {
-                document.body.classList.add('cust-receipt');   // style.css hides the app and paints this page
+                document.body.classList.add('cust-receipt');
                 const waitForPage = new MutationObserver(function () {
                     const view = document.getElementById('receiptView');
                     if (view) {
@@ -1766,7 +1769,7 @@
                     }
                 });
             }
-            if (typeof api === 'object' && api) {   // watch every call that api.js makes to the server
+            if (typeof api === 'object' && api) {
                 Object.keys(api).forEach(function (name) {
                     const original = api[name];
                     if (typeof original !== 'function') { return; }
@@ -1777,7 +1780,6 @@
                             return result;
                         };
                     } catch (error) {
-                        // if api is read only, the app still works without the slow warning
                     }
                 });
             }

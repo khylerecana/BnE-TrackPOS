@@ -1206,7 +1206,6 @@ body.session-checking .screen {
 
 #dashboard #demandList .demand-note {
     grid-column: 1 / -1;
-    /* the "December 2026: 222 units sold..." line spans the full width */
 }
 
 #dashboard #demandList .demand-row {
@@ -1215,12 +1214,10 @@ body.session-checking .screen {
 
 #dashboard #demandList .demand-row+.demand-row {
     border-left: 1px solid var(--line);
-    /* divider between the columns */
 }
 
 #dashboard #demandList .demand-pct {
     flex-wrap: wrap;
-    /* label and chip wrap instead of squeezing on narrow columns */
 }
 
 /* Narrow screens: stack the three again */
@@ -1411,7 +1408,6 @@ body.session-checking .screen {
     }
 }
 
-/* Cashier dashboard: Seasonal Demand Summary takes the full width (no sales chart beside it) */
 .role-cashier #viewDashboard .col-xl-4 {
     flex: 0 0 100%;
     width: 100%;
@@ -1420,7 +1416,6 @@ body.session-checking .screen {
 
 
 /* ==== INVENTORY PAGE ==== */
-/* (.inv-* classes are also reused by POS, Transaction and Audit) */
 
 #viewInventory,
 .inv-modal {
@@ -1537,7 +1532,6 @@ body.session-checking .screen {
 
 .inv-photo {
     position: relative;
-    /* keeps the badges on their own product photo */
     width: 100%;
     height: 180px;
     overflow: hidden;
@@ -1846,7 +1840,6 @@ body.session-checking .screen {
 .inv-seg {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    /* Retail, Wholesale */
     gap: 4px;
     padding: 4px;
     background: var(--soft);
@@ -2467,7 +2460,6 @@ td .tx-status.refused {
     min-width: 0;
 }
 
-/* Before -> After: old value muted + struck through, orange arrow, new value bold */
 .au-old {
     color: var(--muted);
     text-decoration: line-through;
@@ -2641,7 +2633,6 @@ td .tx-status.refused {
     color: var(--plum);
     text-align: left;
     box-shadow: 0 2px 8px rgba(54, 25, 41, 0.08);
-    /* lets the price font size follow the card width (see .pos-price) */
     container-type: inline-size;
 }
 
@@ -2692,11 +2683,9 @@ td .tx-status.refused {
     display: flex;
     flex-wrap: wrap;
     align-self: stretch;
-    /* full card width, badges above and below stay their normal size */
     row-gap: 4px;
     gap: 0;
     font-family: 'Cal Sans', 'Inter', sans-serif;
-    /* shrinks with the card width so long prices fit */
     font-size: clamp(0.95rem, 7.2cqw, 1.3rem);
 }
 
@@ -3248,7 +3237,6 @@ td .tx-status.refused {
 }
 
 /* Tablet and phone: order panel goes below the products */
-/* ===== POS on phone / tablet: products first, order form opens from the cart button ===== */
 .pos-cart-close,
 .pos-fab,
 .pos-scrim {
@@ -3264,7 +3252,6 @@ td .tx-status.refused {
     .pos-left {
         overflow: visible;
         padding: 12px 12px 88px;
-        /* space so the cart button never covers a card */
     }
 
     .pos-search {
@@ -3275,7 +3262,6 @@ td .tx-status.refused {
         font-size: 1.25rem;
     }
 
-    /* --- product cards: smaller text, 2 columns --- */
     .pos-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
@@ -3790,7 +3776,7 @@ td .tx-status.refused {
     padding-left: 8px;
 }
 
-.pf-hist .panel-head > div {
+.pf-hist .panel-head>div {
     min-width: 0;
 }
 
@@ -4178,8 +4164,11 @@ td .tx-status.refused {
 
 /* Inventory search bar */
 #viewInventory .inv-search {
+    display: flex;
+    width: 100%;
+    max-width: none;
+    /* full length of the page */
     margin: 0 0 16px;
-    max-width: 448px;
 }
 
 
@@ -4408,12 +4397,14 @@ html {
 body.cust-receipt {
     background: var(--cream) !important;
     overflow-x: hidden;
-    overflow-y: auto;                 /* the receipt page can scroll */
+    overflow-y: auto;
+    /* the receipt page can scroll */
     -webkit-overflow-scrolling: touch;
     min-height: 100vh;
 }
 
-body.cust-receipt>*:not(#receiptView):not(iframe) {   /* html2canvas draws in a hidden iframe on body: it must not be hidden */
+body.cust-receipt>*:not(#receiptView):not(iframe) {
+    /* html2canvas draws in a hidden iframe on body: it must not be hidden */
     display: none !important;
 }
 
@@ -4810,7 +4801,7 @@ body.has-slow {
     line-height: 1.5;
 }
 
-.pos-paper .pos-rule > small {
+.pos-paper .pos-rule>small {
     display: block;
     margin-top: 4px;
     line-height: 1.5;
@@ -4941,4 +4932,9 @@ body.has-slow {
     border-top: 1px solid var(--soft);
     font-size: 0.78rem;
     color: var(--muted, #6B5262);
+}
+
+#dashboard .panel-head.dash-panel-head {
+    padding: 12px 20px;
+    margin-left: 0;
 }
