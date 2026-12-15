@@ -126,15 +126,16 @@ const api = {
         return request('audit/index.php?module=' + encodeURIComponent(module) + '&q=' + encodeURIComponent(search), 'GET');
     },
 
-    // Backup (admin only). Downloads a pg_dump custom-format file.
-    downloadBackup: async function () {
+    // Backup (admin only). format = 'dump' (full safety backup, can restore) or 'xlsx' (Excel, reading only).
+    downloadBackup: async function (format) {
+        format = (format === 'xlsx') ? 'xlsx' : 'dump';
         let response;
         try {
             response = await fetch(API_BASE + '/backup/download.php', {
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
-                body: '{}'
+                body: JSON.stringify({ format: format })
             });
         } catch (error) {
             throw new Error('Cannot reach the server. Check your connection.');
@@ -143,7 +144,7 @@ const api = {
         // Errors come back as JSON; a good backup comes back as a file
         const type = response.headers.get('Content-Type') || '';
         if (!response.ok || type.indexOf('application/json') !== -1) {
-            let message = 'Backup failed (' + response.status + ').';
+            let message = (format === 'xlsx' ? 'Excel export' : 'Backup') + ' failed (' + response.status + ').';
             try {
                 const data = await response.json();
                 if (data.message) { message = data.message; }
@@ -160,7 +161,7 @@ const api = {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = 'bne_backup_' + stamp + '.dump';
+        link.download = (format === 'xlsx' ? 'bne_export_' : 'bne_backup_') + stamp + (format === 'xlsx' ? '.xlsx' : '.dump');
         document.body.appendChild(link);
         link.click();
         link.remove();
@@ -170,27 +171,83 @@ const api = {
 };
 
 
-// "Download backup" button (Audit page). Listens on the whole page,
-// so it works even if the button is created or shown later.
-document.addEventListener('click', async function (event) {
-    const button = event.target.closest('#backupBtn');
-    if (!button || button.disabled) {
-        return;
+// Backup dropdown (Audit page): one "Backup" button; its two choices appear when it is clicked.
+// Listens on the whole page, so it works even if the buttons are created or shown later.
+(function () {
+    let running = false;
+
+    function menuParts() {
+        return {
+            trigger: document.getElementById('backupMenuBtn'),
+            menu: document.getElementById('backupMenu'),
+            label: document.getElementById('backupMenuLabel')
+        };
     }
-    const say = function (text, kind) {
+
+    function setMenu(open) {
+        const p = menuParts();
+        if (!p.menu || !p.trigger) { return; }
+        p.menu.hidden = !open;
+        p.trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function say(text, kind) {
         if (typeof toast === 'function') { toast(text, kind); } else { alert(text); }
-    };
-    const label = button.textContent;
-    button.disabled = true;
-    button.textContent = 'Creating backup…';
-    say('Creating the backup. Please wait, this can take a minute.', 'info');
-    try {
-        await api.downloadBackup();
-        say('Backup downloaded.');
-    } catch (error) {
-        say(error.message, true);
-    } finally {
-        button.disabled = false;
-        button.textContent = label;
     }
-});
+
+    async function run(format) {
+        if (running) { return; }
+        const p = menuParts();
+        const isExcel = (format === 'xlsx');
+        const original = p.label ? p.label.textContent : 'Backup';
+        running = true;
+        if (p.trigger) { p.trigger.disabled = true; }
+        if (p.label) { p.label.textContent = isExcel ? 'Creating Excel file\u2026' : 'Creating backup\u2026'; }
+        say('Creating your ' + (isExcel ? 'Excel file' : 'backup') +
+            '. This can take a few minutes, please keep this page open.', 'info');
+        try {
+            await api.downloadBackup(format);
+            say('Done! Your ' + (isExcel ? 'Excel file' : 'backup') + ' was saved to your Downloads folder.');
+        } catch (error) {
+            console.error(error);
+            const message = String(error.message || '');
+            if (message.indexOf('Cannot reach the server') !== -1) {
+                say(message, true);
+            } else {
+                say('Sorry, the ' + (isExcel ? 'Excel file' : 'backup') + ' could not be made. Nothing was saved. ' +
+                    'Please try again. If it keeps happening, tell your system administrator.', true);
+            }
+        } finally {
+            running = false;
+            if (p.trigger) { p.trigger.disabled = false; }
+            if (p.label) { p.label.textContent = original; }
+        }
+    }
+
+    document.addEventListener('click', function (event) {
+        const p = menuParts();
+        if (!p.menu) { return; }
+
+        if (event.target.closest('#backupMenuBtn')) {
+            if (!p.trigger.disabled) { setMenu(p.menu.hidden); }
+            return;
+        }
+        const option = event.target.closest('#backupBtn, #backupXlsxBtn');
+        if (option) {
+            setMenu(false);
+            run(option.id === 'backupXlsxBtn' ? 'xlsx' : 'dump');
+            return;
+        }
+        if (!p.menu.hidden && !event.target.closest('#backupMenu')) {
+            setMenu(false);    // clicked anywhere else
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        const p = menuParts();
+        if (event.key === 'Escape' && p.menu && !p.menu.hidden) {
+            setMenu(false);
+            if (p.trigger) { p.trigger.focus(); }
+        }
+    });
+})();

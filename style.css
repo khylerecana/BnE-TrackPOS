@@ -4380,3 +4380,130 @@ body.has-slow {
     margin-top: 4px;
     line-height: 1.5;
 }
+
+
+/* ==== BACKUP DROPDOWN (Audit page) ==== */
+
+.bk-wrap {
+    position: relative;
+}
+
+.bk-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 20px;
+    font-size: 1rem;
+}
+
+.bk-trigger[disabled] {
+    opacity: 0.75;
+    cursor: progress;
+    filter: none;
+}
+
+.bk-chevron {
+    transition: transform 0.15s ease;
+}
+
+.bk-trigger[aria-expanded="true"] .bk-chevron {
+    transform: rotate(180deg);
+}
+
+.bk-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 900;
+    width: min(380px, calc(100vw - 32px));
+    box-sizing: border-box;
+    padding: 8px;
+    background: var(--card, #FFFFFF);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 12px 32px rgba(54, 25, 41, 0.18);
+}
+
+.bk-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    width: 100%;
+    padding: 14px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--plum);
+    font-family: 'Inter', sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+
+.bk-option:hover,
+.bk-option:focus-visible {
+    background: var(--cream);
+}
+
+.bk-option:focus-visible {
+    outline: 2px solid var(--orange);
+    outline-offset: -2px;
+}
+
+.bk-icon {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+}
+
+.bk-icon-full {
+    background: #FBE8CC;
+    color: var(--orange-deep, #9A5600);
+}
+
+.bk-icon-excel {
+    background: #E3EFE8;
+    color: var(--ok, #1E6B3A);
+}
+
+.bk-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.bk-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.bk-tag {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #FBE8CC;
+    color: var(--orange-deep, #9A5600);
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.bk-desc {
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: var(--muted, #6B5262);
+}
+
+.bk-note {
+    margin: 4px 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--soft);
+    font-size: 0.78rem;
+    color: var(--muted, #6B5262);
+}

@@ -134,6 +134,7 @@ php -S localhost:8000
 ```
 
 On Windows PowerShell, write each variable like `$env:DB_NAME="bne_db"`. `DB_PASS` must not be empty.
+The full safety backup uses `pg_dump`. Standard PostgreSQL installations under `Program Files\PostgreSQL` are detected automatically; for a custom install location, set `$env:PG_DUMP_PATH` to the full path of `pg_dump.exe`.
 
 Open http://localhost:8000, choose **Admin** or **Cashier**, and log in.
 
