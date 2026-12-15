@@ -603,7 +603,7 @@ $id('logoutBtn').addEventListener('click', async function () {
 });
 
 window.addEventListener('pagehide', function () {
-    if (typeof currentUser !== 'undefined' && currentUser && navigator.sendBeacon) {
+    if (me && navigator.sendBeacon) {
         navigator.sendBeacon('api/auth/logout.php');
     }
 });

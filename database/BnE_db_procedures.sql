@@ -424,8 +424,10 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM employees WHERE employee_id = p_employee_id AND is_active) THEN
         RAISE EXCEPTION 'Active employee not found.' USING ERRCODE = 'P0002';
     END IF;
-    UPDATE employee_sessions SET logout_at = NOW()
-     WHERE employee_id = p_employee_id AND logout_at IS NULL;
+    UPDATE employee_sessions
+    SET logout_at = NOW()
+    WHERE employee_id = p_employee_id
+    AND logout_at IS NULL;
     INSERT INTO employee_sessions (employee_id, login_at)
     VALUES (p_employee_id, NOW())
     RETURNING session_id INTO o_session_id;

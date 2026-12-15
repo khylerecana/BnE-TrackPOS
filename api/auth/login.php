@@ -89,6 +89,7 @@ $_SESSION['employee_id'] = $employee['employee_id'];
 $_SESSION['full_name'] = $employee['full_name'];
 $_SESSION['role'] = $employee['role'];
 $_SESSION['session_id'] = $sessionId;
+$_SESSION['last_activity'] = time();
 
 // Send the user's details back (never the password)
 unset($employee['password_hash']);

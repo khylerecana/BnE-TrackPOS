@@ -86,9 +86,23 @@ function getJsonInput() {
 
 // ---- auth helpers ---------------------------------------------------------
 function requireLogin() {
+    $timeout = 30 * 60; // 30 minutes
+
+    if (
+        isset($_SESSION['last_activity'])
+        && time() - $_SESSION['last_activity'] > $timeout
+    ) {
+        $_SESSION = [];
+        session_destroy();
+        sendJson(["success" => false, "message" => "Session expired."], 401);
+    }
+
     if (empty($_SESSION['employee_id'])) {
         sendJson(["success" => false, "message" => "Please log in first."], 401);
     }
+
+    $_SESSION['last_activity'] = time();
+
     return [
         'employee_id' => $_SESSION['employee_id'],
         'full_name'   => $_SESSION['full_name'] ?? '',
