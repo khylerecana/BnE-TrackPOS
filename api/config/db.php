@@ -44,6 +44,11 @@ set_exception_handler(function ($e) {
 });
 
 function getDB() {
+    static $pdo = null;
+    if ($pdo instanceof PDO) {
+        return $pdo;
+    }
+
     $dbPass = getenv('DB_PASS');
     if ($dbPass === false || $dbPass === '') {
         error_log('[BnE] DB connection failed: DB_PASS is not configured');
