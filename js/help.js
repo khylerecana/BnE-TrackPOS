@@ -9,7 +9,8 @@ const HELP_CONTENT = {
         guides: [
             { title: 'Add or update an inventory item', steps: ['Open Inventory.', 'Choose Add item or open an existing item to edit it.', 'Enter the item details, prices, stock, and warranty, then save.'] },
             { title: 'Review a return request', steps: ['Open Transaction and find the sold item.', 'Open its details and review the return information.', 'Record the staff decision. Approve only when the item meets the warranty and return rules.'] },
-            { title: 'Add an employee', steps: ['Open Employee and choose Add employee.', 'Enter the employee details and select Admin or Cashier.', 'Save the account and give the employee their login details securely.'] }
+            { title: 'Add an employee', steps: ['Open Employee and choose Add employee.', 'Enter the employee details and select Admin or Cashier.', 'Save the account and give the employee their login details securely.'] },
+            { title: 'Keyboard shortcuts', steps: ['Press ? to open the shortcuts list.', 'Press the listed keys to perform actions quickly.', 'Some shortcuts may vary by user role.'] }
         ],
         troubleshooting: [
             { issue: 'A transaction or report will not load', fix: 'Check your connection and sign-in session, then retry. If it continues, note the page and error time for your system administrator.' },
@@ -32,7 +33,8 @@ const HELP_CONTENT = {
         guides: [
             { title: 'Complete a sale', steps: ['Open POS and add items to the cart.', 'Check quantities and the displayed prices.', 'Choose Cash or GCash, enter the required payment details, and confirm the sale.', 'Show the customer the receipt or QR code.'] },
             { title: 'Hold and recall an order', steps: ['From POS, choose Hold to save the current cart.', 'Open the held orders list when you are ready to continue.', 'Recall the order and confirm the cart before checkout.'] },
-            { title: 'Find a past sale', steps: ['Open Transaction.', 'Search by item, model, cashier, date, total, or receipt number.', 'Open a transaction row to review its details and receipt.'] }
+            { title: 'Find a past sale', steps: ['Open Transaction.', 'Search by item, model, cashier, date, total, or receipt number.', 'Open a transaction row to review its details and receipt.'] },
+            { title: 'Keyboard shortcuts', steps: ['Press ? to open the shortcuts list.', 'Press the listed keys to perform actions quickly.', 'Some shortcuts may vary by user role.'] }
         ],
         troubleshooting: [
             { issue: 'Checkout is rejected', fix: 'Check that the requested quantity is available and that the payment amount and required GCash reference are valid.' },
