@@ -61,6 +61,20 @@ if ($user['role'] !== 'Admin') {
     $params[':me'] = $user['employee_id'];
 }
 
+$hasSearchText = (bool)$pdo->query(
+    "SELECT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'sale_items'
+          AND column_name = 'search_text'
+    )"
+)->fetchColumn();
+$searchTextSql = $hasSearchText
+    ? "si.search_text"
+    : "concat_ws(' ', s.receipt_no, s.created_at, s.payment_method, s.payment_ref,
+        i.item_name, i.sku, i.tier_code, si.price_tier, si.quantity, si.unit_price,
+        si.line_total, e.full_name, e.role)";
+
 $orderNo = (int)($_GET['order'] ?? 0);
 if ($orderNo > 0) {
     // all the lines of one receipt
@@ -76,7 +90,7 @@ if ($orderNo > 0) {
     $words = preg_split('/\s+/', trim((string)($_GET['q'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
     foreach ($words as $n => $word) {
         // sale details (receipt, date, time, amounts, payment, status): trigram index
-        $any = ["si.search_text LIKE lower(:w$n)"];
+        $any = ["$searchTextSql LIKE lower(:w$n)"];
         $params[":w$n"] = '%' . addcslashes($word, '\\%_') . '%';
 
         // item name, model and IDs
@@ -107,16 +121,22 @@ $extra = [];
 $reverse = false;
 if ($orderNo <= 0) {
     $perPage = 50;
-        if (trim((string)($_GET['q'] ?? '')) === '') {
-        // no search: read the totals from the summary
-        $stmt = $pdo->prepare("SELECT COALESCE(SUM(line_count + returned_count), 0) AS total,
-                COALESCE(SUM(income), 0) AS sales,
-                COALESCE(SUM(returned_count), 0) AS returned
-                FROM daily_sales" . ($user['role'] !== 'Admin' ? " WHERE employee_id = :me" : ""));
+    if (trim((string)($_GET['q'] ?? '')) === '') {
+        // no search: aggregate the sold lines directly
+        $employeeFilter = $user['role'] !== 'Admin' ? " WHERE s.processed_by = :me" : "";
+        $stmt = $pdo->prepare("SELECT COUNT(*) AS total,
+                COALESCE(SUM(si.line_total) FILTER (WHERE r.outcome IS DISTINCT FROM 'Approved'), 0) AS sales,
+                COUNT(*) FILTER (WHERE r.outcome = 'Approved') AS returned
+                FROM sale_items si
+                JOIN sales s ON s.sale_id = si.sale_id
+                LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id"
+                . $employeeFilter);
     } else {
-        $countFrom = "FROM sale_items si"
-            . (strpos($whereSql, 's.processed_by') !== false ? " JOIN sales s ON s.sale_id = si.sale_id" : "")
-            . " LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id";
+        $countFrom = "FROM sale_items si
+            JOIN sales s ON s.sale_id = si.sale_id
+            JOIN items i ON i.item_id = si.item_id
+            JOIN employees e ON e.employee_id = s.processed_by
+            LEFT JOIN item_returns r ON r.sale_item_id = si.sale_item_id";
         $stmt = $pdo->prepare("SELECT COUNT(*) AS total,
                 SUM(si.line_total) FILTER (WHERE r.outcome IS DISTINCT FROM 'Approved') AS sales,
                 COUNT(*) FILTER (WHERE r.outcome = 'Approved') AS returned
