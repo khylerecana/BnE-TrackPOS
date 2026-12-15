@@ -1690,7 +1690,7 @@ body.session-checking .screen {
     margin: 0;
 }
 
-// Login error modal
+/* Login error modal */
 .login-error-modal .modal-content {
     position: relative;
     background: #fff;
@@ -2641,6 +2641,8 @@ td .tx-status.refused {
     color: var(--plum);
     text-align: left;
     box-shadow: 0 2px 8px rgba(54, 25, 41, 0.08);
+    /* lets the price font size follow the card width (see .pos-price) */
+    container-type: inline-size;
 }
 
 .pos-card:not(:disabled):hover {
@@ -2688,15 +2690,25 @@ td .tx-status.refused {
 
 .pos-price {
     display: flex;
+    flex-wrap: wrap;
+    align-self: stretch;
+    /* full card width, badges above and below stay their normal size */
+    row-gap: 4px;
     gap: 0;
     font-family: 'Cal Sans', 'Inter', sans-serif;
-    font-size: 1.3rem;
+    /* shrinks with the card width so long prices fit */
+    font-size: clamp(0.95rem, 7.2cqw, 1.3rem);
+}
+
+.pos-price>* {
+    min-width: 0;
+    white-space: nowrap;
 }
 
 /* Line between the Retail and Wholesale price */
 .pos-price>*+* {
-    margin-left: 12px;
-    padding-left: 12px;
+    margin-left: 8px;
+    padding-left: 8px;
     border-left: 2px solid var(--line);
 }
 
