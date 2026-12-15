@@ -594,13 +594,18 @@ $id('logoutBtn').addEventListener('click', async function () {
     try {
         await api.logout();
     } catch (error) {
-        // the session may already be over; that is fine
     }
     setNav(false);
     clearAfterLogout();
     await transition(dashboard, login, circleReveal, { duration: time(800), easing: 'cubic-bezier(.7, 0, .3, 1)' });
     dashboard.scrollTop = 0;
     toast('You have been logged out.');
+});
+
+window.addEventListener('pagehide', function () {
+    if (typeof currentUser !== 'undefined' && currentUser && navigator.sendBeacon) {
+        navigator.sendBeacon('api/auth/logout.php');
+    }
 });
 // The server says we are not logged in any more
 onSessionEnded = function () {
@@ -2758,7 +2763,9 @@ function normalizeSessions(rawList) {
             if (id !== firstId) {
                 s._loginStatus = 'SHIFT CONT.';
             } else {
-                s._loginStatus = s.login_status || 'ON TIME';
+                s._loginStatus = (s.login_status && s.login_status !== 'SHIFT CONT.')
+                    ? s.login_status
+                    : 'ON TIME';
             }
 
             if (s.logout_at === null) {
