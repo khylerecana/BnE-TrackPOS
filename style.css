@@ -444,6 +444,133 @@ body.session-checking .screen {
     background: var(--active);
 }
 
+
+/* Help center */
+#viewHelp .help-container {
+    max-width: 920px;
+    margin: 0 auto;
+}
+
+#viewHelp .help-header {
+    margin-bottom: 20px;
+}
+
+#viewHelp .help-role {
+    display: inline-block;
+    margin-bottom: 8px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(213, 118, 0, 0.12);
+    color: var(--orange);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+#viewHelp .help-search {
+    width: 100%;
+    max-width: 560px;
+    margin-top: 12px;
+}
+
+#viewHelp .help-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 20px 0;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+#viewHelp .help-tab {
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--plum);
+    cursor: pointer;
+    font: inherit;
+}
+
+#viewHelp .help-tab:hover,
+#viewHelp .help-tab.active {
+    border-color: var(--plum);
+    background: var(--plum);
+    color: var(--cream);
+}
+
+#viewHelp .help-tab:focus-visible,
+#viewHelp .help-card-header:focus-visible {
+    outline: 2px solid var(--orange);
+    outline-offset: 2px;
+}
+
+#viewHelp .help-card {
+    margin-bottom: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+}
+
+#viewHelp .help-card-header {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 18px;
+    border: 0;
+    background: transparent;
+    color: var(--plum);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+}
+
+#viewHelp .help-card-header:hover,
+#viewHelp .help-card.open .help-card-header {
+    background: #f7f4f2;
+}
+
+#viewHelp .help-card-body {
+    display: none;
+    padding: 0 18px 16px;
+    color: #665c57;
+    line-height: 1.6;
+}
+
+#viewHelp .help-card.open .help-card-body {
+    display: block;
+}
+
+#viewHelp .help-chevron {
+    flex: 0 0 auto;
+    color: var(--orange);
+    transition: transform 0.2s ease;
+}
+
+#viewHelp .help-card.open .help-chevron {
+    transform: rotate(180deg);
+}
+
+#viewHelp .help-steps {
+    margin: 0;
+    padding-left: 20px;
+}
+
+#viewHelp .help-steps li + li {
+    margin-top: 6px;
+}
+
+#viewHelp .help-empty {
+    padding: 20px;
+    color: #665c57;
+    text-align: center;
+}
+
 /* User card pinned to the bottom */
 #dashboard .user {
     margin-top: auto;

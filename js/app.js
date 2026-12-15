@@ -354,6 +354,7 @@ async function startApp(user, restoreView) {
     document.body.classList.toggle('role-admin', isAdmin());
     document.body.classList.toggle('role-cashier', !isAdmin());
     document.querySelector('.tx-sub').textContent = isAdmin() ? 'Every sale, newest first' : 'Your sales only, newest first';
+    renderHelpCenter(me.role);
     paintUser();
     cart = [];
     heldNo = null;
@@ -420,7 +421,8 @@ onSessionEnded = function () {
 // ----- Sidebar and views -----
 const VIEWS = {
     dashboard: $id('viewDashboard'), pos: $id('viewPos'), inventory: $id('viewInventory'),
-    employee: $id('viewEmployee'), transaction: $id('viewTransaction'), audit: $id('viewAudit'), profile: $id('viewProfile')
+    employee: $id('viewEmployee'), transaction: $id('viewTransaction'), audit: $id('viewAudit'),
+    help: $id('viewHelp'), profile: $id('viewProfile')
 };
 let lastView = 'dashboard';   // where the POS "back" button returns to
 
