@@ -127,19 +127,22 @@
             </div>
 
             <nav class="nav-list">
-                <a class="nav-item active" href="#" data-view="dashboard" aria-current="page"><i
+                <a class="nav-item active" href="#" data-view="dashboard" data-nav-index="1" aria-current="page"><i
                         class="bi bi-grid-1x2-fill"></i>Dashboard</a>
-                <a class="nav-item" href="#" data-view="pos"><i class="bi bi-cart-fill"></i>POS</a>
-                <a class="nav-item" href="#" data-view="inventory"><i class="bi bi-box-seam-fill"></i>Inventory</a>
-                <a class="nav-item" href="#" data-view="transaction"><i class="bi bi-receipt"></i>Transaction</a>
-                <a class="nav-item" href="#" data-view="employee" data-access="admin"><i
+                <a class="nav-item" href="#" data-view="pos" data-nav-index="2" data-shortcut="new-sale"><i class="bi bi-cart-fill"></i>POS</a>
+                <a class="nav-item" href="#" data-view="inventory" data-nav-index="3"><i class="bi bi-box-seam-fill"></i>Inventory</a>
+                <a class="nav-item" href="#" data-view="transaction" data-nav-index="4"><i class="bi bi-receipt"></i>Transaction</a>
+                <a class="nav-item" href="#" data-view="employee" data-access="admin" data-nav-index="5"><i
                         class="bi bi-person-vcard-fill"></i>Employee</a>
-                <a class="nav-item" href="#" data-view="audit" data-access="admin"><i
+                <a class="nav-item" href="#" data-view="audit" data-access="admin" data-nav-index="6"><i
                         class="bi bi-clipboard-check-fill"></i>Audit</a>
-                <a class="nav-item" href="#" data-view="help"><i class="bi bi-question-circle-fill"></i>Help</a>
+                <a class="nav-item" href="#" data-view="help" data-nav-index="7"><i class="bi bi-question-circle-fill"></i>Help</a>
             </nav>
 
             <div class="user">
+                <button type="button" class="sc-trigger-btn" id="shortcutTrigger">
+                    Keyboard shortcuts <kbd class="sc-kbd">?</kbd>
+                </button>
                 <button type="button" class="user-row" id="profileBtn" aria-haspopup="dialog"
                     aria-label="Open my profile" title="View my profile">
                     <span class="avatar" aria-hidden="true"></span>
@@ -186,7 +189,11 @@
                 <!-- Sales History & Analytics (admin only) -->
                 <div class="col-12" data-access="admin">
                     <section class="panel" aria-labelledby="salesTitle">
-                        <h2 class="panel-head" id="salesTitle">Sales History &amp; Analytics Report</h2>
+                        <div class="panel-head d-flex justify-content-between align-items-center gap-2">
+                            <h2 class="m-0 fs-6" id="salesTitle">Sales History &amp; Analytics Report</h2>
+                            <button type="button" class="btn inv-btn-line" data-shortcut="export-report">Export report
+                                <kbd class="sc-kbd">Alt+E</kbd></button>
+                        </div>
                         <div class="panel-body">
                             <div class="sales-grid">
                                 <section>
@@ -292,7 +299,7 @@
                 <div class="pos-searchbar sticky-top">
                     <label class="pos-search">
                         <i class="bi bi-search" aria-hidden="true"></i>
-                        <input type="search" id="posSearch" placeholder="Search product or scan ID..."
+                        <input type="search" id="posSearch" data-shortcut="search" placeholder="Search product or scan ID..."
                             aria-label="Search product or scan ID" autocomplete="off">
                     </label>
                 </div>
@@ -358,11 +365,11 @@
                     <div class="col-4"><button type="button" class="btn w-100 inv-btn-line pos-void"
                             id="posVoid" title="Clear this order">Void</button></div>
                     <div class="col-4"><button type="button" class="btn w-100 inv-btn-line pos-hold"
-                            id="posHold" title="Save order for later">Hold</button></div>
+                            id="posHold" data-shortcut="hold-order" title="Save order for later">Hold</button></div>
                     <div class="col-4"><button type="button" class="btn w-100 inv-btn-line"
                             id="posRecall" title="Open held orders">Recall</button></div>
                 </div>
-                <button type="button" class="btn pos-main w-100" id="posFinalize" title="Review and pay">Finalize Sale</button>
+                <button type="button" class="btn pos-main w-100" id="posFinalize" data-shortcut="checkout" title="Review and pay">Finalize Sale</button>
             </aside>
         </div>
 
@@ -373,7 +380,8 @@
                     <h1 class="page-title">Inventory</h1>
                     <p class="inv-sync">Live stock, synced <span id="invSync">0</span> seconds ago</p>
                 </div>
-                <button type="button" class="btn btn-bne btn-bne-orange" id="invAddBtn" data-access="admin" title="Add a new product">+ Add
+                <button type="button" class="btn btn-bne btn-bne-orange" id="invAddBtn" data-access="admin"
+                    data-shortcut="new-record" title="Add a new product">+ Add
                     item</button>
             </div>
 
@@ -383,7 +391,7 @@
             <!-- Search -->
             <label class="pos-search inv-search">
                 <i class="bi bi-search" aria-hidden="true"></i>
-                <input type="search" id="invSearch" placeholder="Search item, model or ID..."
+                <input type="search" id="invSearch" data-shortcut="search" placeholder="Search item, model or ID..."
                     aria-label="Search inventory" autocomplete="off">
             </label>
 
@@ -402,12 +410,14 @@
         <div class="dash-main" id="viewEmployee" hidden>
             <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
                 <h1 class="page-title">Employee</h1>
-                <button type="button" class="btn btn-bne btn-bne-orange" id="empAddBtn" title="Add a new employee">+ Add employee</button>
+                <button type="button" class="btn btn-bne btn-bne-orange" id="empAddBtn" data-shortcut="new-record"
+                    title="Add a new employee">+ Add employee</button>
             </div>
 
             <!-- Search (full width) -->
             <label class="visually-hidden" for="empSearch">Search an employee</label>
-            <input type="search" class="field-input emp-search" id="empSearch" placeholder="Search an employee"
+            <input type="search" class="field-input emp-search" id="empSearch" data-shortcut="search"
+                placeholder="Search an employee"
                 autocomplete="off">
 
             <!-- Employee list (rows are rendered from the "employees" array in the script) -->
@@ -437,7 +447,7 @@
             <div class="row g-3 align-items-center mb-3 tx-tools">
                 <div class="col-12 col-lg">
                     <label class="visually-hidden" for="txSearch">Search transactions</label>
-                    <input type="search" class="field-input tx-search" id="txSearch"
+                    <input type="search" class="field-input tx-search" id="txSearch" data-shortcut="search"
                         placeholder="Search item, model, ID, cashier, date, total or receipt #" autocomplete="off">
                 </div>
                 <div class="col-12 col-lg-auto">
@@ -491,7 +501,7 @@
             <div class="row g-3 align-items-center mb-3 au-tools">
                 <div class="col-12 col-lg">
                     <label class="visually-hidden" for="auSearch">Search audit log</label>
-                    <input type="search" class="field-input au-search" id="auSearch"
+                    <input type="search" class="field-input au-search" id="auSearch" data-shortcut="search"
                         placeholder="Search audit ID, details or employee" autocomplete="off">
                 </div>
                 <div class="col-12 col-lg-auto">
@@ -528,7 +538,7 @@
                     <span class="help-role" id="helpRole">Portal</span>
                     <h1 class="page-title" id="helpTitle">Help Center</h1>
                     <label class="visually-hidden" for="helpSearchInput">Search help articles</label>
-                    <input type="search" id="helpSearchInput" class="field-input help-search"
+                    <input type="search" id="helpSearchInput" class="field-input help-search" data-shortcut="search"
                         placeholder="Search FAQs, guides, troubleshooting, or policies" autocomplete="off">
                 </div>
 
@@ -608,7 +618,8 @@
                         <p class="login-msg" id="pfMsg" aria-live="polite"></p>
 
                         <div class="pf-actions">
-                            <button type="submit" class="btn btn-bne btn-bne-plum" id="pfSave" title="Save your changes">Save
+                            <button type="submit" class="btn btn-bne btn-bne-plum" id="pfSave" data-shortcut="save"
+                                title="Save your changes">Save
                                 changes</button>
                         </div>
                     </form>
@@ -700,7 +711,8 @@
                         <div class="pin-row">
                             <input class="field-input" type="number" id="invCount" min="1" step="1" inputmode="numeric"
                                 placeholder="Quantity to add">
-                            <button type="submit" class="btn btn-bne btn-bne-plum" id="invAuditSave">Save</button>
+                            <button type="submit" class="btn btn-bne btn-bne-plum" id="invAuditSave"
+                                data-shortcut="save">Save</button>
                         </div>
                         <p class="inv-new-total" id="invAuditTotal" aria-live="polite"></p>
                         <p class="login-msg error" id="invAuditMsg" aria-live="polite"></p>
@@ -788,7 +800,7 @@
                 </div>
                 <div class="modal-footer flex-nowrap">
                     <button type="button" class="btn inv-btn-line w-25" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-bne btn-bne-orange w-75">Save item</button>
+                    <button type="submit" class="btn btn-bne btn-bne-orange w-75" data-shortcut="save">Save item</button>
                 </div>
             </form>
         </div>
@@ -891,7 +903,8 @@
                 </div>
                 <div class="modal-footer flex-nowrap">
                     <button type="button" class="btn inv-btn-line w-25" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-bne btn-bne-orange w-75" id="empSubmit">Add employee</button>
+                    <button type="submit" class="btn btn-bne btn-bne-orange w-75" id="empSubmit"
+                        data-shortcut="save">Add employee</button>
                 </div>
             </form>
         </div>
@@ -1249,7 +1262,7 @@
                 </div>
                 <div class="modal-footer flex-nowrap">
                     <button type="button" class="btn inv-btn-line w-25" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-bne btn-bne-orange w-75">Save clearance price</button>
+                    <button type="submit" class="btn btn-bne btn-bne-orange w-75" data-shortcut="save">Save clearance price</button>
                 </div>
             </form>
         </div>
@@ -1291,6 +1304,7 @@
     <script src="js/api.js"></script>
     <script src="js/help.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/shortcut.js"></script>
 
     <!-- UI fixes. This runs AFTER js/app.js and only adds to it:
          1 logout confirmation | 2 hover tips | 3 transaction price used | 4 customer receipt page (QR scan)

@@ -407,6 +407,7 @@ async function startApp(user, restoreView) {
         id: user.employee_id, name: user.full_name, role: user.role, phone: user.phone || '',
         photo: user.photo_url, created: user.created_at
     };
+    window.USER_ROLE = me.role.toLowerCase();
     document.body.classList.toggle('role-admin', isAdmin());
     document.body.classList.toggle('role-cashier', !isAdmin());
     document.querySelector('.tx-sub').textContent = isAdmin() ? 'Every sale, newest first' : 'Your sales only, newest first';
@@ -528,6 +529,7 @@ $id('welcomeModal').addEventListener('shown.bs.modal', function () { $id('wlStar
 // Back to the login screen (also used when the session ends)
 function clearAfterLogout() {
     me = null;
+    window.USER_ROLE = null;
     items = [];
     transactions = [];
     employees = [];
@@ -697,6 +699,35 @@ async function loadDashboardData() {
     lastSync = Date.now();
     drawEverything();
 }
+$all('[data-shortcut="export-report"]').forEach(function (button) {
+    button.addEventListener('click', function () {
+        if (report === null) {
+            toast('Dashboard report is not ready yet.', true);
+            return;
+        }
+        const rows = [
+            ['Dashboard report', 'Value'],
+            ['Generated', new Date().toLocaleString('en-PH')],
+            ['Products', report.products],
+            ['Transactions today', report.today.count],
+            ['Income today', report.today.income],
+            ['Transactions this month', report.month.count],
+            ['Income this month', report.month.income],
+            ['Sales count this month', report.sales_count],
+            ['Last month income', report.last_month_income],
+            [],
+            ['Month', 'Income']
+        ];
+        (report.monthly || []).forEach(function (income, index) {
+            rows.push([new Date(2000, index, 1).toLocaleString('en-US', { month: 'long' }), income]);
+        });
+        rows.push([], ['Item demand', 'Units', 'Orders', 'Revenue', 'Returned lines', 'Returned units']);
+        (report.demand || []).forEach(function (item) {
+            rows.push([item.name, item.units, item.orders, item.revenue, item.ret_count, item.ret_units]);
+        });
+        downloadCsv('bne-dashboard-report-' + new Date().toISOString().slice(0, 10) + '.csv', rows);
+    });
+});
 // Redraws every page that uses items, transactions or the report
 function drawEverything() {
     if (me === null) {
@@ -1572,7 +1603,7 @@ function renderCart() {
             '<div class="pos-qty"><button type="button" data-act="minus" aria-label="Less">−</button>' +
             '<input type="number" class="pos-qty-input" value="' + qty + '" min="1" max="' + item.stock + '" inputmode="numeric" aria-label="Quantity for ' + esc(item.name) + '">' +
             '<button type="button" data-act="plus" aria-label="More">+</button></div>' +
-            '<div class="pos-line-end"><b>' + peso(lineNet(item, qty)) + '</b><button type="button" data-act="remove">Remove</button></div></li>';
+            '<div class="pos-line-end"><b>' + peso(lineNet(item, qty)) + '</b><button type="button" data-act="remove" data-shortcut="void-item">Remove</button></div></li>';
     }
     $id('posLines').innerHTML = html || '<li class="pos-empty">Tap a product to add it.</li>';
     $id('posTotals').innerHTML = totalRows(posSum(), true);
