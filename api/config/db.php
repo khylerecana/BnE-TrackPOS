@@ -52,14 +52,18 @@ function getDB() {
     $dbPass = getenv('DB_PASS');
     if ($dbPass === false || $dbPass === '') {
         error_log('[BnE] DB connection failed: DB_PASS is not configured');
-       //deployment error mess not user error
+        // deployment error mess not user error
         sendJson(["success" => false, "code" => "DATABASE_UNAVAILABLE", 
                   "message" => "Database password is not configured."], 500);
     }
 
-    $dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s;sslmode=%s',
-        getenv('DB_HOST') ?: 'localhost', getenv('DB_PORT') ?: '5432',
-        getenv('DB_NAME') ?: 'bne_db',    getenv('DB_SSLMODE') ?: 'prefer');
+    $host    = getenv('DB_HOST') ?: 'localhost';
+    $port    = getenv('DB_PORT') ?: '5432';
+    $dbname  = getenv('DB_NAME') ?: 'bne_db';
+    $sslmode = getenv('DB_SSLMODE') ?: 'prefer';
+
+    $dsn = "pgsql:host={$host};port={$port};dbname={$dbname};sslmode={$sslmode};connect_timeout=3;target_session_attrs=read-write";
+
     try {
         $pdo = new PDO($dsn, getenv('DB_USER') ?: 'postgres', $dbPass, [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
